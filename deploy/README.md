@@ -43,6 +43,8 @@ CloudFront error responses.
 
 1. **Origin:** the S3 bucket's REST endpoint with **Origin access control (OAC)**. Let CloudFront
    update the bucket policy.
+   - **Origin path must be empty** (`/` not `/dist`). `deploy/s3-deploy.sh` uploads to the **bucket root**.
+     A stale `/dist` origin path makes every URL return S3 `AccessDenied` after PhonePe redirect.
 2. **Default root object:** `index.html`.
 3. **Default behaviour:**
    - Viewer protocol: Redirect HTTP to HTTPS.
