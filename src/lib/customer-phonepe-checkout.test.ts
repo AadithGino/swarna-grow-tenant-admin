@@ -29,6 +29,15 @@ describe("scheme vs PhonePe checkout URLs", () => {
     expect(url).not.toContain("localhost");
   });
 
+  it("uses tenant phonePeEnvironment for SDK token URLs on production hosts", () => {
+    const url = pickPhonePeGatewayUrl({
+      checkoutKind: "SDK_ORDER",
+      token: "sandbox-token-xyz",
+      phonePeEnvironment: "SANDBOX",
+    });
+    expect(url).toBe("https://mercury-uat.phonepe.com/transact/pg?token=sandbox-token-xyz");
+  });
+
   it("does not mark link-only responses as SDK_ORDER", () => {
     const row = normalizePhonePeCheckout({
       token: "link-only",

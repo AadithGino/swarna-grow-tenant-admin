@@ -21,6 +21,14 @@ function isPhonePeHostedCheckoutUrl(url: string): boolean {
   return /phonepe\.com/i.test(url) && /\/transact\//i.test(url);
 }
 
+function readPhonePeEnvironmentFromApi(
+  raw: Record<string, unknown> | null | undefined,
+): "SANDBOX" | "PRODUCTION" {
+  const fromApi = raw?.phonePeEnvironment;
+  if (fromApi === "SANDBOX" || fromApi === "PRODUCTION") return fromApi;
+  return env.phonePeEnvironment;
+}
+
 /** Prefer API-hosted checkout URL; fall back to SDK token URL (Flutter / legacy). */
 export function pickPhonePeGatewayUrl(raw: Record<string, unknown> | null | undefined): string {
   if (!raw) return "";
@@ -38,7 +46,7 @@ export function pickPhonePeGatewayUrl(raw: Record<string, unknown> | null | unde
     || (raw.checkoutKind === "SDK_ORDER" && typeof raw.token === "string" && raw.token
       ? raw.token
       : null);
-  return sdkToken ? phonePeSdkGatewayUrl(sdkToken) : "";
+  return sdkToken ? phonePeSdkGatewayUrl(sdkToken, readPhonePeEnvironmentFromApi(raw)) : "";
 }
 
 /** PhonePe hosted checkout URL from an SDK order token (return URL is separate). */
