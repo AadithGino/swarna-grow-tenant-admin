@@ -944,10 +944,14 @@ export function PassbookList({
                     <Check className="size-3.5" strokeWidth={3} />
                     Paid
                   </span>
+                ) : payment.status === "PENDING" ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800">
+                    {payment.statusLabel ?? "Confirming payment"}
+                  </span>
                 ) : (
                   <span className="text-xs text-[#77727c]">{payment.statusLabel ?? payment.status}</span>
                 )}
-                <ChevronRight className="size-4 text-[#b0a9b3]" />
+                <ChevronRight className="size-4 text-[#b0a9b3]" aria-hidden />
               </div>
             </button>
           </li>

@@ -347,7 +347,7 @@ export function CustomerHomePage() {
         subtitle: payment.schemeName || payment.schemeNumber,
         amount: payment.amount,
         occurredAt: payment.paidAt ?? "",
-        statusLabel: "Paid",
+        statusLabel: payment.status === "PENDING" ? (payment.statusLabel ?? "Confirming payment") : "Paid",
         entityId: payment.id,
         direction: "OUT" as const,
       }));

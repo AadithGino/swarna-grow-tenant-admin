@@ -1157,7 +1157,16 @@ export const customerApi = createApi({
     enrolCustomerScheme: builder.mutation<Record<string, unknown>, {
       planId: string; installmentAmountPaise?: number; payNow: boolean; redirectUrl?: string;
       collectionFrequency?: CollectionFrequency; expectedFirstCollectionPaise?: number; expectedMaturityDate?: string;
-    }>({ query: (body) => ({ url: "/app/schemes/enrol", method: "POST", body }), invalidatesTags: ["CustomerScheme", "CustomerHome"] }),
+      idempotencyKey?: string;
+    }>({
+      query: ({ idempotencyKey, ...body }) => ({
+        url: "/app/schemes/enrol",
+        method: "POST",
+        body,
+        ...(idempotencyKey ? { headers: { "X-Idempotency-Key": idempotencyKey } } : {}),
+      }),
+      invalidatesTags: ["CustomerScheme", "CustomerHome"],
+    }),
     initiatePublicPaymentLink: builder.mutation<
       { gatewayUrl?: string; redirectUrl?: string; paymentId?: string },
       { linkToken: string; redirectUrl: string }

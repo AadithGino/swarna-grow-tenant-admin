@@ -233,10 +233,12 @@ function ScheduleList({
 }
 
 function RecentContributions({ payments, onOpenPassbook, count }: { payments: PaymentListItem[]; onOpenPassbook: () => void; count?: number }) {
-  const recent = [...payments]
-    .filter((p) => p.status === "SUCCESS")
-    .sort((a, b) => new Date(b.paidAt ?? b.createdAt).getTime() - new Date(a.paidAt ?? a.createdAt).getTime())
-    .slice(0, 3);
+  const sorted = [...payments].sort(
+    (a, b) => new Date(b.paidAt ?? b.createdAt).getTime() - new Date(a.paidAt ?? a.createdAt).getTime(),
+  );
+  const processing = sorted.filter((p) => p.status === "PENDING");
+  const recentPaid = sorted.filter((p) => p.status === "SUCCESS").slice(0, 3);
+  const showRows = [...processing, ...recentPaid].slice(0, 4);
   return (
     <section className="mt-7">
       <div className="mb-3 flex items-center justify-between">
@@ -245,23 +247,39 @@ function RecentContributions({ payments, onOpenPassbook, count }: { payments: Pa
           {count ? `${count} entries` : "Passbook"} ›
         </button>
       </div>
-      {recent.length ? (
+      {processing.length ? (
+        <CkCard className="mb-3 border-amber-200 bg-amber-50/90 p-3.5 text-xs leading-relaxed text-amber-950">
+          {processing.length === 1
+            ? "One payment is still confirming with PhonePe. It will appear in your balance shortly—no need to pay again."
+            : `${processing.length} payments are still confirming with PhonePe. They will appear in your balance shortly.`}
+        </CkCard>
+      ) : null}
+      {showRows.length ? (
         <div className="overflow-hidden rounded-[1.15rem] border border-[var(--ck-line)] bg-white">
-          {recent.map((p) => (
+          {showRows.map((p) => (
             <div key={p.id} className="flex items-center gap-3 border-b border-[var(--ck-line-soft)] px-3.5 py-3 last:border-b-0">
               {channelMark(p)}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[0.88rem] font-semibold text-[var(--ck-ink)]">Contribution</p>
+                <p className="truncate text-[0.88rem] font-semibold text-[var(--ck-ink)]">
+                  {p.status === "PENDING" ? "Online payment" : "Contribution"}
+                </p>
                 <p className="mt-0.5 truncate text-xs text-[var(--ck-muted)]">
-                  {p.paidAt ? formatCustomerDate(p.paidAt) : "—"}
-                  {p.receiptNumber ? ` · ${p.receiptNumber}` : ""}
+                  {p.paidAt || p.createdAt ? formatCustomerDate(p.paidAt ?? p.createdAt) : "—"}
+                  {p.status === "SUCCESS" && p.receiptNumber ? ` · ${p.receiptNumber}` : ""}
+                  {p.status === "PENDING" ? " · PhonePe" : ""}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="text-[0.88rem] font-semibold tabular-nums text-[var(--ck-ink)]">{p.amount.amountDisplay}</span>
-                <CkBadge tone="ok" dot>
-                  Paid
-                </CkBadge>
+                {p.status === "PENDING" ? (
+                  <CkBadge tone="warn" dot>
+                    {p.statusLabel ?? "Confirming"}
+                  </CkBadge>
+                ) : (
+                  <CkBadge tone="ok" dot>
+                    Paid
+                  </CkBadge>
+                )}
               </div>
             </div>
           ))}

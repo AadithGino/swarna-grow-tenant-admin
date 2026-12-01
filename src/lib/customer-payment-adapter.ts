@@ -44,7 +44,7 @@ function statusLabel(status: string): string {
   const map: Record<string, string> = {
     SUCCESS: "Successful",
     PARTIALLY_REFUNDED: "Partially refunded",
-    PENDING: "Processing",
+    PENDING: "Confirming payment",
     FAILED: "Failed",
     REVERSED: "Reversed",
     UNALLOCATED_PENDING_REVIEW: "Under review",

@@ -43,6 +43,16 @@ function dueDate(scheme: SchemeCard) {
 export function schemeTypeBadges(scheme: SchemeCard) {
   const mode = normalizeMode(scheme.displayMode);
   const isGold = scheme.valueBasis === "GOLD_WEIGHT";
+  if (scheme.status === "PENDING_PAYMENT") {
+    return [
+      {
+        key: "awaiting",
+        label: scheme.statusLabel ?? "Awaiting first payment",
+        tone: "warn" as const,
+        dot: true,
+      },
+    ];
+  }
   if (mode === "FIXED") {
     if (scheme.oneTimeRules) return [{ key: "type", label: "One-time gold", tone: "gold" as const }];
     if (scheme.collectionFrequency) return [{ key: "frequency", label: `${COLLECTION_FREQUENCY_LABELS[scheme.collectionFrequency]} collection`, tone: "gold" as const, dot: false }];

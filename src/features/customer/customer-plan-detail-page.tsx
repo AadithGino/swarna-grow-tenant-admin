@@ -5,7 +5,7 @@ import { oneTimeBonusLabel } from "@/src/types/one-time-gold";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   CalendarDays,
@@ -32,6 +32,7 @@ import {
   useInitiatePublicPaymentLinkMutation,
 } from "@/src/store/api/customer-api";
 import { customerPath } from "@/src/lib/customer-tenant";
+import { newIdempotencyKey } from "@/src/lib/idempotency";
 import { validateEnrolAmountRupee } from "@/src/lib/customer-plan-adapter";
 import {
   customerPlanEnrolRules,
@@ -215,6 +216,8 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
   const [previewKey, setPreviewKey] = useState("");
   const [enrol, enrolState] = useEnrolCustomerSchemeMutation();
   const [initiatePublicLink] = useInitiatePublicPaymentLinkMutation();
+  const enrolInFlight = useRef(false);
+  const enrolAttempt = useRef<{ signature: string; key: string } | null>(null);
 
   const [syncedPlanId, setSyncedPlanId] = useState<string | undefined>();
   if (plan && syncedPlanId !== plan.id) {
@@ -278,6 +281,7 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
   const modelBadge = plan.model === "FLEXIBLE" ? "FLEXIBLE" : "FIXED";
 
   const submit = async () => {
+    if (enrolInFlight.current || enrolState.isLoading) return;
     if (hardBlocked) {
       return toast.error(plan.blockedReason ?? "You cannot enrol in this plan right now");
     }
@@ -286,13 +290,26 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
     if (!hasValidAmount || amountValue == null) {
       return toast.error(amountError ?? "Enter a valid amount");
     }
+    const amountPaise = Math.round(amountValue * 100);
+    const attemptSignature = JSON.stringify([
+      plan.id,
+      amountPaise,
+      effectivePayNow,
+      frequency ?? null,
+      schedulePreview?.maturityDate ?? null,
+    ]);
+    if (enrolAttempt.current?.signature !== attemptSignature) {
+      enrolAttempt.current = { signature: attemptSignature, key: newIdempotencyKey() };
+    }
+    enrolInFlight.current = true;
     try {
       const statusRedirectUrl = customerPath(tenantSlug, "pay", "status");
       const statusRedirectFull = `${window.location.origin}${statusRedirectUrl}`;
       const result = await enrol({
         planId: plan.id,
-        installmentAmountPaise: Math.round(amountValue * 100),
+        installmentAmountPaise: amountPaise,
         payNow: effectivePayNow,
+        idempotencyKey: enrolAttempt.current.key,
         ...(collection && schedulePreview ? {
           collectionFrequency: frequency,
           expectedFirstCollectionPaise: Math.round((schedulePreview.installmentAmount ?? 0) * 100),
@@ -335,7 +352,9 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
       );
     } catch (err) {
       if (collection) setPreviewKey("");
-      toastApiError(err, "We couldn’t create the scheme. Check KYC, plan limits, and payment settings.");
+      toastApiError(err, "PhonePe didn't open. Tap Enrol & pay once more.");
+    } finally {
+      enrolInFlight.current = false;
     }
   };
 
