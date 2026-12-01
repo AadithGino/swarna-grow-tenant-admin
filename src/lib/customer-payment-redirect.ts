@@ -81,6 +81,11 @@ export function sameOriginCustomerPath(url: string): string {
   return url;
 }
 
+/** PhonePe SDK token URL — valid only inside the native app, not in the customer web portal. */
+function isPhonePeSdkBrowserPage(url: string): boolean {
+  return /mercury(-uat)?\.phonepe\.com\/transact\/pg/i.test(url);
+}
+
 function isMockGatewayTarget(url: string, token?: string | null): boolean {
   if (isPhonePeMockSdkToken(token)) return true;
   if (!url) return false;
@@ -111,6 +116,9 @@ export async function openCustomerPaymentTarget(
     pickPhonePeGatewayUrl(response)
     || (checkout.paymentUrl?.startsWith("http") ? checkout.paymentUrl : "");
   if (preferredGateway.startsWith("http")) {
+    if (isPhonePeSdkBrowserPage(preferredGateway) && !isMockGatewayTarget(preferredGateway, checkout.token)) {
+      throw new Error("PhonePe didn't open correctly. Tap Pay once more — do not use the app-only checkout page in the browser.");
+    }
     if (!isMockGatewayTarget(preferredGateway, checkout.token)) {
       window.location.assign(preferredGateway);
       return;
@@ -119,6 +127,9 @@ export async function openCustomerPaymentTarget(
   if (checkout.checkoutKind === "SDK_ORDER" && checkout.token) {
     const gatewayUrl = pickPhonePeGatewayUrl(response) || phonePeSdkGatewayUrl(checkout.token);
     if (gatewayUrl && !isMockGatewayTarget(gatewayUrl, checkout.token)) {
+      if (isPhonePeSdkBrowserPage(gatewayUrl)) {
+        throw new Error("PhonePe didn't open correctly. Tap Pay once more — do not use the app-only checkout page in the browser.");
+      }
       window.location.assign(gatewayUrl);
       return;
     }
@@ -137,6 +148,9 @@ export async function openCustomerPaymentTarget(
     if (isMockGatewayTarget(target, explicitToken ?? linkToken)) {
       options.navigate(sameOriginCustomerPath(options.statusRedirectUrl));
       return;
+    }
+    if (isPhonePeSdkBrowserPage(target)) {
+      throw new Error("PhonePe didn't open correctly. Tap Pay once more — do not use the app-only checkout page in the browser.");
     }
     window.location.assign(target);
     return;
