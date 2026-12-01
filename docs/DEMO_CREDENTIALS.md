@@ -141,12 +141,15 @@ Full jeweller demo with fixed cash 11+1 (₹5,000), online shop, and Digital Gol
 ```bash
 cd swarnagrow-backend-prod-verify-2026-11-03
 npm run configure:evoluxe-phonepe   # PhonePe sandbox keys → tenant EVOLUXE in MongoDB
+npm run patch:all-jewellers-phonepe-uat   # copy EVOLUXE UAT PG → every active jeweller
 npm run patch:evoluxe-rates         # today's scheme + shop + digital gold/silver rates
 ```
 
-**PhonePe (local):** Keys live on the tenant (`integrationSecrets.phonepe`), not `.env`. Backend needs `PROVIDER_MODE=live`, `PHONEPE_ENV=SANDBOX`. Frontend `.env.local`: `NEXT_PUBLIC_USE_MOCKS=false`, API `http://localhost:4050/api/v1`. If PhonePe returns `401 Unauthorized`, regenerate **Test credentials** in the PhonePe developer dashboard and re-run configure with:
+**PhonePe (local):** Keys live on the tenant (`integrationSecrets.phonepe`), not `.env`. **Flutter does not store PG credentials** — it opens `paymentUrl` / `gatewayUrl` from the API (`mercury-uat.phonepe.com` for sandbox). Backend needs `PROVIDER_MODE=live`, `PHONEPE_ENV=SANDBOX`. Frontend `.env.local`: `NEXT_PUBLIC_USE_MOCKS=false`, `NEXT_PUBLIC_PHONEPE_ENV=SANDBOX`, API `http://localhost:4050/api/v1`. If PhonePe returns `401 Unauthorized`, regenerate **Test credentials** in the PhonePe developer dashboard and re-run configure with:
 
 `PHONEPE_BOOTSTRAP_CLIENT_ID=... PHONEPE_BOOTSTRAP_CLIENT_SECRET=... npm run configure:evoluxe-phonepe`
+
+Then: `npm run patch:all-jewellers-phonepe-uat`
 
 | Field                          | Value                     |
 | ------------------------------ | ------------------------- |
