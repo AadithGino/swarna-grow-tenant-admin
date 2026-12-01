@@ -37,7 +37,7 @@ export function EcommerceCatalogImage({
     pollingInterval: REFRESH_MS,
   });
   const customerQuery = useGetCustomerUploadDownloadQuery(resolvedId as string, {
-    skip: !resolvedId || channel !== "customer",
+    skip: !resolvedId || channel !== "customer" || Boolean(directHttps),
     pollingInterval: REFRESH_MS,
   });
   const [lazyAdmin] = useLazyGetEcommerceUploadDownloadQuery();
@@ -53,7 +53,7 @@ export function EcommerceCatalogImage({
     setImgError(false);
   }, [lazyRefetch, resolvedId]);
 
-  if (!resolvedId) {
+  if (!resolvedId && !directHttps) {
     return (
       <div
         className={cn(
@@ -66,8 +66,8 @@ export function EcommerceCatalogImage({
     );
   }
 
-  const src = active.data?.downloadUrl;
-  if (active.isLoading || !src || imgError) {
+  const src = directHttps ?? active.data?.downloadUrl;
+  if (!src || imgError || (!directHttps && active.isLoading)) {
     return (
       <div
         className={cn(

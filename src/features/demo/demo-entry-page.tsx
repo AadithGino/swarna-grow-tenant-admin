@@ -5,7 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { customerPath, tenantCodeToSlug } from "@/src/lib/customer-tenant";
 import { customerApi } from "@/src/store/api/customer-api";
-import { customerSignedIn, customerSignedOut } from "@/src/store/slices/customer-session-slice";
+import {
+  customerSignedIn,
+  customerSignedOut,
+} from "@/src/store/slices/customer-session-slice";
 import { customerPortalCapabilitiesFromTenant } from "@/src/lib/customer-portal-capabilities";
 import { useAppDispatch } from "@/src/store/hooks";
 import {
@@ -43,9 +46,20 @@ function subscribeToLocation(onChange: () => void) {
   return () => window.removeEventListener("popstate", onChange);
 }
 
-function useDemoLinkSecret(routerSecret: string): { secret: string; ready: boolean } {
-  const fromAddressBar = useSyncExternalStore(subscribeToLocation, readDemoSecret, () => "");
-  const ready = useSyncExternalStore(subscribeToLocation, () => true, () => false);
+function useDemoLinkSecret(routerSecret: string): {
+  secret: string;
+  ready: boolean;
+} {
+  const fromAddressBar = useSyncExternalStore(
+    subscribeToLocation,
+    readDemoSecret,
+    () => "",
+  );
+  const ready = useSyncExternalStore(
+    subscribeToLocation,
+    () => true,
+    () => false,
+  );
   return { secret: fromAddressBar || routerSecret, ready };
 }
 
@@ -57,11 +71,14 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const searchParams = useSearchParams();
-  const routerSecret = searchParams.get("s") ?? searchParams.get("secret") ?? "";
+  const routerSecret =
+    searchParams.get("s") ?? searchParams.get("secret") ?? "";
   const { secret, ready: secretReady } = useDemoLinkSecret(routerSecret);
 
   const [exchangeError, setExchangeError] = useState<string | null>(null);
-  const [phase, setPhase] = useState<"loading" | "splash" | "handoff" | "error">("loading");
+  const [phase, setPhase] = useState<
+    "loading" | "splash" | "handoff" | "error"
+  >("loading");
   const attempted = useRef(false);
   const [pollBranding, setPollBranding] = useState(true);
 
@@ -78,7 +95,8 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
   const splashEnabled = branding?.splashEnabled !== false;
 
   useEffect(() => {
-    if (canExchange || brandingQuery.isError || phase === "error") setPollBranding(false);
+    if (canExchange || brandingQuery.isError || phase === "error")
+      setPollBranding(false);
     else if (waitingOnProvision) setPollBranding(true);
   }, [canExchange, waitingOnProvision, brandingQuery.isError, phase]);
 
@@ -86,17 +104,28 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
   const primaryColor = branding?.primaryColor ?? "#460000";
   const accentColor = branding?.accentColor ?? "#C9A227";
   const splashBase = branding?.splashBackgroundColor;
-  const displayName = branding?.displayName ?? branding?.appDisplayName ?? "Gold savings demo";
-  const tagline = branding?.splashTagline?.trim() || "Crafted savings. Trusted jewellery.";
-  const splashBackground = buildCustomerSplashBackground(primaryColor, accentColor, splashBase);
+  const displayName =
+    branding?.displayName ?? branding?.appDisplayName ?? "Gold savings demo";
+  const tagline =
+    branding?.splashTagline?.trim() || "Crafted savings. Trusted jewellery.";
+  const splashBackground = buildCustomerSplashBackground(
+    primaryColor,
+    accentColor,
+    splashBase,
+  );
 
   const logoUploadId = uploadIdFromLogoUrl(branding?.logoUrl);
-  const logoDownload = useGetPublicCustomerUploadDownloadQuery(logoUploadId as string, {
-    skip: !logoUploadId,
-  });
+  const logoDownload = useGetPublicCustomerUploadDownloadQuery(
+    logoUploadId as string,
+    {
+      skip: !logoUploadId,
+    },
+  );
   const logoSrc =
-    logoDownload.data?.downloadUrl
-    ?? (branding?.logoUrl && /^https?:\/\//i.test(branding.logoUrl) ? branding.logoUrl : null);
+    logoDownload.data?.downloadUrl ??
+    (branding?.logoUrl && /^https?:\/\//i.test(branding.logoUrl)
+      ? branding.logoUrl
+      : null);
 
   useEffect(() => {
     if (!publicId || !secret || attempted.current) return;
@@ -128,7 +157,10 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
         const handedTenantCode = result.tenant.tenantCode ?? "";
         if (splashEnabled && handedTenantCode) {
           try {
-            sessionStorage.setItem(`swarnagrow.customer.splashDone.${handedTenantCode}`, "1");
+            sessionStorage.setItem(
+              `swarnagrow.customer.splashDone.${handedTenantCode}`,
+              "1",
+            );
           } catch {
             /* private mode */
           }
@@ -151,7 +183,9 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
             customerAppPaymentsEnabled: caps.customerAppPaymentsEnabled,
           }),
         );
-        const slug = result.tenant.tenantCode ? tenantCodeToSlug(result.tenant.tenantCode) : null;
+        const slug = result.tenant.tenantCode
+          ? tenantCodeToSlug(result.tenant.tenantCode)
+          : null;
         const entrySchemeId = result.entrySchemeId?.trim();
         const entryPlanId = result.entryPlanId?.trim();
         const landing = entrySchemeId
@@ -162,8 +196,8 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
         router.replace(landing);
       } catch (err) {
         const message =
-          (err as { data?: { error?: { message?: string } } })?.data?.error?.message
-          ?? "This demo link is not valid or has expired.";
+          (err as { data?: { error?: { message?: string } } })?.data?.error
+            ?.message ?? "This demo link is not valid or has expired.";
         setExchangeError(message);
         setPhase("error");
       }
@@ -182,10 +216,14 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
   ]);
 
   const problem =
-    exchangeError
-    ?? (secretReady && !secret ? "This demo link is missing its access code. Ask for a fresh link." : null)
-    ?? (brandingQuery.isError ? "This demo link is not valid or has expired." : null)
-    ?? (branding && !canExchange && !waitingOnProvision
+    exchangeError ??
+    (secretReady && !secret
+      ? "This demo link is missing its access code. Ask for a fresh link."
+      : null) ??
+    (brandingQuery.isError
+      ? "This demo link is not valid or has expired."
+      : null) ??
+    (branding && !canExchange && !waitingOnProvision
       ? "This demo is not currently available. Ask for a fresh link."
       : null);
 
@@ -199,7 +237,13 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
           : tagline;
 
   if (!brandingReady) {
-    return <div className="min-h-screen bg-[#0a0a0a]" role="status" aria-label="Loading demo" />;
+    return (
+      <div
+        className="min-h-screen bg-[#0a0a0a]"
+        role="status"
+        aria-label="Loading demo"
+      />
+    );
   }
 
   return (
@@ -215,16 +259,34 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
         }}
       />
 
-      <CustomerSplashFiligree accent={accentColor} className="pointer-events-none absolute left-5 top-5 h-[4.25rem] w-[4.25rem] opacity-75 sm:left-8 sm:top-8 sm:h-20 sm:w-20" />
-      <CustomerSplashFiligree accent={accentColor} className="pointer-events-none absolute right-5 top-5 h-[4.25rem] w-[4.25rem] rotate-90 opacity-75 sm:right-8 sm:top-8 sm:h-20 sm:w-20" />
-      <CustomerSplashFiligree accent={accentColor} className="pointer-events-none absolute bottom-5 left-5 h-[4.25rem] w-[4.25rem] -rotate-90 opacity-75 sm:bottom-8 sm:left-8 sm:h-20 sm:w-20" />
-      <CustomerSplashFiligree accent={accentColor} className="pointer-events-none absolute bottom-5 right-5 h-[4.25rem] w-[4.25rem] rotate-180 opacity-75 sm:bottom-8 sm:right-8 sm:h-20 sm:w-20" />
+      <CustomerSplashFiligree
+        accent={accentColor}
+        className="pointer-events-none absolute left-5 top-5 h-[4.25rem] w-[4.25rem] opacity-75 sm:left-8 sm:top-8 sm:h-20 sm:w-20"
+      />
+      <CustomerSplashFiligree
+        accent={accentColor}
+        className="pointer-events-none absolute right-5 top-5 h-[4.25rem] w-[4.25rem] rotate-90 opacity-75 sm:right-8 sm:top-8 sm:h-20 sm:w-20"
+      />
+      <CustomerSplashFiligree
+        accent={accentColor}
+        className="pointer-events-none absolute bottom-5 left-5 h-[4.25rem] w-[4.25rem] -rotate-90 opacity-75 sm:bottom-8 sm:left-8 sm:h-20 sm:w-20"
+      />
+      <CustomerSplashFiligree
+        accent={accentColor}
+        className="pointer-events-none absolute bottom-5 right-5 h-[4.25rem] w-[4.25rem] rotate-180 opacity-75 sm:bottom-8 sm:right-8 sm:h-20 sm:w-20"
+      />
 
       <div className="customer-splash-rise relative z-10 flex w-full max-w-md flex-col items-center text-center">
-        <div className="mb-7 flex items-center gap-3" style={{ color: accentColor }}>
+        <div
+          className="mb-7 flex items-center gap-3"
+          style={{ color: accentColor }}
+        >
           <span className="h-px w-11 bg-current opacity-70" />
           <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
-            <path d="M9 1.4 14.6 7.15 9 16.6 3.4 7.15 9 1.4Z" fill="currentColor" />
+            <path
+              d="M9 1.4 14.6 7.15 9 16.6 3.4 7.15 9 1.4Z"
+              fill="currentColor"
+            />
           </svg>
           <span className="h-px w-11 bg-current opacity-70" />
         </div>
@@ -236,7 +298,10 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
           fallbackLetter={displayName.slice(0, 1).toUpperCase()}
         />
 
-        <p className="mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.36em]" style={{ color: accentColor }}>
+        <p
+          className="mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.36em]"
+          style={{ color: accentColor }}
+        >
           Jewellery savings
         </p>
         <h1
@@ -247,9 +312,22 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
         </h1>
 
         <div className="mb-6 mt-5 flex items-center gap-3" aria-hidden>
-          <span className="h-px w-14" style={{ background: `linear-gradient(90deg, transparent, ${accentColor})` }} />
-          <span className="size-1.5 rotate-45" style={{ background: accentColor }} />
-          <span className="h-px w-14" style={{ background: `linear-gradient(90deg, ${accentColor}, transparent)` }} />
+          <span
+            className="h-px w-14"
+            style={{
+              background: `linear-gradient(90deg, transparent, ${accentColor})`,
+            }}
+          />
+          <span
+            className="size-1.5 rotate-45"
+            style={{ background: accentColor }}
+          />
+          <span
+            className="h-px w-14"
+            style={{
+              background: `linear-gradient(90deg, ${accentColor}, transparent)`,
+            }}
+          />
         </div>
 
         {problem || phase === "error" ? (
@@ -268,7 +346,9 @@ export function DemoEntryPage({ publicId }: { publicId: string }) {
               <div className="h-[2px] overflow-hidden rounded-full bg-white/15">
                 <div
                   className="customer-splash-progress h-full w-2/5 rounded-full"
-                  style={{ background: `linear-gradient(90deg, ${accentColor}, #f6e7b0)` }}
+                  style={{
+                    background: `linear-gradient(90deg, ${accentColor}, #f6e7b0)`,
+                  }}
                 />
               </div>
             </div>

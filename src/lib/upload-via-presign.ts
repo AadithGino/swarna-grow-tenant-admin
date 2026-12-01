@@ -1,4 +1,5 @@
 import { env } from "@/src/config/env";
+import { TOKEN_KEYS } from "@/src/lib/auth-token-storage";
 
 type PresignResult = {
   uploadId: string;
@@ -12,6 +13,27 @@ type UploadCompleteResult = {
   status: string;
   viewUrl?: string;
 };
+
+/** Same-origin upload proxy (API → S3) requires the session Bearer on the PUT. */
+function authHeadersForUploadUrl(uploadUrl: string): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const host = new URL(uploadUrl).hostname;
+    if (host.includes("amazonaws.com")) return {};
+    for (const key of [
+      TOKEN_KEYS.customer.access,
+      TOKEN_KEYS.tenant.access,
+      TOKEN_KEYS.agent.access,
+      TOKEN_KEYS.platform.access,
+    ]) {
+      const token = localStorage.getItem(key);
+      if (token) return { Authorization: `Bearer ${token}` };
+    }
+  } catch {
+    /* ignore */
+  }
+  return {};
+}
 
 export async function uploadFileViaPresign(
   file: File,
@@ -39,6 +61,7 @@ export async function uploadFileViaPresign(
       headers: {
         ...(result.headers ?? {}),
         "Content-Type": contentType,
+        ...authHeadersForUploadUrl(result.uploadUrl),
         ...(putHeaders ?? {}),
       },
       body: file,
