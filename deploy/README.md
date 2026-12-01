@@ -12,6 +12,8 @@ Create `.env.static.production` in the project root (it is git-ignored):
 ```
 NEXT_PUBLIC_USE_MOCKS=false
 NEXT_PUBLIC_API_BASE_URL=https://api.your-domain.com/api/v1
+# Shared sandbox PG for all jewellers until per-tenant live keys:
+NEXT_PUBLIC_PHONEPE_ENV=SANDBOX
 # plus any other NEXT_PUBLIC_* values you use in production
 ```
 
