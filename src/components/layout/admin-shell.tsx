@@ -104,6 +104,17 @@ import {
   useGlobalSearchHotkey,
 } from "@/src/components/layout/global-search-dialog";
 import { useNavBadges, type NavBadgeKey } from "@/src/hooks/use-nav-badges";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
+
+const SCHEME_NAV_HREFS = new Set([
+  "/enrollments",
+  "/dues",
+  "/maturity",
+  "/collections",
+  "/cash-control",
+  "/gold-rates",
+  "/schemes",
+]);
 
 type NavItem = {
   label: string;
@@ -350,6 +361,7 @@ function Navigation({
   const badges = useNavBadges();
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
   const digitalMetalsNav = useDigitalMetalsWorkspaceNavVisible();
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() =>
     typeof window === "undefined" ? {} : readStoredModules(),
   );
@@ -375,8 +387,12 @@ function Navigation({
         if (group.module === "ecommerce" && !ecommerceNav.showEcommerceNav) {
           return null;
         }
-        const items = group.items.filter((item) => canAccessRoute(item.href, user));
+        const items = group.items.filter((item) => {
+          if (!schemesEnabled && SCHEME_NAV_HREFS.has(item.href)) return false;
+          return canAccessRoute(item.href, user);
+        });
         if (!items.length) return null;
+        const groupLabel = group.id === "customers" && !schemesEnabled ? "Customers" : group.label;
         const containsActive = items.some((item) => isNavItemActive(pathname, item));
 
         // ── Module (Online store / Digital Gold): one expandable entry ──
@@ -391,7 +407,7 @@ function Navigation({
             return (
               <div key={group.id} className="mt-2 border-t border-white/10 pt-2">
                 <NavLink
-                  item={{ ...overview, label: group.label, icon: ParentIcon }}
+                  item={{ ...overview, label: groupLabel, icon: ParentIcon }}
                   active={containsActive}
                   count={total}
                   compact
@@ -420,7 +436,7 @@ function Navigation({
                   className={cn("size-[1.1rem] shrink-0", containsActive && !open ? "text-[#7b0a2b]" : "text-[#f3d9a4]")}
                   aria-hidden
                 />
-                <span className="min-w-0 flex-1 truncate">{group.label}</span>
+                <span className="min-w-0 flex-1 truncate">{groupLabel}</span>
                 {!open && total ? <NavBadge count={total} /> : null}
                 <ChevronDown
                   className={cn("size-4 shrink-0 opacity-80 transition-transform", !open && "-rotate-90")}
@@ -457,7 +473,7 @@ function Navigation({
           >
             {!compact && index > 0 ? (
               <p className="mb-1 px-3 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#e9c98e]">
-                {group.label}
+                {groupLabel}
               </p>
             ) : null}
             <div className="space-y-0.5">

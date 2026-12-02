@@ -7,6 +7,8 @@ export type CustomerPortalCapabilities = {
   kycMandatory: boolean;
   customerSelfRegistration: boolean;
   customerSelfEnrol: boolean;
+  /** Gold savings plans. False when the jeweller only runs the shop or digital metals. */
+  schemesEnabled: boolean;
   multiScheme: boolean;
   customerLoginMode: "OTP_ONLY" | "PASSWORD_ONLY";
   customerAppWriteEnabled: boolean;
@@ -26,6 +28,7 @@ export function customerPortalCapabilitiesFromTenant(
     kycMandatory: tenant?.kycMandatory === true,
     customerSelfRegistration: capBool(tenant?.customerSelfRegistration, true),
     customerSelfEnrol: capBool(tenant?.customerSelfEnrol, true),
+    schemesEnabled: capBool(tenant?.schemesEnabled, true),
     multiScheme: capBool(tenant?.multiScheme, true),
     customerLoginMode:
       tenant?.customerLoginMode === "PASSWORD_ONLY"
@@ -56,6 +59,7 @@ export function useCustomerPortalCapabilities(): CustomerPortalCapabilities {
         : fromTenant.customerSelfRegistration,
     customerSelfEnrol:
       session.customerSelfEnrol != null ? session.customerSelfEnrol : fromTenant.customerSelfEnrol,
+    schemesEnabled: fromTenant.schemesEnabled,
     multiScheme: session.multiScheme != null ? session.multiScheme : fromTenant.multiScheme,
     customerLoginMode:
       session.customerLoginMode != null

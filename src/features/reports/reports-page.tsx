@@ -60,12 +60,15 @@ import {
   useLazyGetExportStatusQuery,
 } from "@/src/store/api/admin-api";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { EcommerceReportDefinitions } from "@/src/features/reports/ecommerce-report-definitions";
 import { useAppSelector } from "@/src/store/hooks";
 import { portalPathFromContract } from "@/src/lib/contract-paths";
 import {
   ADMIN_REPORT_KEYS,
   ADMIN_REPORT_LABELS,
+  ECOMMERCE_ADMIN_REPORT_KEYS,
+  SCHEME_ADMIN_REPORT_KEYS,
   isEcommerceAdminReportKey,
   type AdminReportKey,
   type AdminReportRow,
@@ -108,8 +111,16 @@ export function ReportsPage() {
   const [createEcommerceExport] = useCreateEcommerceReportExportMutation();
   const [fetchExportStatus] = useLazyGetExportStatusQuery();
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const [exportFormat, setExportFormat] = useState("CSV");
   const [reportKey, setReportKey] = useState<AdminReportKey>("COLLECTION");
+  if (
+    !schemesEnabled
+    && (SCHEME_ADMIN_REPORT_KEYS as readonly string[]).includes(reportKey)
+    && ecommerceNav.showEcommerceReports
+  ) {
+    setReportKey(ECOMMERCE_ADMIN_REPORT_KEYS[0]);
+  }
   const isEcommerceReport = isEcommerceAdminReportKey(reportKey);
   const [from, setFrom] = useState(() => defaultListRangeFrom());
   const [to, setTo] = useState(() => defaultListRangeTo());
@@ -280,7 +291,7 @@ export function ReportsPage() {
   );
 
   const skipSchemeReport =
-    skipReportQuery || skipReportForBadDates || !mounted || isEcommerceReport;
+    skipReportQuery || skipReportForBadDates || !mounted || isEcommerceReport || !schemesEnabled;
   const skipEcommerceReport =
     skipReportQuery
     || skipReportForBadDates
@@ -523,6 +534,7 @@ export function ReportsPage() {
         onApply={() => query.refetch()}
         applyDisabled={skipReportQuery || Boolean(dateRangeError)}
         showEcommerceReportOptions={ecommerceNav.showEcommerceReports}
+        showSchemeReportOptions={schemesEnabled}
       />
 
       {isEcommerceReport && ecommerceNav.showEcommerceReports ? (

@@ -80,36 +80,54 @@ function CustomerShellInner({ children }: { children: React.ReactNode }) {
   const storeAvailable = shopAvailability?.available === true;
   const { data: profile } = useGetCustomerProfileQuery(undefined, { skip: !identityReady || !splashDone });
   const { visible: digitalMetalsVisible } = useCustomerDigitalMetalsVisible();
-  const { customerSelfEnrol, customerAppWriteEnabled, customerAppPaymentsEnabled } = useCustomerPortalCapabilities();
+  const { customerSelfEnrol, customerAppWriteEnabled, customerAppPaymentsEnabled, schemesEnabled } = useCustomerPortalCapabilities();
   const unread = home?.unreadNotificationCount ?? 0;
   const homeHref = customerPath(tenantSlug);
   const navigation = [
-    ...coreNavigation.slice(0, 2),
+    coreNavigation[0],
+    ...(schemesEnabled ? [coreNavigation[1]] : []),
     ...(digitalMetalsVisible
-      ? [{ segment: "digital-metals", label: "Digital gold", icon: Coins, exact: false }]
+      ? [{ segment: "digital-metals", label: "Digital gold", icon: Coins, exact: false as const }]
       : []),
-    ...(storeAvailable ? [{ segment: "shop", label: "Shop", icon: ShoppingBag, exact: false }] : []),
-    ...coreNavigation.slice(2),
+    ...(storeAvailable ? [{ segment: "shop", label: "Shop", icon: ShoppingBag, exact: false as const }] : []),
+    ...(schemesEnabled ? [coreNavigation[2]] : []),
+    ...coreNavigation.slice(3),
   ].map((item) => ({ ...item, href: item.segment ? customerPath(tenantSlug, item.segment) : homeHref }));
   const payScheme =
     home?.activeSchemes?.find((scheme) => scheme.id === home.actionCard?.schemeId) ??
     home?.activeSchemes?.find((scheme) => scheme.canPay) ??
     home?.activeSchemes?.[0];
-  const payHref =
-    payScheme && customerAppPaymentsEnabled
+  const payHref = !schemesEnabled && storeAvailable
+    ? customerPath(tenantSlug, "shop", "cart")
+    : payScheme && customerAppPaymentsEnabled
       ? customerPath(tenantSlug, "schemes", payScheme.id)
       : customerPath(tenantSlug, "schemes");
 
-  const mobileItems = mobileNavigation.map((item) => {
-    if (item.segment !== "notifications") return item;
-    if (storeAvailable) {
-      return { ...item, segment: "shop", label: "Shop", icon: ShoppingBag };
-    }
-    if (digitalMetalsVisible) {
-      return { ...item, segment: "digital-metals", label: "Digital gold", icon: Coins };
-    }
-    return item;
-  });
+  const mobileItems = !schemesEnabled
+    ? storeAvailable
+      ? [
+          { segment: "", label: "Home", icon: Home, exact: true, fab: false },
+          { segment: "shop", label: "Shop", icon: ShoppingBag, exact: false, fab: false },
+          { segment: "__pay__", label: "Bag", icon: ShoppingBag, exact: false, fab: true },
+          { segment: "notifications", label: "Alerts", icon: Bell, exact: false, fab: false },
+          { segment: "profile", label: "Profile", icon: UserRound, exact: false, fab: false },
+        ]
+      : [
+          { segment: "", label: "Home", icon: Home, exact: true, fab: false },
+          { segment: "support", label: "Support", icon: CircleHelp, exact: false, fab: false },
+          { segment: "notifications", label: "Alerts", icon: Bell, exact: false, fab: false },
+          { segment: "profile", label: "Profile", icon: UserRound, exact: false, fab: false },
+        ]
+    : mobileNavigation.map((item) => {
+        if (item.segment !== "notifications") return item;
+        if (storeAvailable) {
+          return { ...item, segment: "shop", label: "Shop", icon: ShoppingBag };
+        }
+        if (digitalMetalsVisible) {
+          return { ...item, segment: "digital-metals", label: "Digital gold", icon: Coins };
+        }
+        return item;
+      });
   const mobileNav = mobileItems.map((item) => {
     if (item.segment === "__pay__") return { ...item, href: payHref };
     return { ...item, href: item.segment ? customerPath(tenantSlug, item.segment) : homeHref };
@@ -155,7 +173,7 @@ function CustomerShellInner({ children }: { children: React.ReactNode }) {
                 {item.label}
               </Link>
             ))}
-            {customerSelfEnrol && customerAppWriteEnabled ? (
+            {schemesEnabled && customerSelfEnrol && customerAppWriteEnabled ? (
               <Link
                 href={customerPath(tenantSlug, "plans")}
                 className="ml-1 inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-bold hover:bg-[#fff7e5]"
@@ -221,7 +239,7 @@ function CustomerShellInner({ children }: { children: React.ReactNode }) {
         className={cn("customer-bottom-safe fixed inset-x-0 bottom-0 z-40 border-t border-[var(--ck-line)] bg-white px-1 pt-1.5 lg:hidden", isCustomerShopProductPage(pathname) && "hidden")}
         aria-label="Primary navigation"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
+        <div className={cn("mx-auto grid max-w-lg items-end", mobileNav.length > 4 ? "grid-cols-5" : "grid-cols-4")}>
           {mobileNav.map((item) =>
             item.fab ? (
               <Link

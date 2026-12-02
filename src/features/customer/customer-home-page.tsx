@@ -219,7 +219,7 @@ export function CustomerHomePage() {
   const { tenantSlug } = useCustomerTenant();
   const { data, isLoading, isError, refetch } = useGetCustomerHomeQuery();
   const { visible: showGoldMetrics } = useCustomerGoldMetricsVisible();
-  const { customerSelfEnrol, customerAppPaymentsEnabled } = useCustomerPortalCapabilities();
+  const { customerSelfEnrol, customerAppPaymentsEnabled, schemesEnabled } = useCustomerPortalCapabilities();
   const kycEnabled = useCustomerKycEnabled();
   const { data: profile } = useGetCustomerProfileQuery();
   const { data: shopAvailability } = useGetShopAvailabilityQuery();
@@ -371,7 +371,7 @@ export function CustomerHomePage() {
 
   const goldMovement = data.goldRate?.movement ?? 0;
   const rateCells: { label: string; value: string; delta?: string; up?: boolean }[] = [];
-  if (showGoldMetrics && data.goldRate) {
+  if (schemesEnabled && showGoldMetrics && data.goldRate) {
     rateCells.push({
       label: `${data.goldRate.purity ?? "22K"} scheme rate`,
       value: data.goldRate.ratePerGramDisplay.replace(/\s*\/\s*g/i, ""),
@@ -392,9 +392,9 @@ export function CustomerHomePage() {
   // Two tiles in the savings card, per the plan: gold accumulated + digital gold & silver.
   type Tile = { key: string; icon: React.ComponentType<{ className?: string }>; label: string; value: string; note?: string; href?: string };
   const tiles: Tile[] = [];
-  if (goldAccumulated) {
+  if (schemesEnabled && goldAccumulated) {
     tiles.push({ key: "gold", icon: Gem, label: "Gold accumulated", value: goldAccumulated, note: currentValue ? `Current value ${currentValue}` : undefined });
-  } else if (currentValue) {
+  } else if (schemesEnabled && currentValue) {
     tiles.push({ key: "value", icon: Layers3, label: "Current value", value: currentValue });
   }
   if (metalsOn) {
@@ -424,12 +424,12 @@ export function CustomerHomePage() {
           },
     );
   }
-  if (tiles.length < 2 && dueAmount && actionScheme?.canPay) {
+  if (schemesEnabled && tiles.length < 2 && dueAmount && actionScheme?.canPay) {
     tiles.push({ key: "due", icon: IndianRupee, label: "Next instalment", value: dueAmount.amountDisplay, note: actionScheme.planName });
   }
-  if (tiles.length === 0) tiles.push({ key: "active", icon: Layers3, label: "Active schemes", value: String(schemes.length) });
+  if (schemesEnabled && tiles.length === 0) tiles.push({ key: "active", icon: Layers3, label: "Active schemes", value: String(schemes.length) });
   const shopBalance = data.summary.shopBalance;
-  if (shopBalance?.summaryLine && !tiles.some((t) => t.key === "shop-scheme")) {
+  if (schemesEnabled && shopBalance?.summaryLine && !tiles.some((t) => t.key === "shop-scheme")) {
     tiles.push({
       key: "shop-scheme",
       icon: ShoppingBag,
@@ -450,9 +450,12 @@ export function CustomerHomePage() {
       <section>
         <h1 className="text-[1.6rem] font-bold leading-tight tracking-[-0.03em] text-[var(--ck-ink)]">{data.greeting.text}</h1>
         {data.greeting.subtext ? <p className="mt-1 text-[0.82rem] text-[var(--ck-muted)]">{data.greeting.subtext}</p> : null}
+        {!schemesEnabled && shopOn ? (
+          <p className="mt-1 text-[0.82rem] text-[var(--ck-muted)]">Shop jewellery from {appName}.</p>
+        ) : null}
       </section>
 
-      {showKycBanner ? (
+      {schemesEnabled && showKycBanner ? (
         <CkCard className="mt-4 flex items-center gap-3 px-3.5 py-3">
           <AlertTriangle className="size-4 shrink-0 text-[var(--ck-warn)]" />
           <p className="min-w-0 flex-1 text-[0.8rem] leading-snug text-[var(--ck-ink-2)]">
@@ -464,7 +467,7 @@ export function CustomerHomePage() {
         </CkCard>
       ) : null}
 
-      {/* Savings card (plan: total, two tiles, Pay due + Buy gold) */}
+      {schemesEnabled ? (
       <section
         className="mt-4 overflow-hidden rounded-[1.4rem] p-4 text-white"
         style={{ background: "color-mix(in srgb, var(--customer-primary, #5e1622) 58%, #12030a)" }}
@@ -560,9 +563,10 @@ export function CustomerHomePage() {
           )}
         </div>
       </section>
+      ) : null}
 
       {rateCells.length ? (
-        <Link href={customerPath(tenantSlug, "gold-rate")} className="mt-2.5 flex divide-x divide-[var(--ck-line-soft)] rounded-[0.9rem] border border-[var(--ck-line)] bg-white">
+        <Link href={customerPath(tenantSlug, schemesEnabled ? "gold-rate" : "digital-metals")} className="mt-2.5 flex divide-x divide-[var(--ck-line-soft)] rounded-[0.9rem] border border-[var(--ck-line)] bg-white">
           {rateCells.map((cell) => (
             <div key={cell.label} className="min-w-0 flex-1 px-3 py-2">
               <p className="truncate text-[0.66rem] font-medium text-[var(--ck-muted)]">{cell.label}</p>
@@ -636,7 +640,7 @@ export function CustomerHomePage() {
         </CkSection>
       ) : null}
 
-      {flexContribute && actionScheme ? (
+      {schemesEnabled && flexContribute && actionScheme ? (
         <CkSection title="Contribute">
           <CkCard className="flex items-center gap-3 p-3.5">
             <span
@@ -662,7 +666,7 @@ export function CustomerHomePage() {
         </CkSection>
       ) : null}
 
-      {dueAmount && actionScheme?.canPay ? (
+      {schemesEnabled && dueAmount && actionScheme?.canPay ? (
         <CkSection title="Due next">
           <CkCard className="flex items-center gap-3 p-3.5">
             {due ? (
@@ -690,7 +694,7 @@ export function CustomerHomePage() {
         </CkSection>
       ) : null}
 
-      {data.emptyState && schemes.length === 0 ? (
+      {schemesEnabled && data.emptyState && schemes.length === 0 ? (
         <CkCard className="mt-7 p-7 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-full bg-[var(--ck-gold-soft)] text-[#8a6a24]">
             <Layers3 className="size-5" />
@@ -707,7 +711,7 @@ export function CustomerHomePage() {
         </CkCard>
       ) : null}
 
-      {schemes.length ? (
+      {schemesEnabled && schemes.length ? (
         <CkSection title="My schemes" href={customerPath(tenantSlug, "schemes")}>
           <div className={RAIL}>
             {schemes.map((scheme) => (
@@ -794,7 +798,7 @@ export function CustomerHomePage() {
         </CkSection>
       ) : null}
 
-      {!shopOn && activeOrders.length === 0 ? (
+      {schemesEnabled && !shopOn && activeOrders.length === 0 ? (
       <CkSection title="Recent activity" href={customerPath(tenantSlug, "payments", "activity")}>
         {recentActivity.length ? (
           <div className="space-y-2.5">

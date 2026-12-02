@@ -96,6 +96,7 @@ export function ReportFiltersPanel({
   onApply,
   applyDisabled,
   showEcommerceReportOptions = false,
+  showSchemeReportOptions = true,
 }: {
   reportKey: AdminReportKey;
   onReportKeyChange: (key: AdminReportKey) => void;
@@ -134,6 +135,7 @@ export function ReportFiltersPanel({
   onApply: () => void;
   applyDisabled: boolean;
   showEcommerceReportOptions?: boolean;
+  showSchemeReportOptions?: boolean;
 }) {
   const primaryFilterCount =
     1 +
@@ -189,11 +191,13 @@ export function ReportFiltersPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SCHEME_ADMIN_REPORT_KEYS.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {ADMIN_REPORT_LABELS[key]}
-                  </SelectItem>
-                ))}
+                {showSchemeReportOptions
+                  ? SCHEME_ADMIN_REPORT_KEYS.map((key) => (
+                      <SelectItem key={key} value={key}>
+                        {ADMIN_REPORT_LABELS[key]}
+                      </SelectItem>
+                    ))
+                  : null}
                 {showEcommerceReportOptions
                   ? ECOMMERCE_ADMIN_REPORT_KEYS.map((key) => (
                       <SelectItem key={key} value={key}>

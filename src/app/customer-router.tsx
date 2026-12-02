@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { PageSkeleton } from "@/src/components/common/query-state";
 import { parseCustomerSlug } from "@/src/lib/customer-tenant";
+import { CustomerSchemesGate } from "@/src/components/customer/customer-schemes-gate";
 import { CustomerSelfEnrolGuard } from "@/src/components/customer/customer-self-enrol-guard";
 
 const options = { loading: () => <PageSkeleton /> };
@@ -74,29 +75,53 @@ function CustomerRoutes({ slug }: { slug: string[] }) {
   if (section === "login") return <CustomerLoginPage />;
   if (section === "onboarding") return <CustomerOnboardingPage />;
   if (!section) return <CustomerHomePage />;
-  if (section === "schemes") return id ? <CustomerSchemeDetailPage id={id} /> : <CustomerSchemesPage />;
+  if (section === "schemes") {
+    return (
+      <CustomerSchemesGate>
+        {id ? <CustomerSchemeDetailPage id={id} /> : <CustomerSchemesPage />}
+      </CustomerSchemesGate>
+    );
+  }
   if (section === "plans") {
     return (
-      <CustomerSelfEnrolGuard>
-        {id ? <CustomerPlanDetailPage id={id} /> : <CustomerPlansPage />}
-      </CustomerSelfEnrolGuard>
+      <CustomerSchemesGate>
+        <CustomerSelfEnrolGuard>
+          {id ? <CustomerPlanDetailPage id={id} /> : <CustomerPlansPage />}
+        </CustomerSelfEnrolGuard>
+      </CustomerSchemesGate>
     );
   }
   if (section === "payments") {
-    if (id === "activity") return <CustomerRecentActivityPage />;
-    return id ? <CustomerPaymentDetailPage id={id} /> : <CustomerPaymentsPage />;
+    const paymentsPage = id === "activity"
+      ? <CustomerRecentActivityPage />
+      : id
+        ? <CustomerPaymentDetailPage id={id} />
+        : <CustomerPaymentsPage />;
+    return <CustomerSchemesGate>{paymentsPage}</CustomerSchemesGate>;
   }
   if (section === "notifications") return <CustomerNotificationsPage />;
   if (section === "profile") {
     if (id === "edit") return <CustomerProfileEditPage />;
     if (id === "addresses") return <CustomerProfileAddressesPage />;
     if (id === "kyc") return <CustomerProfileKycPage />;
-    if (id === "nominee") return <CustomerProfileNomineePage />;
+    if (id === "nominee") {
+      return (
+        <CustomerSchemesGate>
+          <CustomerProfileNomineePage />
+        </CustomerSchemesGate>
+      );
+    }
     return <CustomerProfilePage />;
   }
   if (section === "security") return <CustomerSecurityPage />;
   if (section === "support") return id ? <CustomerGrievanceDetailPage id={id} /> : <CustomerSupportPage />;
-  if (section === "gold-rate") return <CustomerGoldRatePage />;
+  if (section === "gold-rate") {
+    return (
+      <CustomerSchemesGate>
+        <CustomerGoldRatePage />
+      </CustomerSchemesGate>
+    );
+  }
   if (section === "branches") return <CustomerBranchesPage />;
   if (section === "digital-metals") {
     if (id === "buy") return <CustomerDigitalMetalsBuyPage />;

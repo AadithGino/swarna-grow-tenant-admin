@@ -12,6 +12,7 @@ import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { parseApiError, toastApiError } from "@/src/lib/api-error";
 import { newIdempotencyKey } from "@/src/lib/idempotency";
 import { useCustomerTenant } from "@/src/components/customer/customer-tenant-context";
+import { useCustomerPortalCapabilities } from "@/src/lib/customer-portal-capabilities";
 import { customerPath } from "@/src/lib/customer-tenant";
 import { customerShopOrderPath } from "@/src/lib/customer-shop-paths";
 import { customerBrandStyle } from "@/src/lib/customer-brand-styles";
@@ -62,7 +63,8 @@ function schemeValueLabel(scheme: SchemeCard): string {
 function SchemePurchaseEstimate({ quoteId, totalPaise, placing, onPlace }: {
   quoteId: string; totalPaise: number; placing: boolean; onPlace: (choice: SchemeChoice) => void;
 }) {
-  const schemes = useGetCustomerSchemesQuery();
+  const { schemesEnabled } = useCustomerPortalCapabilities();
+  const schemes = useGetCustomerSchemesQuery(undefined, { skip: !schemesEnabled });
   const [schemeId, setSchemeId] = useState("");
   const [basis, setBasis] = useState<"CASH_VALUE" | "GOLD_WEIGHT">("CASH_VALUE");
   const matured = (schemes.data ?? []).filter((scheme) => scheme.status === "MATURED");
@@ -73,7 +75,7 @@ function SchemePurchaseEstimate({ quoteId, totalPaise, placing, onPlace }: {
   // The split is worked out as soon as a scheme is picked; the customer should not have to ask for it.
   const preview = useGetShopSchemePurchasePreviewQuery({ quoteId, schemeId: activeId, basis: selectedBasis }, { skip: !activeId });
 
-  if (!scheme) return null;
+  if (!schemesEnabled || !scheme) return null;
   const current = !preview.isFetching;
   const estimate = current && !preview.error ? preview.currentData : undefined;
   return (

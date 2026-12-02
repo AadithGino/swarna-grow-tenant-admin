@@ -8,11 +8,22 @@ import { useAppSelector } from "@/src/store/hooks";
 import { useTours } from "@/src/components/tour/tour-provider";
 import { tourForSetupTask } from "@/src/lib/tours/registry";
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
+
+const SCHEME_SETUP_KEYS = new Set(["GOLD_RATE", "SCHEME_PLAN", "FIRST_ENROLLMENT", "CREATE_PLAN"]);
 
 export function SetupChecklist() {
   const session = useAppSelector((s) => s.session.session);
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const { start, canRun } = useTours();
-  const tasks = session?.setupTasks ?? [];
+  const tasks = (session?.setupTasks ?? []).filter((task) => {
+    if (schemesEnabled) return true;
+    if (SCHEME_SETUP_KEYS.has(String(task.key))) return false;
+    const href = String(task.href ?? "");
+    return !["/schemes", "/gold-rates", "/enrollments", "/collections", "/dues", "/maturity"].some(
+      (path) => href === path || href.startsWith(`${path}/`),
+    );
+  });
   if (!tasks.length || session?.setupComplete) return null;
   const done = tasks.filter((t) => t.completed).length;
   const ratesIncomplete = tasks.some(

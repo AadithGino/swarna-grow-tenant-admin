@@ -34,6 +34,7 @@ type CustomerTenantContextValue = {
     kycMandatory?: boolean;
     customerSelfRegistration?: boolean;
     customerSelfEnrol?: boolean;
+    schemesEnabled?: boolean;
     multiScheme?: boolean;
     customerLoginMode?: "OTP_ONLY" | "PASSWORD_ONLY";
     otpLength?: number;
@@ -139,6 +140,7 @@ export function CustomerTenantProvider({
             kycMandatory: tenant.kycMandatory,
             customerSelfRegistration: tenant.customerSelfRegistration,
             customerSelfEnrol: tenant.customerSelfEnrol,
+            schemesEnabled: tenant.schemesEnabled,
             multiScheme: tenant.multiScheme,
             customerLoginMode: tenant.customerLoginMode,
             otpLength: tenant.otpLength,

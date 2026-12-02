@@ -35,6 +35,7 @@ import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { ManualPushPanel } from "@/src/features/reminders/manual-push-panel";
 import { StatusBadge } from "@/src/components/common/status-badge";
 import { ACTION } from "@/src/lib/action-permissions";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { FormFieldError } from "@/src/components/common/form-field-error";
 import { handleFormApiError } from "@/src/lib/form-api-error";
 import { sanitizeIndianPhoneDigits } from "@/src/lib/customer-form";
@@ -174,6 +175,7 @@ export function SettingsPage({
   initialTab?: "profile" | "branding" | "operations" | "subscription";
 }) {
   const searchParams = useSearchParams();
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const flexibleUpgradeInterest =
     searchParams.get("interest") === "flexible";
   const profileQuery = useGetSettingsProfileQuery();
@@ -596,15 +598,19 @@ export function SettingsPage({
                 Staff & branches
               </Link>
             </Button>
-            <Button variant="secondary" className="bg-[#f3eef0]" asChild>
-              <Link href="/gold-rates">
-                <Coins />
-                Gold rate
-              </Link>
-            </Button>
-            <Button variant="secondary" className="bg-[#f3eef0]" asChild>
-              <Link href="/schemes">Scheme plans</Link>
-            </Button>
+            {schemesEnabled ? (
+              <Button variant="secondary" className="bg-[#f3eef0]" asChild>
+                <Link href="/gold-rates">
+                  <Coins />
+                  Gold rate
+                </Link>
+              </Button>
+            ) : null}
+            {schemesEnabled ? (
+              <Button variant="secondary" className="bg-[#f3eef0]" asChild>
+                <Link href="/schemes">Scheme plans</Link>
+              </Button>
+            ) : null}
           </div>
         </div>
       </Surface>
@@ -1358,28 +1364,32 @@ export function SettingsPage({
                 {usage.staffSeats ? (
                   <UsageCard label="Staff seats" meter={usage.staffSeats} />
                 ) : null}
-                {usage.schemePlans ? (
+                {schemesEnabled && usage.schemePlans ? (
                   <UsageCard label="Scheme plans" meter={usage.schemePlans} />
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2 border-t border-[#eaded9] px-6 py-4">
                 <FeaturePill on={!!features.multiBranch} label="Multi-branch" />
-                <FeaturePill
-                  on={!!features.flexibleScheme}
-                  label="Flexible schemes"
-                />
-                <FeaturePill
-                  on={!!features.goldWeightScheme}
-                  label="Gold-weight"
-                />
-                <FeaturePill
-                  on={!!features.prematureRedemption}
-                  label="Premature exit"
-                />
-                <FeaturePill
-                  on={!!features.customerSelfEnrol}
-                  label="Self-enrol"
-                />
+                {schemesEnabled ? (
+                  <>
+                    <FeaturePill
+                      on={!!features.flexibleScheme}
+                      label="Flexible schemes"
+                    />
+                    <FeaturePill
+                      on={!!features.goldWeightScheme}
+                      label="Gold-weight"
+                    />
+                    <FeaturePill
+                      on={!!features.prematureRedemption}
+                      label="Premature exit"
+                    />
+                    <FeaturePill
+                      on={!!features.customerSelfEnrol}
+                      label="Self-enrol"
+                    />
+                  </>
+                ) : null}
                 <FeaturePill on={!!features.customApp} label="Custom app" />
                 <FeaturePill
                   on={!!features.advancedReports}

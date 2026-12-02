@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { PageSkeleton } from "@/src/components/common/query-state";
 import { useTenantAdminSessionGate } from "@/src/hooks/use-tenant-admin-session-ready";
 import { isKnownPortalSection } from "@/src/lib/portal-routes";
+import { SavingsSchemesGate } from "@/src/components/layout/savings-schemes-gate";
 import { CustomerRouter } from "./customer-router";
 import { AgentRouter } from "./agent-router";
 import { CustomerLegacyPayRedirect } from "@/src/features/customer/customer-legacy-pay-redirect";
@@ -681,6 +682,18 @@ export function PortalRouter({ slug }: { slug: string[] }) {
       break;
     default:
       page = <PortalNotFoundPage path={slug.join("/")} />;
+  }
+  const schemeSections = new Set([
+    "enrollments",
+    "dues",
+    "collections",
+    "cash-control",
+    "maturity",
+    "gold-rates",
+    "schemes",
+  ]);
+  if (schemeSections.has(section)) {
+    return <SavingsSchemesGate>{page}</SavingsSchemesGate>;
   }
   return page;
 }

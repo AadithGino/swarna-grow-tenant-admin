@@ -95,10 +95,12 @@ export async function platformMockRequest({ mockKey, params = {}, body = {} }: P
       if (!tenant) throw new Error("Tenant not found");
       const settings = { ...(tenant.settings ?? {}) };
       if (body.enableAll === true) {
+        settings.schemesEnabled = true;
         settings.ecommerceEnabled = true;
         settings.ecommercePaymentsRolloutEnabled = true;
         settings.digitalMetalsEnabled = true;
       } else {
+        if (body.schemes !== undefined) settings.schemesEnabled = body.schemes === true;
         if (body.ecommerce !== undefined) settings.ecommerceEnabled = body.ecommerce === true;
         if (body.ecommercePayments !== undefined) {
           settings.ecommercePaymentsRolloutEnabled = body.ecommercePayments === true;

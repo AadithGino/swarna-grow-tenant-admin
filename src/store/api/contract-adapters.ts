@@ -1806,6 +1806,7 @@ export function adaptSettingsOperations(raw: unknown): Record<string, unknown> {
     paymentReversalWindowHours: ops.paymentReversalWindowHours ?? 48,
     redemptionApprovalRequired: ops.redemptionApprovalRequired ?? true,
     termsAndConditions: ops.termsAndConditions ?? "",
+    schemesEnabled: data.schemesEnabled !== false && ops.schemesEnabled !== false,
     ecommerceEnabled:
       data.ecommerceEnabled === true || ops.ecommerceEnabled === true,
     ecommerce: (data.ecommerce as Record<string, unknown> | undefined) ??

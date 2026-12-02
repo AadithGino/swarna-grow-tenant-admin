@@ -1,6 +1,5 @@
 "use client";
 
-import { ShoppingBag } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,13 +10,18 @@ import { toastApiError } from "@/src/lib/api-error";
 import { useSetPlatformProductModulesMutation } from "@/src/store/api/platform-api";
 import type { PlatformTenantDetail } from "@/src/types/platform";
 
-type ModuleKey = "ecommerce" | "ecommercePayments" | "digitalMetals";
+type ModuleKey = "schemes" | "ecommerce" | "ecommercePayments" | "digitalMetals";
 
 const ROWS: {
   key: ModuleKey;
   title: string;
   hint: string;
 }[] = [
+  {
+    key: "schemes",
+    title: "Savings schemes",
+    hint: "Gold savings plans, collections, dues, and customer scheme payments. Turn off for a shop-only jeweller.",
+  },
   {
     key: "ecommerce",
     title: "Online shop & advance booking",
@@ -38,6 +42,9 @@ const ROWS: {
 function moduleOn(tenant: PlatformTenantDetail, key: ModuleKey): boolean {
   const features = tenant.subscription?.features as Record<string, boolean> | undefined;
   const settings = tenant.settings as Record<string, boolean | undefined>;
+  if (key === "schemes") {
+    return settings?.schemesEnabled !== false;
+  }
   if (key === "ecommerce") {
     return features?.ecommerce === true && settings?.ecommerceEnabled === true;
   }
@@ -54,6 +61,7 @@ export function PlatformTenantProductModulesCard({ tenant }: { tenant: PlatformT
   const [save, saveState] = useSetPlatformProductModulesMutation();
   const initial = useMemo(
     () => ({
+      schemes: moduleOn(tenant, "schemes"),
       ecommerce: moduleOn(tenant, "ecommerce"),
       ecommercePayments: moduleOn(tenant, "ecommercePayments"),
       digitalMetals: moduleOn(tenant, "digitalMetals"),
@@ -69,7 +77,8 @@ export function PlatformTenantProductModulesCard({ tenant }: { tenant: PlatformT
   }
 
   const unchanged =
-    local.ecommerce === initial.ecommerce
+    local.schemes === initial.schemes
+    && local.ecommerce === initial.ecommerce
     && local.ecommercePayments === initial.ecommercePayments
     && local.digitalMetals === initial.digitalMetals;
 
@@ -87,16 +96,16 @@ export function PlatformTenantProductModulesCard({ tenant }: { tenant: PlatformT
     await apply({ [key]: next });
   };
 
-  const anyActive = local.ecommerce || local.ecommercePayments || local.digitalMetals;
+  const anyActive = local.schemes || local.ecommerce || local.ecommercePayments || local.digitalMetals;
 
   return (
     <Surface
       title="Customer product modules"
-      description="Platform entitlements and tenant switches for shop, booking, scheme checkout, and digital metals."
+      description="Turn savings schemes off when this jeweller only runs the online shop or digital metals."
       action={<StatusBadge status={anyActive ? "ACTIVE" : "INACTIVE"} />}
     >
       <div className="space-y-4 p-5">
-        <motionHint />
+        <MotionHint />
         {ROWS.map((row) => (
           <label
             key={row.key}
@@ -122,9 +131,9 @@ export function PlatformTenantProductModulesCard({ tenant }: { tenant: PlatformT
           type="button"
           variant="outline"
           className="w-full"
-          disabled={saveState.isLoading || (local.ecommerce && local.ecommercePayments && local.digitalMetals)}
+          disabled={saveState.isLoading || (local.schemes && local.ecommerce && local.ecommercePayments && local.digitalMetals)}
           onClick={() => {
-            setLocal({ ecommerce: true, ecommercePayments: true, digitalMetals: true });
+            setLocal({ schemes: true, ecommerce: true, ecommercePayments: true, digitalMetals: true });
             void apply({ enableAll: true });
           }}
         >
@@ -135,7 +144,7 @@ export function PlatformTenantProductModulesCard({ tenant }: { tenant: PlatformT
   );
 }
 
-function motionHint() {
+function MotionHint() {
   return (
     <p className="rounded-xl border border-dashed bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
       PhonePe credentials (above), platform{" "}

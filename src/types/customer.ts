@@ -97,6 +97,7 @@ export type TenantBranding = {
   kycAllowedTypes?: string[];
   customerSelfRegistration?: boolean;
   customerSelfEnrol?: boolean;
+  schemesEnabled?: boolean;
   multiScheme?: boolean;
   customerLoginMode?: "OTP_ONLY" | "PASSWORD_ONLY";
   /** SMS OTP length configured for Message Central (4–8). */

@@ -54,6 +54,7 @@ import {
   ProfileMenuRow,
 } from "@/src/features/customer/customer-profile-shared";
 import { formatCustomerAddressDisplay } from "@/src/lib/customer-address-display";
+import { useCustomerPortalCapabilities } from "@/src/lib/customer-portal-capabilities";
 import { useCustomerSignOut } from "@/src/lib/use-customer-sign-out";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -62,6 +63,7 @@ export function CustomerProfilePage() {
   const { tenantSlug } = useCustomerTenant();
   const kycEnabled = useCustomerKycEnabled();
   const { visible: digitalMetalsVisible } = useCustomerDigitalMetalsVisible();
+  const { schemesEnabled } = useCustomerPortalCapabilities();
   const { data, isLoading, isError, refetch } = useGetCustomerProfileQuery();
   const shopAvailability = useGetShopAvailabilityQuery();
   const shopOn = shopAvailability.data?.available === true;
@@ -135,11 +137,13 @@ export function CustomerProfilePage() {
           href={customerPath(tenantSlug, "profile", "edit")}
         />
         <ProfileAccountRow icon={Smartphone} label="Mobile" value={maskCustomerMobile(data.mobile)} locked />
-        <ProfileAccountRow
-          icon={ClipboardList}
-          label="Passbook"
-          value={formatPassbookLabel(data.passbookNumber, data.customerNumber)}
-        />
+        {schemesEnabled ? (
+          <ProfileAccountRow
+            icon={ClipboardList}
+            label="Passbook"
+            value={formatPassbookLabel(data.passbookNumber, data.customerNumber)}
+          />
+        ) : null}
         <ProfileAccountRow icon={MapPin} label="Primary branch" value={branchDisplay} />
       </section>
 
@@ -152,11 +156,13 @@ export function CustomerProfilePage() {
             badge={kycMenuBadge(kyc?.status, kyc?.statusLabel)}
           />
         ) : null}
-        <ProfileMenuRow
-          icon={UserRound}
-          label="Nominee"
-          href={customerPath(tenantSlug, "profile", "nominee")}
-        />
+        {schemesEnabled ? (
+          <ProfileMenuRow
+            icon={UserRound}
+            label="Nominee"
+            href={customerPath(tenantSlug, "profile", "nominee")}
+          />
+        ) : null}
         <ProfileMenuRow
           icon={MapPin}
           label="Saved addresses"
@@ -189,11 +195,13 @@ export function CustomerProfilePage() {
           label="Track deliveries & pickups"
           href={shopOn ? customerShopActivityPath(tenantSlug) : customerShopOrdersPath(tenantSlug)}
         />
-        <ProfileMenuRow
-          icon={FileText}
-          label="Passbook & all payments"
-          href={customerPath(tenantSlug, "payments", "activity")}
-        />
+        {schemesEnabled ? (
+          <ProfileMenuRow
+            icon={FileText}
+            label="Passbook & all payments"
+            href={customerPath(tenantSlug, "payments", "activity")}
+          />
+        ) : null}
         <ProfileMenuRow
           icon={Smartphone}
           label="Security & devices"

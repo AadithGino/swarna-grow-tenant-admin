@@ -54,10 +54,12 @@ import {
   useActingBranchKey,
 } from "@/src/hooks/use-acting-branch-id";
 import { useAppSelector } from "@/src/store/hooks";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { ImportCustomersDialog } from "@/src/features/customers/import-customers-dialog";
 
 export function CustomersPage() {
   const router = useRouter();
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const globalSearch = useAppSelector((s) => s.ui.globalSearch);
   const [q, setQ] = useExternalValueSync(
     sanitizeListSearchQueryInput(globalSearch),
@@ -161,7 +163,7 @@ export function CustomersPage() {
           </>
         }
       />
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className={schemesEnabled ? "grid gap-4 md:grid-cols-3" : "grid gap-4 md:grid-cols-2"}>
         <StatCard
           icon={UsersRound}
           label="Total customers"
@@ -190,22 +192,24 @@ export function CustomersPage() {
           }
           tone="green"
         />
-        <StatCard
-          icon={Gift}
-          label="With active scheme"
-          value={activeSchemesMetric ?? "—"}
-          detail={
-            activeSchemesMetric != null
-              ? "Paying, capped or defaulted enrollment"
-              : "Open Analytics tab for branch totals"
-          }
-          tone="gold"
-        />
+        {schemesEnabled ? (
+          <StatCard
+            icon={Gift}
+            label="With active scheme"
+            value={activeSchemesMetric ?? "—"}
+            detail={
+              activeSchemesMetric != null
+                ? "Paying, capped or defaulted enrollment"
+                : "Open Analytics tab for branch totals"
+            }
+            tone="gold"
+          />
+        ) : null}
       </div>
       <PageTabs defaultValue="directory">
         <PageTabsBar sectionLabel="Customers">
           <PageTab value="directory">Directory</PageTab>
-          <PageTab value="analytics">Analytics</PageTab>
+          {schemesEnabled ? <PageTab value="analytics">Analytics</PageTab> : null}
         </PageTabsBar>
         <PageTabsPanel value="analytics">
           <CustomersAnalyticsTab />
@@ -216,7 +220,7 @@ export function CustomersPage() {
           <ListSearchInput
             value={q}
             onChange={setQ}
-            placeholder="Name, phone, customer ID or enrollment no."
+            placeholder={schemesEnabled ? "Name, phone, customer ID or enrollment no." : "Name, phone or customer ID"}
             inputClassName="h-11"
           />
           <Select value={kyc} onValueChange={setKyc}>
@@ -256,37 +260,41 @@ export function CustomersPage() {
             { key: "id", header: "Customer ID", render: (r) => r.customerNo },
             { key: "phone", header: "Phone", render: (r) => r.phone },
             { key: "branch", header: "Branch", render: (r) => r.branch },
-            {
-              key: "schemes",
-              header: "Active schemes",
-              render: (r) => r.activeSchemes,
-            },
-            {
-              key: "next",
-              header: "Next due",
-              render: (r) => (
-                <span>
-                  {r.nextDue}
-                  <br />
-                  <span className="text-xs text-muted-foreground">
-                    {money(r.nextDueAmount)}
-                  </span>
-                </span>
-              ),
-            },
-            {
-              key: "overdue",
-              header: "Overdue",
-              render: (r) => (
-                <span
-                  className={
-                    r.overdueAmount ? "text-red-600" : "text-emerald-700"
-                  }
-                >
-                  {money(r.overdueAmount)}
-                </span>
-              ),
-            },
+            ...(schemesEnabled
+              ? [
+                  {
+                    key: "schemes",
+                    header: "Active schemes",
+                    render: (r: (typeof rows)[number]) => r.activeSchemes,
+                  },
+                  {
+                    key: "next",
+                    header: "Next due",
+                    render: (r: (typeof rows)[number]) => (
+                      <span>
+                        {r.nextDue}
+                        <br />
+                        <span className="text-xs text-muted-foreground">
+                          {money(r.nextDueAmount)}
+                        </span>
+                      </span>
+                    ),
+                  },
+                  {
+                    key: "overdue",
+                    header: "Overdue",
+                    render: (r: (typeof rows)[number]) => (
+                      <span
+                        className={
+                          r.overdueAmount ? "text-red-600" : "text-emerald-700"
+                        }
+                      >
+                        {money(r.overdueAmount)}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
             {
               key: "kyc",
               header: "KYC",

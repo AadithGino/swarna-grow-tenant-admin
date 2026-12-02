@@ -40,6 +40,7 @@ import {
   useGetGoldRateCurrentQuery,
 } from "@/src/store/api/admin-api";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { EcommerceDashboardSection } from "@/src/features/dashboard/ecommerce-dashboard-section";
 import { DigitalMetalsDashboardSection } from "@/src/features/dashboard/digital-metals-dashboard-section";
 import { useDigitalMetalsWorkspaceNavVisible } from "@/src/features/digital-metals/digital-metals-admin-shared";
@@ -79,8 +80,10 @@ export function DashboardPage() {
   const session = useAppSelector((s) => s.session.session);
   const displayName = session?.user?.name?.trim() || "there";
   const greeting = greetingForHour(new Date().getHours());
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const goldCurrent = useGetGoldRateCurrentQuery(
     branchId ? { branchId } : undefined,
+    { skip: !schemesEnabled },
   );
   const [rangeMode, setRangeMode] = useState<"preset" | "custom">("preset");
   const [customFrom, setCustomFrom] = useState("");
@@ -221,14 +224,16 @@ export function DashboardPage() {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {rangeControls}
-          <PaymentDialog
-            trigger={
-              <Button size="lg">
-                <HandCoins />
-                Collect payment
-              </Button>
-            }
-          />
+          {schemesEnabled ? (
+            <PaymentDialog
+              trigger={
+                <Button size="lg">
+                  <HandCoins />
+                  Collect payment
+                </Button>
+              }
+            />
+          ) : null}
         </div>
       }
     />
@@ -286,25 +291,27 @@ export function DashboardPage() {
     <>
       {pageHeader}
 
-      <DashboardBlockingAlerts
-        goldRate={
-          goldCurrent.isLoading
-            ? null
-            : {
-                ...data.goldRate,
-                isSetForToday:
-                  goldCurrent.data?.isSetForToday ??
-                  data.goldRate?.isSetForToday ??
-                  true,
-                ratePerGram:
-                  goldCurrent.data?.ratePerGram ?? data.goldRate?.ratePerGram,
-              }
-        }
-      />
+      {schemesEnabled ? (
+        <DashboardBlockingAlerts
+          goldRate={
+            goldCurrent.isLoading
+              ? null
+              : {
+                  ...data.goldRate,
+                  isSetForToday:
+                    goldCurrent.data?.isSetForToday ??
+                    data.goldRate?.isSetForToday ??
+                    true,
+                  ratePerGram:
+                    goldCurrent.data?.ratePerGram ?? data.goldRate?.ratePerGram,
+                }
+          }
+        />
+      ) : null}
 
-      {widgets ? <DashboardWidgetGrid widgets={widgets} /> : null}
+      {schemesEnabled && widgets ? <DashboardWidgetGrid widgets={widgets} /> : null}
 
-      {data.enrollmentStatus ? (
+      {schemesEnabled && data.enrollmentStatus ? (
         <EnrollmentStatusBreakdown
           data={data.enrollmentStatus}
           scopeLabel={data.scope?.label}
@@ -313,13 +320,14 @@ export function DashboardPage() {
 
       <SetupChecklist />
 
-      {data.redemptionFulfillment ? (
+      {schemesEnabled && data.redemptionFulfillment ? (
         <RedemptionFulfillmentCard
           data={data.redemptionFulfillment}
           periodLabel={data.period?.label}
         />
       ) : null}
 
+      {schemesEnabled ? (
       <div className="grid gap-5 lg:grid-cols-2">
         {chartKeys.map((key) => {
           const chart = data.charts?.[key] as ChartSeriesBlock | undefined;
@@ -351,6 +359,9 @@ export function DashboardPage() {
         })}
         <PlanUsageCard className="h-full min-h-[23.75rem]" />
       </div>
+      ) : (
+        <PlanUsageCard className="h-full min-h-[23.75rem]" />
+      )}
 
       {ecommerceNav.showEcommerceDashboard ? (
         <EcommerceDashboardSection

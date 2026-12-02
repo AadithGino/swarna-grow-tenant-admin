@@ -38,6 +38,7 @@ import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { StatusBadge } from "@/src/components/common/status-badge";
 import { PermissionGate } from "@/src/components/common/permission-gate";
 import { ACTION } from "@/src/lib/action-permissions";
+import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { PaymentDialog } from "@/src/features/payments/payment-dialog";
 import { CreateEnrollmentDialog } from "@/src/features/customers/create-enrollment-dialog";
 import { CustomerStatusDialog } from "@/src/features/customers/customer-status-dialog";
@@ -98,6 +99,7 @@ import {
 
 export function CustomerDetailPage({ id }: { id: string }) {
   const router = useRouter();
+  const { schemesEnabled } = useSavingsSchemesEnabled();
   const [editOpen, setEditOpen] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [kycOpen, setKycOpen] = useState(false);
@@ -164,23 +166,23 @@ export function CustomerDetailPage({ id }: { id: string }) {
   const schemesOverviewQuery = useGetCustomerSchemesQuery({
     customerId: id,
     limit: 100,
-  });
+  }, { skip: !schemesEnabled });
   const schemePager = useCursorPagination(8, `${id}|schemes`);
   const paymentPager = useCursorPagination(8, `${id}|payments`);
   const messagePager = useCursorPagination(8, `${id}|messages`);
   const schemesQuery = useGetCustomerSchemesQuery({
     customerId: id,
     ...schemePager.queryParams,
-  });
+  }, { skip: !schemesEnabled });
   const paymentsQuery = useGetCustomerPaymentsQuery({
     customerId: id,
     ...paymentPager.queryParams,
-  });
+  }, { skip: !schemesEnabled });
   const messagesQuery = useGetCustomerMessagesQuery({
     customerId: id,
     ...messagePager.queryParams,
   });
-  if (customerQuery.isLoading || schemesOverviewQuery.isLoading)
+  if (customerQuery.isLoading || (schemesEnabled && schemesOverviewQuery.isLoading))
     return <PageSkeleton cards={5} />;
   if (customerQuery.isError || !customerQuery.data)
     return (
@@ -364,15 +366,18 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 Edit profile
               </Button>
             </PermissionGate>
-            <PaymentDialog
-              customerId={id}
-              customer={customer.name}
-              disabled={payableEnrollments.length === 0}
-            />
+            {schemesEnabled ? (
+              <PaymentDialog
+                customerId={id}
+                customer={customer.name}
+                disabled={payableEnrollments.length === 0}
+              />
+            ) : null}
           </>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className={schemesEnabled ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-5" : "grid gap-4 sm:grid-cols-2"}>
+        {schemesEnabled ? (
         <StatCard
           icon={Gift}
           label="Active schemes"
@@ -383,6 +388,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
               : "Nothing due right now"
           }
         />
+        ) : null}
+        {schemesEnabled ? (
         <StatCard
           icon={IndianRupee}
           label="Lifetime paid"
@@ -390,7 +397,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
           detail={`Across ${schemesOverview.length} enrollment${schemesOverview.length === 1 ? "" : "s"} (all time)`}
           tone="wine"
         />
-        {shopBalanceOverview?.summaryLine ? (
+        ) : null}
+        {schemesEnabled && shopBalanceOverview?.summaryLine ? (
           <StatCard
             icon={ShoppingBag}
             label="Scheme shop use"
@@ -398,6 +406,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
             detail={shopBalanceOverview.summaryLine.includes(" · ") ? shopBalanceOverview.summaryLine.split(" · ").slice(1).join(" · ") : `${shopBalanceOverview.orderCount ?? 0} order(s)`}
           />
         ) : null}
+        {schemesEnabled ? (
         <StatCard
           icon={IndianRupee}
           label="Due now"
@@ -405,6 +414,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
           detail={`${money(remainingOnPlans)} still to pay over the plan${liveOverview.length === 1 ? "" : "s"}`}
           tone={dueNow > 0 ? "red" : "green"}
         />
+        ) : null}
+        {schemesEnabled ? (
         <StatCard
           icon={Gift}
           label="Next due"
@@ -423,6 +434,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
           )}`}
           tone="gold"
         />
+        ) : null}
         <StatCard
           icon={ShieldCheck}
           label="KYC"
@@ -479,6 +491,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2">
+            {schemesEnabled ? (
             <PermissionGate permission={ACTION.schemeEnrol}>
               <Button
                 size="sm"
@@ -490,6 +503,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 Create enrollment
               </Button>
             </PermissionGate>
+            ) : null}
+            {schemesEnabled ? (
             <Button
               variant="secondary"
               size="sm"
@@ -500,6 +515,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
               <Send />
               Send payment link
             </Button>
+            ) : null}
+            {schemesEnabled ? (
             <Button
               variant="secondary"
               size="sm"
@@ -510,6 +527,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
               <Download />
               Download passbook
             </Button>
+            ) : null}
             <PermissionGate permission={ACTION.customerPasswordWrite}>
               <ActionDialog
                 trigger={
@@ -594,8 +612,8 @@ export function CustomerDetailPage({ id }: { id: string }) {
       <PageTabs value={tab} onValueChange={setTab}>
         <PageTabsBar sectionLabel="Customer views">
           <PageTab value="summary">Summary</PageTab>
-          <PageTab value="schemes">Schemes</PageTab>
-          <PageTab value="payments">Contributions</PageTab>
+          {schemesEnabled ? <PageTab value="schemes">Schemes</PageTab> : null}
+          {schemesEnabled ? <PageTab value="payments">Contributions</PageTab> : null}
           {showEcommerceOrdersTab ? (
             <PageTab value="ecommerce-orders">Orders</PageTab>
           ) : null}
@@ -607,7 +625,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
           <PageTab value="audit">Activity & audit</PageTab>
         </PageTabsBar>
         <PageTabsPanel value="summary">
-          <div className="grid gap-5 xl:grid-cols-[1.2fr_.8fr]">
+          <div className={schemesEnabled ? "grid gap-5 xl:grid-cols-[1.2fr_.8fr]" : "grid gap-5"}>
             <Surface
               title="Customer overview"
               description="Identity and servicing position"
@@ -622,7 +640,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
                   ["KYC", customer.kyc],
                   ["Status", customer.status],
                   ["Address", customer.address],
-                  ["Nominee", customer.nominee ?? "Not added"],
+                  ...(schemesEnabled ? [["Nominee", customer.nominee ?? "Not added"] as const] : []),
                 ].map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -631,6 +649,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 ))}
               </dl>
             </Surface>
+            {schemesEnabled ? (
             <Surface
               title="Scheme position"
               description="Current enrollment progress"
@@ -664,6 +683,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 ))}
               </div>
             </Surface>
+            ) : null}
           </div>
           {(showDigitalMetalsTab && dmSummaryQuery.data) ||
           (showEcommerceOrdersTab && storeSummaryQuery.data) ? (
