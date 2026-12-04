@@ -13,7 +13,6 @@ import {
   Coins,
   Eye,
   EyeOff,
-  Heart,
   IndianRupee,
   Layers3,
   MapPin,
@@ -34,8 +33,6 @@ import {
   useGetCustomerProfileQuery,
   useGetHomeBannersQuery,
   useGetShopAvailabilityQuery,
-  useGetShopCategoriesQuery,
-  useGetShopProductsQuery,
   useListShopBookingsQuery,
   useListShopOrdersQuery,
 } from "@/src/store/api/customer-api";
@@ -44,6 +41,7 @@ import { CustomerActivityRow } from "@/src/features/customer/customer-activity-r
 import { useCustomerTenant } from "@/src/components/customer/customer-tenant-context";
 import { customerPath } from "@/src/lib/customer-tenant";
 import { customerBannerHref } from "@/src/lib/customer-banner-routing";
+import { StorefrontBannerCarousel } from "@/src/features/customer/customer-storefront-banner";
 import {
   bookingHomePollMs,
   bookingPayAction,
@@ -60,9 +58,10 @@ import { useCustomerKycEnabled } from "@/src/lib/customer-kyc-enabled";
 import { useCustomerDigitalMetalsVisible } from "@/src/lib/customer-digital-metals-visible";
 import { aggregatePortfolioValuation } from "@/src/lib/digital-metals-portfolio-summary";
 import { formatInrFromPaise, ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { CustomerHomeStorefront } from "@/src/features/customer/customer-home-storefront";
 import { EcommerceCatalogImage } from "@/src/features/ecommerce/ecommerce-catalog-image";
 import { buildShopOrderTimeline } from "@/src/features/customer/customer-shop-order-progress";
-import { formatShopInr, productMeta, productOfferLabel, productPricePaise, productStock } from "@/src/features/customer/customer-shop-ui";
+import { formatShopInr } from "@/src/features/customer/customer-shop-ui";
 import { CkBadge, CkCard, CkSection, CkTracker, type CkStepState, type CkTone } from "@/src/components/customer/customer-kit";
 import type { CustomerDisplayMode, CustomerHome, CustomerProfile, SchemeCard } from "@/src/types/customer";
 
@@ -237,9 +236,6 @@ export function CustomerHomePage() {
     homeBanners?.meta,
   );
 
-  const categories = useGetShopCategoriesQuery(undefined, { skip: !shopOn });
-  const featured = useGetShopProductsQuery({ featured: true, limit: 4 }, { skip: !shopOn });
-  const newest = useGetShopProductsQuery({ limit: 12, sort: "newest" }, { skip: !shopOn });
   const shopOrders = useListShopOrdersQuery({ limit: 10 }, { skip: !shopOn && !shopAvailability?.hasOrderHistory });
   const [bookingPollMs, setBookingPollMs] = useState(0);
   const bookingsQuery = useListShopBookingsQuery(
@@ -258,19 +254,6 @@ export function CustomerHomePage() {
   const redemptions = useGetCustomerDigitalMetalsRedemptionOrdersQuery({ limit: 10 }, { skip: !metalsOn });
 
   const [amountsVisible, setAmountsVisible] = useState(true);
-
-  const products = useMemo(() => {
-    const out: Record<string, unknown>[] = [];
-    const seen = new Set<string>();
-    for (const p of [...(featured.data?.items ?? []), ...(newest.data?.items ?? [])]) {
-      const id = String(p.id);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push(p);
-      if (out.length === 4) break;
-    }
-    return out;
-  }, [featured.data?.items, newest.data?.items]);
 
   const metals = useMemo(() => {
     const items = (portfolio.data?.items ?? []) as Wallet[];
@@ -387,7 +370,6 @@ export function CustomerHomePage() {
   }
 
   const banners = ((homeBanners?.items ?? []) as CustomerPromoBanner[]).filter((b) => b.title);
-  const activeCategories = ((categories.data?.items ?? []) as { id: string; name: string; imageUploadId?: string | null }[]).slice(0, 5);
 
   // Two tiles in the savings card, per the plan: gold accumulated + digital gold & silver.
   type Tile = { key: string; icon: React.ComponentType<{ className?: string }>; label: string; value: string; note?: string; href?: string };
@@ -440,8 +422,6 @@ export function CustomerHomePage() {
     });
   }
 
-  const shopLoading = shopOn && (categories.isLoading || featured.isLoading || newest.isLoading);
-
   return (
     <div
       className="mx-auto max-w-lg"
@@ -449,11 +429,12 @@ export function CustomerHomePage() {
     >
       <section>
         <h1 className="text-[1.6rem] font-bold leading-tight tracking-[-0.03em] text-[var(--ck-ink)]">{data.greeting.text}</h1>
-        {data.greeting.subtext ? <p className="mt-1 text-[0.82rem] text-[var(--ck-muted)]">{data.greeting.subtext}</p> : null}
-        {!schemesEnabled && shopOn ? (
-          <p className="mt-1 text-[0.82rem] text-[var(--ck-muted)]">Shop jewellery from {appName}.</p>
+        {schemesEnabled && data.greeting.subtext ? (
+          <p className="mt-1 text-[0.82rem] text-[var(--ck-muted)]">{data.greeting.subtext}</p>
         ) : null}
       </section>
+
+      {!schemesEnabled && shopOn ? <CustomerHomeStorefront tenantSlug={tenantSlug ?? ""} tenantName={appName} /> : null}
 
       {schemesEnabled && showKycBanner ? (
         <CkCard className="mt-4 flex items-center gap-3 px-3.5 py-3">
@@ -581,44 +562,19 @@ export function CustomerHomePage() {
         </Link>
       ) : null}
 
-      {banners.length ? (
+      {!shopOn && banners.length ? (
         <CkSection title="Offers for you">
-          <div className={BANNER_RAIL}>
-            {banners.map((banner) => {
-              const href = customerBannerHref(tenantSlug ?? "", banner.destination ?? { type: "NONE" }, { shopAvailable: shopOn });
-              const card = (
-                <div className="relative h-[10.5rem] w-full overflow-hidden rounded-[1.1rem] bg-[#2a0a10] text-white">
-                  {banner.imageUploadId ? (
-                    <EcommerceCatalogImage uploadId={banner.imageUploadId} viewUrl={banner.imageUrl ?? undefined} channel="customer" alt="" fill className="object-cover object-[70%_30%]" />
-                  ) : null}
-                  <span className="absolute inset-0 bg-[linear-gradient(90deg,rgba(30,6,12,.88)_0%,rgba(30,6,12,.55)_48%,rgba(30,6,12,0)_78%)]" />
-                  <span className="relative flex h-full max-w-[12.5rem] flex-col p-4">
-                    <span className="text-[1.35rem] font-bold leading-[1.1] tracking-[-0.03em]">{banner.title}</span>
-                    {banner.subtitle ? <span className="mt-1.5 text-xs leading-snug text-white/80">{banner.subtitle}</span> : null}
-                    {href ? (
-                      <span className="mt-auto flex items-center gap-0.5 text-xs font-semibold">
-                        Shop now
-                        <ChevronRight className="size-3.5" />
-                      </span>
-                    ) : null}
-                  </span>
-                </div>
-              );
-              const slideClass =
-                banners.length > 1
-                  ? "block w-[19.5rem] max-w-full shrink-0 grow-0 snap-start"
-                  : "block w-full shrink-0 grow-0 basis-full snap-start";
-              return href ? (
-                <Link key={banner.id} href={href} aria-label={banner.title} className={slideClass}>
-                  {card}
-                </Link>
-              ) : (
-                <div key={banner.id} className={slideClass}>
-                  {card}
-                </div>
-              );
-            })}
-          </div>
+          <StorefrontBannerCarousel
+            label="Scheme highlights"
+            slides={banners.map((banner) => ({
+              id: banner.id,
+              title: banner.title,
+              subtitle: banner.subtitle,
+              imageUploadId: banner.imageUploadId,
+              imageUrl: banner.imageUrl,
+              href: customerBannerHref(tenantSlug ?? "", banner.destination ?? { type: "NONE" }, { shopAvailable: shopOn }),
+            }))}
+          />
         </CkSection>
       ) : null}
 
@@ -721,82 +677,7 @@ export function CustomerHomePage() {
         </CkSection>
       ) : null}
 
-      {shopOn && activeCategories.length ? (
-        <CkSection title="Shop by category" href={customerPath(tenantSlug, "shop")} linkLabel="Shop">
-          <div className="grid grid-cols-5 gap-2">
-            {activeCategories.map((cat) => (
-              <Link key={cat.id} href={`${customerPath(tenantSlug, "shop")}?categoryId=${encodeURIComponent(cat.id)}`} className="min-w-0 text-center">
-                <span className="relative mx-auto block aspect-square w-full max-w-[4rem] overflow-hidden rounded-full border border-[var(--ck-line)] bg-[#f2e9dc]">
-                  {cat.imageUploadId ? <EcommerceCatalogImage uploadId={cat.imageUploadId} channel="customer" alt="" fill className="object-cover" /> : null}
-                </span>
-                <span className="mt-1.5 block truncate text-[0.72rem] font-medium text-[var(--ck-ink-2)]">{cat.name}</span>
-              </Link>
-            ))}
-          </div>
-        </CkSection>
-      ) : null}
-
-      {shopOn && products.length ? (
-        <CkSection title="Featured for you" href={customerPath(tenantSlug, "shop")} linkLabel="See all">
-          <div className="grid grid-cols-2 gap-2.5">
-            {products.map((product) => {
-              const stock = productStock(product);
-              const offer = productOfferLabel(product);
-              const price = productPricePaise(product);
-              const images = (product.imageUploadIds as string[] | undefined) ?? [];
-              const meta = [String(product.categoryName ?? ""), productMeta(product)].filter(Boolean).join(" · ");
-              return (
-                <Link key={String(product.id)} href={customerPath(tenantSlug, "shop", String(product.slug ?? product.id))} className="block">
-                  <CkCard className="overflow-hidden">
-                    <span className={cn("relative block aspect-square bg-[#f4ecdf]", stock.tone === "out" && "opacity-75 grayscale-[.3]")}>
-                      {images[0] ? <EcommerceCatalogImage uploadId={images[0]} channel="customer" alt="" fill className="object-cover" /> : null}
-                      {offer ? (
-                        <CkBadge tone="brand" className="absolute left-2 top-2 bg-white/95">
-                          {offer}
-                        </CkBadge>
-                      ) : product.featured ? (
-                        <CkBadge tone="gold" className="absolute left-2 top-2">
-                          Featured
-                        </CkBadge>
-                      ) : null}
-                      <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-full bg-white/90 text-[var(--ck-ink-2)]">
-                        <Heart className="size-3.5" />
-                      </span>
-                    </span>
-                    <span className="block px-2.5 pb-3 pt-2.5">
-                      <span className="block truncate text-[0.68rem] text-[var(--ck-muted)]">{meta}</span>
-                      <span className="mt-0.5 block truncate text-[0.85rem] font-semibold text-[var(--ck-ink)]">{String(product.name)}</span>
-                      <span className="mt-1.5 flex items-center justify-between gap-1">
-                        <span className="text-[0.95rem] font-bold tabular-nums text-[var(--ck-ink)]">{price != null ? formatShopInr(price) : "Price on request"}</span>
-                        {stock.label ? (
-                          <span className={cn("truncate text-[0.62rem]", stock.tone === "out" ? "text-[var(--ck-bad)]" : "text-[var(--ck-muted)]")}>{stock.label}</span>
-                        ) : null}
-                      </span>
-                    </span>
-                  </CkCard>
-                </Link>
-              );
-            })}
-          </div>
-        </CkSection>
-      ) : null}
-
-      {shopOn && !shopLoading && !products.length && !activeCategories.length ? (
-        <CkSection title="Shop">
-          <Link href={customerPath(tenantSlug, "shop")} className="block">
-            <CkCard className="flex items-center gap-3 p-3.5">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--ck-gold-soft)] text-[#8a6a24]">
-                <ShoppingBag className="size-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[0.92rem] font-semibold text-[var(--ck-ink)]">Shop jewellery online</p>
-                <p className="text-xs text-[var(--ck-muted)]">Browse {appName}&apos;s collection and order from the app.</p>
-              </div>
-              <ChevronRight className="size-4 text-[#ad9fa2]" />
-            </CkCard>
-          </Link>
-        </CkSection>
-      ) : null}
+      {schemesEnabled && shopOn ? <CustomerHomeStorefront tenantSlug={tenantSlug ?? ""} tenantName={appName} /> : null}
 
       {schemesEnabled && !shopOn && activeOrders.length === 0 ? (
       <CkSection title="Recent activity" href={customerPath(tenantSlug, "payments", "activity")}>

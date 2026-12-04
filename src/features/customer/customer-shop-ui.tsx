@@ -62,6 +62,39 @@ export function productOfferLabel(product: ProductLike): string | null {
   return null;
 }
 
+/** Per-gram rates the catalogue is priced at, read from the products' own pricing blocks. */
+export function catalogueRates(items: Record<string, unknown>[]) {
+  const out: { purity: string; display: string }[] = [];
+  for (const purity of ["22K", "24K", "18K"]) {
+    const hit = items.find((p) => {
+      const g = (p.pricing as { gold?: { purity?: string; ratePerGram?: { amountDisplay?: string } } } | undefined)?.gold;
+      return g?.purity === purity && g.ratePerGram?.amountDisplay;
+    });
+    if (hit) {
+      out.push({
+        purity,
+        display: (hit.pricing as { gold: { ratePerGram: { amountDisplay: string } } }).gold.ratePerGram.amountDisplay,
+      });
+    }
+  }
+  return out;
+}
+
+export function ShopGoldRateStrip({ rates }: { rates: { purity: string; display: string }[] }) {
+  if (!rates.length) return null;
+  return (
+    <div className="flex items-center gap-2.5 overflow-x-auto rounded-[14px] border border-[var(--ck-line,#ebe2d7)] bg-white px-3 py-2.5 text-xs text-[var(--ck-ink-2,#4f4246)]">
+      <span className="size-[7px] shrink-0 rounded-full" style={{ background: "var(--customer-accent, #d4af37)", boxShadow: "0 0 0 4px rgba(212,175,55,.18)" }} aria-hidden />
+      {rates.map((r, i) => (
+        <span key={r.purity} className="whitespace-nowrap">
+          {i === 0 ? `${r.purity} today ` : `${r.purity} `}
+          <b className="text-[0.8rem] font-semibold tabular-nums text-[var(--ck-ink,#1d1417)]">{r.display}/g</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function productPricePaise(product: ProductLike | null | undefined): number | null {
   const pricing = product?.pricing as { computable?: boolean; displayTotal?: { amountPaise?: number } } | undefined;
   if (!pricing?.computable) return null;

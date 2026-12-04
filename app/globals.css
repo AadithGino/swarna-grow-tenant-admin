@@ -198,7 +198,7 @@ button {
   --ck-ink-2: #4f4246;
   --ck-muted: #87787c;
   --ck-track: #efe7dc;
-  --ck-gold: #b8913f;
+  --ck-gold: var(--customer-accent, #d4af37);
   --ck-gold-soft: #f6eedf;
   --ck-ok: #1f6b4c;
   --ck-ok-soft: #e6f2ec;

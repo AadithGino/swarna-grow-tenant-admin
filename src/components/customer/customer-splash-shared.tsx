@@ -39,9 +39,9 @@ export function CustomerSplashLogo({
           height={512}
           unoptimized
           priority
-          className="h-auto max-h-[9.75rem] w-auto max-w-[min(82vw,16rem)] rounded-[1.35rem] object-contain"
+          className="aspect-square w-[min(78vw,12rem)] max-h-[12rem] object-cover object-center"
           style={{
-            boxShadow: `0 28px 56px -26px rgba(0,0,0,0.48), 0 0 0 1px ${accent}44`,
+            filter: "drop-shadow(0 28px 56px rgba(0,0,0,0.42))",
           }}
         />
       ) : loading ? (

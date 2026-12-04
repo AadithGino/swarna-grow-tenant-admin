@@ -930,6 +930,7 @@ export const customerApi = createApi({
         otpLength?: number;
         authCountryCode?: string;
         isRegistered?: boolean;
+        purpose?: "LOGIN" | "SIGNUP";
       },
       { tenantCode: string; mobile: string; deviceId: string; purpose: string }
     >({ query: (body) => ({ url: "/public/auth/otp/request", method: "POST", body }) }),

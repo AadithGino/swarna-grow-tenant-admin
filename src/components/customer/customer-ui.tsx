@@ -61,10 +61,10 @@ export function CustomerBrand({ compact = false, subtitle }: { compact?: boolean
           <Image
             src={logoSrc}
             alt=""
-            width={128}
-            height={128}
+            width={44}
+            height={44}
             unoptimized
-            className="h-auto max-h-10 w-auto max-w-10 object-contain"
+            className="size-full object-cover object-center"
           />
         </span>
       ) : showInitial ? (

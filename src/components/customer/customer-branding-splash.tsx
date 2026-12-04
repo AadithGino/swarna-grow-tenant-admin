@@ -33,8 +33,11 @@ export function CustomerBrandingSplash({
   const primary = tenant?.primaryColor ?? "#730321";
   const accent = tenant?.accentColor ?? "#C9A227";
   const splashBase = tenant?.splashBackgroundColor?.trim() || null;
-  const displayName = tenant?.appDisplayName ?? tenant?.displayName ?? "Gold savings";
-  const tagline = tenant?.splashTagline?.trim() || "Crafted savings. Trusted jewellery.";
+  const schemesOn = tenant?.schemesEnabled !== false;
+  const displayName = tenant?.appDisplayName ?? tenant?.displayName ?? (schemesOn ? "Gold savings" : "Fine jewellery");
+  const tagline =
+    tenant?.splashTagline?.trim() ||
+    (schemesOn ? "Crafted savings. Trusted jewellery." : "Fine jewellery, made to be worn.");
   const splashEnabled = tenant?.splashEnabled !== false;
 
   const splashBackground = buildCustomerSplashBackground(primary, accent, splashBase);
@@ -123,7 +126,7 @@ export function CustomerBrandingSplash({
         />
 
         <p className="mb-3 text-[0.68rem] font-semibold uppercase tracking-[0.36em]" style={{ color: accent }}>
-          Jewellery savings
+          {schemesOn ? "Jewellery savings" : "Fine jewellery"}
         </p>
         <h1
           className="max-w-[14ch] text-balance font-serif text-[2.65rem] font-semibold leading-[1.06] tracking-[-0.02em] text-white sm:text-5xl"

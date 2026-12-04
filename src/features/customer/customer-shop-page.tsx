@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useDebouncedValue } from "@/src/hooks/use-debounced-value";
+import { useInfiniteScroll } from "@/src/hooks/use-infinite-scroll";
 import {
   useGetCustomerProfileQuery,
   useGetShopAvailabilityQuery,
@@ -46,11 +47,15 @@ import {
 } from "@/src/features/customer/customer-shop-catalog-ui";
 import { type CustomerPromoBanner } from "@/src/features/customer/customer-promo-banners";
 import { customerBannerQueryOptions, useCustomerBannerScheduleRefetch } from "@/src/lib/customer-banner-refresh";
+import { StorefrontBannerCarousel, type StorefrontSlide } from "@/src/features/customer/customer-storefront-banner";
 import {
+  catalogueRates,
   CustomerPriceBreakdown,
   formatGramsFromMg,
+  productMeta,
   productOfferLabel,
   productStock,
+  ShopGoldRateStrip,
   SHOP_HAIRLINE,
   SHOP_INK,
   SHOP_MUTED,
@@ -83,20 +88,7 @@ function useAddToCart(skip = false) {
   return { add, adding: putState.isLoading, cart, count };
 }
 
-/** Per-gram rates the catalogue is priced at, read from the products' own pricing blocks. */
-function catalogueRates(items: Record<string, unknown>[]) {
-  const out: { purity: string; display: string }[] = [];
-  for (const purity of ["22K", "24K", "18K"]) {
-    const hit = items.find((p) => {
-      const g = (p.pricing as { gold?: { purity?: string; ratePerGram?: { amountDisplay?: string } } } | undefined)?.gold;
-      return g?.purity === purity && g.ratePerGram?.amountDisplay;
-    });
-    if (hit) out.push({ purity, display: (hit.pricing as { gold: { ratePerGram: { amountDisplay: string } } }).gold.ratePerGram.amountDisplay });
-  }
-  return out;
-}
-
-/** Shop top bar (plan): brand · "Shop · branch" · search · bag. */
+/** Shop top bar: brand, search, and bag. */
 function ShopHeader({ tenantSlug, branchName, cartCount, onSearch }: { tenantSlug: string; branchName?: string | null; cartCount: number; onSearch: () => void }) {
   const btn = "relative grid size-10 shrink-0 place-items-center rounded-full border border-[var(--ck-line,#ebe2d7)] bg-white text-[var(--ck-ink,#1d1417)]";
   return (
@@ -116,90 +108,6 @@ function ShopHeader({ tenantSlug, branchName, cartCount, onSearch }: { tenantSlu
         ) : null}
       </Link>
     </div>
-  );
-}
-
-function ShopRateStrip({ rates }: { rates: { purity: string; display: string }[] }) {
-  if (!rates.length) return null;
-  return (
-    <div className="flex items-center gap-2.5 rounded-[14px] border border-[var(--ck-line,#ebe2d7)] bg-white px-3 py-2.5 text-xs text-[var(--ck-ink-2,#4f4246)]">
-      <span className="size-[7px] shrink-0 rounded-full bg-[var(--ck-ok,#1f6b4c)] shadow-[0_0_0_4px_rgba(31,107,76,.12)]" aria-hidden />
-      {rates.map((r, i) => (
-        <span key={r.purity} className="whitespace-nowrap">
-          {i === 0 ? `${r.purity} today ` : `${r.purity} `}
-          <b className="text-[0.8rem] font-semibold tabular-nums text-[var(--ck-ink,#1d1417)]">{r.display}/g</b>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-/** Banner carousel (plan): photo with text, CTA pill and dots. Falls back to a plain store hero. */
-function ShopBannerCarousel({ tenantSlug, items, tenantName }: { tenantSlug: string; items: CustomerPromoBanner[]; tenantName?: string | null }) {
-  const visible = items.filter((b) => b.title);
-  const [index, setIndex] = useState(0);
-  if (!visible.length) {
-    return (
-      <section className="relative overflow-hidden rounded-[22px] p-[1.1rem] text-white" style={{ background: "color-mix(in srgb, var(--customer-primary, #5e1622) 70%, #12030a)" }}>
-        <span className="inline-block rounded-full border border-[rgba(226,200,143,.3)] bg-[rgba(226,200,143,.14)] px-2.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.06em] text-[var(--customer-accent,#dcc08a)]">
-          {tenantName ? `${tenantName} store` : "Online store"}
-        </span>
-        <h1 className="mt-2.5 max-w-[15rem] text-[1.35rem] font-extrabold leading-[1.12] tracking-[-0.03em]">Fine jewellery at today&apos;s gold rate</h1>
-        <p className="mt-1.5 max-w-[17rem] text-xs leading-snug text-white/75">Gold value, making charge and GST are shown on every piece before you pay.</p>
-      </section>
-    );
-  }
-  const current = Math.min(index, visible.length - 1);
-  return (
-    <section aria-label="Offers" className="relative">
-      <div
-        className="customer-scroll-row flex snap-x snap-mandatory gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          const slide = el.firstElementChild as HTMLElement | null;
-          const w = slide ? slide.offsetWidth + 10 : el.clientWidth;
-          setIndex(Math.round(el.scrollLeft / Math.max(w, 1)));
-        }}
-      >
-        {visible.map((banner) => {
-          const href = customerBannerHref(tenantSlug, banner.destination ?? { type: "NONE" }, { shopAvailable: true });
-          const card = (
-            <div className="relative h-[11rem] w-full overflow-hidden rounded-[22px] bg-[#6a0f19] text-white">
-              {banner.imageUploadId ? (
-                <EcommerceCatalogImage uploadId={banner.imageUploadId} viewUrl={banner.imageUrl ?? undefined} channel="customer" alt="" fill className="object-cover object-right" />
-              ) : null}
-              <span className="absolute inset-0 bg-[linear-gradient(90deg,rgba(74,14,22,.96)_0%,rgba(94,22,34,.85)_42%,rgba(94,22,34,0)_72%)]" />
-              <span className="relative flex h-full flex-col p-[1.1rem]">
-                <span className="max-w-[11rem] text-[1.3rem] font-extrabold leading-[1.12] tracking-[-0.03em]">{banner.title}</span>
-                {banner.subtitle ? <span className="mt-1.5 max-w-[12.5rem] text-[0.72rem] leading-snug text-white/75">{banner.subtitle}</span> : null}
-                {href ? (
-                  <span className="mt-auto inline-flex w-fit rounded-full px-3 py-1.5 text-[0.72rem] font-bold" style={{ background: "var(--customer-accent, #dcc08a)", color: "#2a0a10" }}>
-                    Shop now
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          );
-          const slideClass = "block w-full shrink-0 grow-0 basis-full snap-start";
-          return href ? (
-            <Link key={banner.id} href={href} aria-label={banner.title} className={slideClass}>
-              {card}
-            </Link>
-          ) : (
-            <div key={banner.id} className={slideClass}>
-              {card}
-            </div>
-          );
-        })}
-      </div>
-      {visible.length > 1 ? (
-        <div className="pointer-events-none absolute bottom-3.5 right-4 flex gap-[5px]">
-          {visible.map((b, i) => (
-            <i key={b.id} className={cn("block h-1.5 rounded-full", i === current ? "w-[18px] bg-white" : "w-1.5 bg-white/35")} />
-          ))}
-        </div>
-      ) : null}
-    </section>
   );
 }
 
@@ -285,6 +193,54 @@ export function CustomerShopPage() {
     [featuredQuery.data?.items, products.data?.items],
   );
 
+  const storeSlides = useMemo(() => {
+    const name = tenant?.appDisplayName ?? tenant?.displayName ?? "The collection";
+    const slug = tenantSlug ?? "";
+    const pool = [...(featuredQuery.data?.items ?? []), ...(products.data?.items ?? [])];
+    const cms: StorefrontSlide[] = shopBannerItems
+      .filter((banner) => banner.title && (banner.imageUploadId || banner.imageUrl))
+      .map((banner) => ({
+        id: banner.id,
+        title: banner.title,
+        subtitle: banner.subtitle,
+        kicker: name,
+        imageUploadId: banner.imageUploadId,
+        imageUrl: banner.imageUrl,
+        href: customerBannerHref(slug, banner.destination ?? { type: "NONE" }, { shopAvailable: true }),
+      }));
+    if (cms.length) return cms;
+    const fromCategories = ((categories.data?.items ?? []) as { id?: string; name?: string; imageUploadId?: string | null; imageUrl?: string | null }[])
+      .flatMap((category) => {
+        const id = String(category.id ?? "");
+        if (!id || !category.name) return [];
+        const match = pool.find((product) => String(product.categoryId ?? "") === id);
+        const imageUploadId = category.imageUploadId || ((match?.imageUploadIds as string[] | undefined) ?? [])[0];
+        if (!imageUploadId && !category.imageUrl) return [];
+        return [{
+          id: `cat-${id}`,
+          title: String(category.name),
+          subtitle: "Shop the collection",
+          kicker: name,
+          imageUploadId,
+          imageUrl: category.imageUrl,
+          href: `${customerPath(slug, "shop")}?categoryId=${encodeURIComponent(id)}`,
+        } satisfies StorefrontSlide];
+      });
+    if (fromCategories.length) return fromCategories;
+    return pool.slice(0, 4).flatMap((product) => {
+      const imageUploadId = ((product.imageUploadIds as string[] | undefined) ?? [])[0];
+      if (!imageUploadId) return [];
+      return [{
+        id: String(product.id),
+        title: String(product.name),
+        subtitle: productMeta(product),
+        kicker: name,
+        imageUploadId,
+        href: customerPath(slug, "shop", String(product.slug ?? product.id)),
+      } satisfies StorefrontSlide];
+    });
+  }, [categories.data?.items, featuredQuery.data?.items, products.data?.items, shopBannerItems, tenant?.appDisplayName, tenant?.displayName, tenantSlug]);
+
   const activityItems = useMemo(() => {
     const bookingRows = ((bookingsQuery.data?.items ?? []) as unknown as CustomerBooking[]).filter((b) => isOpenBooking(b.status));
     return mergeShopActivities({
@@ -315,7 +271,7 @@ export function CustomerShopPage() {
 
   async function loadMore() {
     const cursor = cursorForMore;
-    if (!cursor) return;
+    if (!cursor || fetchMoreState.isFetching) return;
     try {
       const data = await fetchMore({ categoryId, limit: 12, cursor, q: searchQ, sort }).unwrap();
       setCatalogPagination((prev) => {
@@ -330,6 +286,11 @@ export function CustomerShopPage() {
       toastApiError(err);
     }
   }
+
+  const catalogSentinelRef = useInfiniteScroll(
+    () => { void loadMore(); },
+    Boolean(cursorForMore) && !fetchMoreState.isFetching && !products.isLoading,
+  );
 
   if (availability.isLoading) return <PageSkeleton cards={2} />;
   if (availability.isError) return <QueryError error={availability.error} onRetry={availability.refetch} />;
@@ -361,13 +322,13 @@ export function CustomerShopPage() {
   return (
     <div className="mx-auto max-w-lg pb-6 sm:max-w-none">
       <ShopHeader tenantSlug={slug} branchName={profile?.branch?.name} cartCount={cartCount} onSearch={() => setSearchKey((k) => k + 1)} />
-      <ShopRateStrip rates={rates} />
+      <ShopGoldRateStrip rates={rates} />
 
       {!hasActiveFilters ? <ShopActivityStrip tenantSlug={slug} items={activityItems} /> : null}
 
       {!hasActiveFilters ? (
         <div className="mt-3">
-          <ShopBannerCarousel tenantSlug={slug} items={shopBannerItems} tenantName={tenant?.appDisplayName ?? tenant?.displayName} />
+          <StorefrontBannerCarousel slides={storeSlides} />
         </div>
       ) : null}
 
@@ -419,13 +380,8 @@ export function CustomerShopPage() {
             <div className={cn("grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4", products.isFetching && "opacity-70 transition-opacity")}>
               {mergedItems.map(renderCard)}
             </div>
-            {cursorForMore ? (
-              <div className="mt-6 flex justify-center">
-                <Button type="button" variant="outline" className="h-11 rounded-full px-7" disabled={fetchMoreState.isFetching} onClick={loadMore}>
-                  {fetchMoreState.isFetching ? "Loading…" : "Show more pieces"}
-                </Button>
-              </div>
-            ) : null}
+            {cursorForMore ? <div ref={catalogSentinelRef} className="h-10" /> : null}
+            {fetchMoreState.isFetching ? <p className="py-3 text-center text-xs text-[var(--ck-muted)]">Loading more pieces…</p> : null}
           </>
         )}
       </div>

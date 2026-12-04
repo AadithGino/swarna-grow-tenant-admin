@@ -61,6 +61,7 @@ export function CustomerLoginPage() {
   const [otpId, setOtpId] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [requestOtpMeta, setRequestOtpMeta] = useState<{ otpLength?: number; authCountryCode?: string } | null>(null);
+  const [issuedPurpose, setIssuedPurpose] = useState<"LOGIN" | "SIGNUP" | null>(null);
   const [password, setPassword] = useState("");
   const [requestOtp, requestState] = useRequestCustomerOtpMutation();
   const [verifyOtp, verifyState] = useVerifyCustomerOtpMutation();
@@ -92,10 +93,11 @@ export function CustomerLoginPage() {
     return () => window.clearInterval(id);
   }, [seconds]);
 
-  const purpose = mode === "signup" ? "SIGNUP" : "LOGIN";
+  const purpose = issuedPurpose ?? (mode === "signup" ? "SIGNUP" : "LOGIN");
 
   const switchMode = (next: AuthMode) => {
     setMode(next);
+    setIssuedPurpose(null);
     setStep("mobile");
     setOtpId("");
     setOtp("");
@@ -121,7 +123,17 @@ export function CustomerLoginPage() {
         authCountryCode: result.authCountryCode,
       });
       setSeconds(result.resendAvailableInSeconds ?? 30);
-      if (mode === "signup" && (result as { isRegistered?: boolean }).isRegistered) {
+      const serverPurpose = result.purpose === "SIGNUP" || result.purpose === "LOGIN" ? result.purpose : null;
+      const registeringNewNumber =
+        mode === "login" &&
+        registrationEnabled &&
+        (serverPurpose === "SIGNUP" || (serverPurpose == null && result.isRegistered === false));
+      const nextPurpose = registeringNewNumber ? "SIGNUP" : (serverPurpose ?? purpose);
+      setIssuedPurpose(nextPurpose);
+      if (registeringNewNumber) {
+        setMode("signup");
+        toast.message("This number is new. We’ll create your account after this OTP.");
+      } else if (mode === "signup" && result.isRegistered) {
         toast.message("This number is already registered — we’ll sign you in after OTP.");
       } else {
         toast.success("OTP sent securely");

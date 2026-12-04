@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useBrowserPathname } from "@/src/hooks/use-browser-pathname";
 import { recordPortalNavigation } from "@/src/lib/portal-nav";
 import { Bell, CircleHelp, Coins, CreditCard, Home, IndianRupee, Layers3, LogOut, Search, ShoppingBag, Sparkles, UserRound, WalletCards } from "lucide-react";
@@ -44,35 +44,19 @@ function CustomerShellInner({ children }: { children: React.ReactNode }) {
   const { tenantSlug, tenantCode } = useCustomerTenant();
   const { signOut } = useCustomerSignOut();
   const { ready: identityReady } = useCustomerIdentity();
-  const splashStorageKey = tenantCode ? `swarnagrow.customer.splashDone.${tenantCode}` : null;
-  const [splashDone, setSplashDone] = useState(() => {
-    if (typeof window === "undefined" || !tenantCode) return false;
-    try {
-      return sessionStorage.getItem(`swarnagrow.customer.splashDone.${tenantCode}`) === "1";
-    } catch {
-      return false;
-    }
-  });
+  const splashTenantRef = useRef<string | null>(null);
+  const [splashDone, setSplashDone] = useState(false);
   const onSplashDone = useCallback(() => {
     setSplashDone(true);
-    if (!splashStorageKey) return;
-    try {
-      sessionStorage.setItem(splashStorageKey, "1");
-    } catch {
-      /* ignore quota / private mode */
-    }
-  }, [splashStorageKey]);
-  // Re-show splash only when switching jeweller in the same browser tab session.
+  }, []);
+  // A full reload mounts this shell again, so the splash plays every refresh.
+  // Switching jeweller in the same tab plays it again too.
   useEffect(() => {
-    if (!tenantCode) {
-      setSplashDone(false);
-      return;
-    }
-    try {
-      setSplashDone(sessionStorage.getItem(`swarnagrow.customer.splashDone.${tenantCode}`) === "1");
-    } catch {
+    if (!tenantCode) return;
+    if (splashTenantRef.current && splashTenantRef.current !== tenantCode) {
       setSplashDone(false);
     }
+    splashTenantRef.current = tenantCode;
   }, [tenantCode]);
   // Defer portal data until splash finishes so skeleton/nav never bleed through.
   const { data: home } = useGetCustomerHomeQuery(undefined, { skip: !identityReady || !splashDone });
