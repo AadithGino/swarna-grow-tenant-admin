@@ -91,6 +91,9 @@ const PERMISSION_LABELS: Record<string, string> = {
   "ecommerce.booking.fee.waive": "Waive the cancellation fee on an advance booking (owner grants this to named staff)",
   "ecommerce.assisted.order": "Place store orders for customers at the counter",
   "digital-metals.assisted.trade": "Buy and sell Digi Gold for customers at the counter",
+  "gold-lease.read": "View gold leases, bonus schedules and returns due",
+  "gold-lease.manage": "Start and close gold leases and credit monthly lease bonuses",
+  "gold-lease.settings.write": "Change gold lease term, bonus rate and terms",
 };
 
 export const PERMISSION_GROUP_ORDER = [
@@ -109,6 +112,7 @@ export const PERMISSION_GROUP_ORDER = [
   "settings",
   "grievance",
   "audit",
+  "gold-lease",
   "other",
 ] as const;
 
@@ -128,6 +132,7 @@ export const PERMISSION_GROUP_LABELS: Record<string, string> = {
   settings: "Settings",
   grievance: "Support & grievances",
   audit: "Audit",
+  "gold-lease": "Gold lease",
   other: "Other",
 };
 

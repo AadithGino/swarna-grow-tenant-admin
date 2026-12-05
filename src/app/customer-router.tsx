@@ -52,6 +52,9 @@ const CustomerDigitalMetalsBuyOrderPage = dynamic(() => import("@/src/features/c
 const CustomerDigitalMetalsSellPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-sell-pages").then((m) => m.CustomerDigitalMetalsSellPage), options);
 const CustomerDigitalMetalsSellReviewPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-sell-pages").then((m) => m.CustomerDigitalMetalsSellReviewPage), options);
 const CustomerDigitalMetalsSellOrderPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-sell-pages").then((m) => m.CustomerDigitalMetalsSellOrderPage), options);
+const CustomerGoldLeaseListPage = dynamic(() => import("@/src/features/customer/customer-gold-lease-pages").then((m) => m.CustomerGoldLeaseListPage), options);
+const CustomerGoldLeaseStartPage = dynamic(() => import("@/src/features/customer/customer-gold-lease-pages").then((m) => m.CustomerGoldLeaseStartPage), options);
+const CustomerGoldLeaseDetailPage = dynamic(() => import("@/src/features/customer/customer-gold-lease-pages").then((m) => m.CustomerGoldLeaseDetailPage), options);
 const CustomerDigitalMetalsBankPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-bank-pages").then((m) => m.CustomerDigitalMetalsBankPage), options);
 const CustomerDigitalMetalsBankEditPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-bank-pages").then((m) => m.CustomerDigitalMetalsBankEditPage), options);
 const CustomerDigitalMetalsRedeemCatalogPage = dynamic(() => import("@/src/features/customer/customer-digital-metals-redeem-pages").then((m) => m.CustomerDigitalMetalsRedeemCatalogPage), options);
@@ -138,6 +141,9 @@ function CustomerRoutes({ slug }: { slug: string[] }) {
     if (id === "redeem-order" && extra) return <CustomerDigitalMetalsRedeemOrderPage orderId={extra} />;
     if (id === "document" && extra) return <CustomerDigitalMetalsDocumentPage artifactId={extra} />;
     if (id === "orders") return <CustomerDigitalMetalsOrdersPage />;
+    if (id === "lease" && extra) return <CustomerGoldLeaseDetailPage leaseId={extra} />;
+    if (id === "lease") return <CustomerGoldLeaseListPage />;
+    if (id === "lease-new") return <CustomerGoldLeaseStartPage />;
     return <CustomerDigitalMetalsPage />;
   }
   if (section === "shop") {

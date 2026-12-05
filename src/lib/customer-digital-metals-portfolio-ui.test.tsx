@@ -19,6 +19,12 @@ vi.mock("@/src/features/customer/customer-digital-metals-document-panel", () => 
 }));
 
 vi.mock("@/src/store/api/customer-api", () => ({
+  useGetCustomerGoldLeaseCapabilityQuery: () => ({
+    data: { enabled: false, canStart: false, blockers: [] },
+    isLoading: false,
+    isError: false,
+  }),
+  useListCustomerGoldLeasesQuery: () => ({ data: undefined, isLoading: false, isError: false }),
   useGetCustomerDigitalMetalsCapabilityQuery: () => ({
     data: {
       canViewHoldings: true,

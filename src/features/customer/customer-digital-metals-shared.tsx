@@ -246,6 +246,7 @@ export type PortfolioWalletRow = {
   heldUg: string | number;
   availableUg: string | number;
   reservedUg: string | number;
+  lockedForLeaseUg?: string | number;
   valuationStatus?: string;
   estimatedSaleValue?: { amountPaise?: number; ratePerGramPaise?: number } | null;
 };
@@ -258,6 +259,8 @@ export function CustomerDmAssetCard({ wallet }: { wallet: PortfolioWalletRow }) 
   const held = Number(wallet.heldUg) || 0;
   const available = Number(wallet.availableUg) || 0;
   const reserved = Number(wallet.reservedUg) || 0;
+  const leased = Math.min(reserved, Number(wallet.lockedForLeaseUg) || 0);
+  const otherReserved = Math.max(0, reserved - leased);
   const availPct = held > 0 ? (available / held) * 100 : 0;
 
   return (
@@ -286,10 +289,18 @@ export function CustomerDmAssetCard({ wallet }: { wallet: PortfolioWalletRow }) 
           <dt className={DM_MUTED}>Available</dt>
           <dd className={cn("font-semibold tabular-nums", DM_INK)}>{ugToGramsDisplay(wallet.availableUg)}</dd>
         </div>
-        <div className="flex items-center gap-1.5">
-          <dt className={DM_MUTED}>Reserved</dt>
-          <dd className={cn("font-semibold tabular-nums", reserved > 0 ? "text-[var(--ck-warn,#9a6a12)]" : DM_INK)}>{ugToGramsDisplay(wallet.reservedUg)}</dd>
-        </div>
+        {leased > 0 ? (
+          <div className="flex items-center gap-1.5">
+            <dt className={DM_MUTED}>Locked in lease</dt>
+            <dd className={cn("font-semibold tabular-nums", DM_INK)}>{ugToGramsDisplay(leased)}</dd>
+          </div>
+        ) : null}
+        {otherReserved > 0 || leased === 0 ? (
+          <div className="flex items-center gap-1.5">
+            <dt className={DM_MUTED}>Reserved</dt>
+            <dd className={cn("font-semibold tabular-nums", otherReserved > 0 ? "text-[var(--ck-warn,#9a6a12)]" : DM_INK)}>{ugToGramsDisplay(otherReserved)}</dd>
+          </div>
+        ) : null}
       </dl>
       <div className="mt-3 flex items-center justify-between border-t border-[var(--ck-line-soft,#f1eae1)] pt-3 text-xs">
         {valuationOk ? (

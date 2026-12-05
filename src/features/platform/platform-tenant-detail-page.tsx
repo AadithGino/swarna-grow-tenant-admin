@@ -60,6 +60,7 @@ import type { PlatformTenantDetail } from "@/src/types/platform";
 import { PlatformTenantDigitalMetalsSection } from "@/src/features/platform/platform-tenant-digital-metals-section";
 import { PlatformTenantPlayStoreReviewOtpCard } from "@/src/features/platform/platform-tenant-playstore-review-otp-card";
 import { PlatformTenantProductModulesCard } from "@/src/features/platform/platform-tenant-product-modules-card";
+import { PlatformTenantGoldLeaseCard } from "@/src/features/platform/platform-tenant-gold-lease-card";
 
 const label = fieldLabel;
 
@@ -425,6 +426,7 @@ function TenantSetup({ tenant }: { tenant: PlatformTenantDetail }) {
         <MessageCentralCard tenant={tenant} />
       </div>
       <PlatformTenantProductModulesCard tenant={tenant} />
+      <PlatformTenantGoldLeaseCard tenant={tenant} />
       <PlatformTenantPlayStoreReviewOtpCard tenant={tenant} />
     </div>
   );

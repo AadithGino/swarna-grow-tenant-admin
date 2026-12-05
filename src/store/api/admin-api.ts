@@ -1,5 +1,17 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
+  GoldLeaseAdminSummary,
+  GoldLeaseCloseQuote,
+  GoldLeaseCustomerOverview,
+  GoldLeaseDetail,
+  GoldLeaseLine,
+  GoldLeaseQuote,
+  GoldLeaseReturnDueRow,
+  GoldLeaseReturnsDueMeta,
+  GoldLeaseSettings,
+  GoldLeaseSummary,
+} from "@/src/lib/gold-lease";
+import type {
   BaseQueryFn,
   FetchArgs,
   FetchBaseQueryError,
@@ -414,6 +426,7 @@ export const adminApi = createApi({
     "Report",
     "Ecommerce",
     "DigitalMetals",
+    "GoldLease",
     "Assistant",
   ],
   endpoints: (builder) => ({
@@ -6577,6 +6590,136 @@ export const adminApi = createApi({
           downloadUrl: string;
         },
     }),
+    /* ── Gold Lease (custom module) ── */
+    getGoldLeaseSummary: builder.query<GoldLeaseAdminSummary, { branchId?: string } | void>({
+      query: (params) => ({ url: "/admin/gold-lease/summary", params: params ?? {}, mockKey: "goldLeaseSummary" }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseAdminSummary,
+      providesTags: [{ type: "GoldLease", id: "summary" }],
+    }),
+    getGoldLeaseSettings: builder.query<GoldLeaseSettings, void>({
+      query: () => ({ url: "/admin/gold-lease/settings", mockKey: "goldLeaseSettings" }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseSettings,
+      providesTags: [{ type: "GoldLease", id: "settings" }],
+    }),
+    patchGoldLeaseSettings: builder.mutation<
+      GoldLeaseSettings,
+      {
+        idempotencyKey: string;
+        expectedVersion: number;
+        termMonths?: number;
+        minQuantityUg?: string;
+        monthlyBps?: number;
+        payAccruedOnEarlyClose?: boolean;
+        customerSelfServe?: boolean;
+        termsText?: string;
+      }
+    >({
+      query: ({ idempotencyKey, ...body }) => ({
+        url: "/admin/gold-lease/settings",
+        method: "PATCH",
+        body,
+        headers: { "X-Idempotency-Key": idempotencyKey },
+        mockKey: "goldLeaseSettingsPatch",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseSettings,
+      invalidatesTags: [{ type: "GoldLease", id: "settings" }],
+    }),
+    getGoldLeaseCustomerOverview: builder.query<GoldLeaseCustomerOverview, string>({
+      query: (customerId) => ({
+        url: `/admin/gold-lease/customers/${encodeURIComponent(customerId)}`,
+        mockKey: "goldLeaseCustomerOverview",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseCustomerOverview,
+      providesTags: (_r, _e, customerId) => [{ type: "GoldLease", id: `customer-${customerId}` }],
+    }),
+    quoteGoldLease: builder.mutation<GoldLeaseQuote, { customerId: string; quantityUg: string }>({
+      query: ({ customerId, quantityUg }) => ({
+        url: `/admin/gold-lease/customers/${encodeURIComponent(customerId)}/quote`,
+        method: "POST",
+        body: { quantityUg },
+        mockKey: "goldLeaseQuote",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseQuote,
+    }),
+    createGoldLease: builder.mutation<
+      GoldLeaseDetail,
+      { customerId: string; idempotencyKey: string; quantityUg: string; quoteRateVersionId: string; remarks?: string }
+    >({
+      query: ({ customerId, idempotencyKey, ...body }) => ({
+        url: `/admin/gold-lease/customers/${encodeURIComponent(customerId)}/leases`,
+        method: "POST",
+        body: { ...body, customerConsent: true },
+        headers: { "X-Idempotency-Key": idempotencyKey },
+        mockKey: "goldLeaseCreate",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseDetail,
+      invalidatesTags: ["GoldLease", "DigitalMetals", "Customer"],
+    }),
+    listGoldLeases: builder.query<
+      { items: GoldLeaseSummary[]; meta: { nextCursor: string | null; hasMore: boolean; limit: number } },
+      { status?: string; customerId?: string; cursor?: string; limit?: number } | void
+    >({
+      query: (params) => ({ url: "/admin/gold-lease/leases", params: params ?? {}, mockKey: "goldLeaseList" }),
+      transformResponse: (raw) => ({
+        items: (contractPayload(raw) as GoldLeaseSummary[]) ?? [],
+        meta: (contractMeta(raw) as { nextCursor: string | null; hasMore: boolean; limit: number }) ?? {
+          nextCursor: null,
+          hasMore: false,
+          limit: 25,
+        },
+      }),
+      providesTags: [{ type: "GoldLease", id: "list" }],
+    }),
+    getGoldLease: builder.query<GoldLeaseDetail, string>({
+      query: (leaseId) => ({ url: `/admin/gold-lease/leases/${encodeURIComponent(leaseId)}`, mockKey: "goldLeaseDetail" }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseDetail,
+      providesTags: (_r, _e, leaseId) => [{ type: "GoldLease", id: leaseId }],
+    }),
+    quoteGoldLeaseClose: builder.mutation<GoldLeaseCloseQuote, string>({
+      query: (leaseId) => ({
+        url: `/admin/gold-lease/leases/${encodeURIComponent(leaseId)}/close-quote`,
+        method: "POST",
+        body: {},
+        mockKey: "goldLeaseCloseQuote",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseCloseQuote,
+    }),
+    closeGoldLease: builder.mutation<GoldLeaseDetail, { leaseId: string; idempotencyKey: string; reason?: string }>({
+      query: ({ leaseId, idempotencyKey, reason }) => ({
+        url: `/admin/gold-lease/leases/${encodeURIComponent(leaseId)}/close`,
+        method: "POST",
+        body: reason ? { reason } : {},
+        headers: { "X-Idempotency-Key": idempotencyKey },
+        mockKey: "goldLeaseClose",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as GoldLeaseDetail,
+      invalidatesTags: ["GoldLease", "DigitalMetals", "Customer"],
+    }),
+    listGoldLeaseReturnsDue: builder.query<
+      { items: GoldLeaseReturnDueRow[]; meta: GoldLeaseReturnsDueMeta },
+      { upTo?: string; cursor?: string; limit?: number } | void
+    >({
+      query: (params) => ({ url: "/admin/gold-lease/returns-due", params: params ?? {}, mockKey: "goldLeaseReturnsDue" }),
+      transformResponse: (raw) => ({
+        items: (contractPayload(raw) as GoldLeaseReturnDueRow[]) ?? [],
+        meta: contractMeta(raw) as GoldLeaseReturnsDueMeta,
+      }),
+      providesTags: [{ type: "GoldLease", id: "returns-due" }],
+    }),
+    creditGoldLeaseLine: builder.mutation<
+      { line: GoldLeaseLine; lease: GoldLeaseDetail },
+      { lineId: string; idempotencyKey: string; remarks?: string }
+    >({
+      query: ({ lineId, idempotencyKey, remarks }) => ({
+        url: `/admin/gold-lease/schedule-lines/${encodeURIComponent(lineId)}/credit`,
+        method: "POST",
+        body: remarks ? { remarks } : {},
+        headers: { "X-Idempotency-Key": idempotencyKey },
+        mockKey: "goldLeaseCredit",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as { line: GoldLeaseLine; lease: GoldLeaseDetail },
+      invalidatesTags: ["GoldLease", "DigitalMetals", "Customer"],
+    }),
   }),
 });
 
@@ -6939,4 +7082,16 @@ export const {
   useLazyListAssistantConversationsQuery,
   useLazyListAssistantMessagesQuery,
   useDeleteAssistantConversationMutation,
+  useGetGoldLeaseSummaryQuery,
+  useGetGoldLeaseSettingsQuery,
+  usePatchGoldLeaseSettingsMutation,
+  useGetGoldLeaseCustomerOverviewQuery,
+  useQuoteGoldLeaseMutation,
+  useCreateGoldLeaseMutation,
+  useListGoldLeasesQuery,
+  useGetGoldLeaseQuery,
+  useQuoteGoldLeaseCloseMutation,
+  useCloseGoldLeaseMutation,
+  useListGoldLeaseReturnsDueQuery,
+  useCreditGoldLeaseLineMutation,
 } = adminApi;

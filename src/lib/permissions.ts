@@ -76,6 +76,8 @@ export const NAV_PERMISSIONS: Record<string, string[]> = {
   "/digital-metals/redemption/catalogue": ["digital-metals.read"],
   "/digital-metals/procurement": ["digital-metals.read"],
   "/digital-metals/hedge": ["digital-metals.read"],
+  "/digital-metals/leases": ["gold-lease.read"],
+  "/digital-metals/lease-returns": ["gold-lease.read"],
   "/digital-metals/payment-exceptions": ["digital-metals.read"],
   "/digital-metals/settings": ["digital-metals.read"],
   "/digital-metals/rates": ["digital-metals.read"],

@@ -144,7 +144,15 @@ export function CustomerDigitalMetalsTab({
                 <p className="mt-2 text-[1.6rem] font-extrabold tabular-nums tracking-tight text-[#28161a]">{dmWeight(w.heldUg)}</p>
                 <p className="text-sm font-medium text-[#3a2a2f]">Available {formatUg(w.availableUg)}</p>
                 <p className="text-xs text-[#8a7c80]">
-                  {Number(w.reservedUg) > 0 ? `${formatUg(w.reservedUg)} reserved for pending sells` : "Nothing reserved"}
+                  {(() => {
+                    const leased = Number((w as { lockedForLeaseUg?: string }).lockedForLeaseUg ?? 0);
+                    const pending = Math.max(0, Number(w.reservedUg) - leased);
+                    const parts = [
+                      leased > 0 ? `${formatUg(String(leased))} locked in gold lease` : null,
+                      pending > 0 ? `${formatUg(String(pending))} reserved for pending sells` : null,
+                    ].filter(Boolean);
+                    return parts.length ? parts.join(" · ") : "Nothing reserved";
+                  })()}
                   {Number(w.pendingBuyUg) > 0 ? ` · ${formatUg(w.pendingBuyUg)} awaiting payment` : ""}
                 </p>
               </li>

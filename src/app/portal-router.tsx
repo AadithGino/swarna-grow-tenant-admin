@@ -136,6 +136,18 @@ const SettingsPage = dynamic(
     import("@/src/features/settings/settings-page").then((m) => m.SettingsPage),
   options,
 );
+const GoldLeaseOverviewPage = dynamic(
+  () => import("@/src/features/gold-lease/gold-lease-pages").then((m) => m.GoldLeaseOverviewPage),
+  options,
+);
+const GoldLeaseDetailPage = dynamic(
+  () => import("@/src/features/gold-lease/gold-lease-pages").then((m) => m.GoldLeaseDetailPage),
+  options,
+);
+const GoldLeaseReturnsDuePage = dynamic(
+  () => import("@/src/features/gold-lease/gold-lease-pages").then((m) => m.GoldLeaseReturnsDuePage),
+  options,
+);
 const DigitalMetalsWorkspacePage = dynamic(
   () =>
     import("@/src/features/digital-metals/digital-metals-workspace-page").then(
@@ -642,6 +654,10 @@ export function PortalRouter({ slug }: { slug: string[] }) {
       else if (id === "procurement") dmInner = <DigitalMetalsProcurementPage />;
       else if (id === "bank-verification")
         dmInner = <DigitalMetalsBankVerificationPage />;
+      else if (id === "leases" && action)
+        dmInner = <GoldLeaseDetailPage leaseId={action} />;
+      else if (id === "leases") dmInner = <GoldLeaseOverviewPage />;
+      else if (id === "lease-returns") dmInner = <GoldLeaseReturnsDuePage />;
       else dmInner = <DigitalMetalsWorkspacePage />;
       page = dmInner;
       break;

@@ -1,4 +1,11 @@
 import type { CollectionFrequency } from "@/src/types/collection";
+import type {
+  GoldLeaseCapability,
+  GoldLeaseCloseQuote,
+  GoldLeaseDetail,
+  GoldLeaseQuote,
+  GoldLeaseSummary,
+} from "@/src/lib/gold-lease";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
   BaseQueryFn,
@@ -458,6 +465,9 @@ const mockBaseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryErro
     return ok({ loggedOut: true });
   }
   if (url === "/app/auth/devices") return ok([{ deviceId: "dev_iphone", platform: "iOS", deviceModel: "iPhone 16", lastUsedAt: "Now", current: true }, { deviceId: "dev_chrome", platform: "Web", deviceModel: "Chrome on macOS", lastUsedAt: "2 days ago", current: false }]);
+  if (url === "/app/digital-metals/leases/capability") {
+    return ok({ enabled: false, canStart: false, blockers: [] });
+  }
   if (url === "/app/digital-metals/capability") {
     return ok({
       enabled: true,
@@ -910,7 +920,7 @@ type ShopOrderReturnStatus = {
 export const customerApi = createApi({
   reducerPath: "customerApi",
   baseQuery: dynamicBaseQuery,
-  tagTypes: ["CustomerHome", "CustomerScheme", "CustomerPayableRange", "CustomerPayment", "CustomerProfile", "CustomerNotification", "CustomerGrievance", "CustomerDevice", "ShopCart", "ShopBooking", "ShopAddresses", "DigitalMetalsBuy", "DigitalMetalsSell", "DigitalMetalsRedemption", "DigitalMetalsDeliveryAddresses", "DigitalMetalsPortfolio", "DigitalMetalsPassbook"],
+  tagTypes: ["CustomerHome", "CustomerScheme", "CustomerPayableRange", "CustomerPayment", "CustomerProfile", "CustomerNotification", "CustomerGrievance", "CustomerDevice", "ShopCart", "ShopBooking", "ShopAddresses", "DigitalMetalsBuy", "DigitalMetalsSell", "DigitalMetalsRedemption", "DigitalMetalsDeliveryAddresses", "DigitalMetalsPortfolio", "DigitalMetalsPassbook", "GoldLease"],
   endpoints: (builder) => ({
     resolveTenant: builder.query<
       { tenants: TenantBranding[]; resolvedBy?: string; tenantCode?: string | null },
@@ -1889,6 +1899,58 @@ export const customerApi = createApi({
         { type: "ShopCart", id: `order-${orderId}` },
       ],
     }),
+    getCustomerGoldLeaseCapability: builder.query<GoldLeaseCapability, void>({
+      query: () => "/app/digital-metals/leases/capability",
+      providesTags: [{ type: "GoldLease", id: "capability" }],
+    }),
+    quoteCustomerGoldLease: builder.mutation<GoldLeaseQuote, { quantityUg: string; idempotencyKey: string }>({
+      query: ({ quantityUg, idempotencyKey }) => ({
+        url: "/app/digital-metals/leases/quote",
+        method: "POST",
+        body: { quantityUg },
+        headers: { "X-Idempotency-Key": idempotencyKey },
+      }),
+    }),
+    createCustomerGoldLease: builder.mutation<
+      GoldLeaseDetail,
+      { quantityUg: string; quoteRateVersionId: string; termsVersionAccepted: string; idempotencyKey: string }
+    >({
+      query: ({ idempotencyKey, ...body }) => ({
+        url: "/app/digital-metals/leases",
+        method: "POST",
+        body,
+        headers: { "X-Idempotency-Key": idempotencyKey },
+      }),
+      invalidatesTags: ["GoldLease", "DigitalMetalsPortfolio", "DigitalMetalsPassbook"],
+    }),
+    listCustomerGoldLeases: builder.query<
+      { items: GoldLeaseSummary[]; meta: { nextCursor: string | null; hasMore: boolean; limit: number } },
+      { status?: string; cursor?: string; limit?: number } | void
+    >({
+      query: (params) => ({ url: "/app/digital-metals/leases", params: params ?? {} }),
+      providesTags: [{ type: "GoldLease", id: "list" }],
+    }),
+    getCustomerGoldLease: builder.query<GoldLeaseDetail, string>({
+      query: (leaseId) => `/app/digital-metals/leases/${encodeURIComponent(leaseId)}`,
+      providesTags: (_r, _e, leaseId) => [{ type: "GoldLease", id: leaseId }],
+    }),
+    quoteCustomerGoldLeaseClose: builder.mutation<GoldLeaseCloseQuote, { leaseId: string; idempotencyKey: string }>({
+      query: ({ leaseId, idempotencyKey }) => ({
+        url: `/app/digital-metals/leases/${encodeURIComponent(leaseId)}/close-quote`,
+        method: "POST",
+        body: {},
+        headers: { "X-Idempotency-Key": idempotencyKey },
+      }),
+    }),
+    closeCustomerGoldLease: builder.mutation<GoldLeaseDetail, { leaseId: string; idempotencyKey: string; reason?: string }>({
+      query: ({ leaseId, idempotencyKey, reason }) => ({
+        url: `/app/digital-metals/leases/${encodeURIComponent(leaseId)}/close`,
+        method: "POST",
+        body: reason ? { reason } : {},
+        headers: { "X-Idempotency-Key": idempotencyKey },
+      }),
+      invalidatesTags: ["GoldLease", "DigitalMetalsPortfolio", "DigitalMetalsPassbook"],
+    }),
     getCustomerDigitalMetalsCapability: builder.query<
       import("@/src/lib/digital-metals-entitlement").DigitalMetalsServerAccessState,
       void
@@ -1905,6 +1967,7 @@ export const customerApi = createApi({
           reservedUg: string;
           availableUg: string;
           pendingBuyUg: string;
+          lockedForLeaseUg?: string;
           branchId: string | null;
           valuationStatus?: "OK" | "STALE_RATE" | "RATE_UNAVAILABLE";
           estimatedSaleValue?: {
@@ -2667,4 +2730,11 @@ export const {
   useCancelShopBookingMutation,
   useCreateShopBookingPaymentIntentMutation,
   useLazyPollShopBookingPaymentIntentQuery,
+  useGetCustomerGoldLeaseCapabilityQuery,
+  useQuoteCustomerGoldLeaseMutation,
+  useCreateCustomerGoldLeaseMutation,
+  useListCustomerGoldLeasesQuery,
+  useGetCustomerGoldLeaseQuery,
+  useQuoteCustomerGoldLeaseCloseMutation,
+  useCloseCustomerGoldLeaseMutation,
 } = customerApi;

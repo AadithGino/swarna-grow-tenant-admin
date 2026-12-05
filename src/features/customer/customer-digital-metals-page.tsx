@@ -49,6 +49,7 @@ import {
   dmAssetName,
 } from "@/src/features/customer/customer-digital-metals-shared";
 import { ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { CustomerGoldLeaseHomeCard } from "@/src/features/customer/customer-gold-lease-pages";
 
 type DigitalMetalsBlocker = { code: string; message: string };
 
@@ -301,6 +302,8 @@ export function CustomerDigitalMetalsPage() {
             )}
           </section>
 
+          <CustomerGoldLeaseHomeCard />
+
           <section data-testid="customer-digital-metals-passbook">
             <div className="flex items-end justify-between gap-3">
               <CustomerDmSectionTitle>Recent activity</CustomerDmSectionTitle>
@@ -317,7 +320,7 @@ export function CustomerDigitalMetalsPage() {
             ) : (
               <ul className="mt-3 divide-y divide-[var(--ck-line-soft)] overflow-hidden rounded-[1.15rem] border border-[var(--ck-line)] bg-white">
                 {mergedPassbook.slice(0, 3).map((row) => {
-                  const orderRef = (row.redemptionOrderId ?? row.sellOrderId ?? row.referenceId) as string | undefined;
+                  const orderRef = (row.redemptionOrderId ?? row.sellOrderId ?? row.leaseId ?? row.referenceId) as string | undefined;
                   const href = passbookOrderHref(tenantSlug, orderRef);
                   const purchaseSummary = row.purchaseSummary as DigitalMetalsPurchaseSummary | undefined;
                   const sellSummary = row.sellSummary as DigitalMetalsSellSummary | undefined;
@@ -348,6 +351,7 @@ export function CustomerDigitalMetalsPage() {
                             purchaseSummary,
                             sellSummary,
                             redemptionSummary,
+                            leaseSummary: row.leaseSummary as { leaseNumber?: string } | undefined,
                           })}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-[var(--ck-muted)]">{detailLines[0] ?? formatPassbookWhen(row.createdAt as string)}</p>

@@ -56,6 +56,9 @@ export function passbookOrderHref(
   if (id.startsWith("dmro_")) {
     return customerPath(tenantSlug, "digital-metals", "redeem-order", id);
   }
+  if (id.startsWith("gls_")) {
+    return customerPath(tenantSlug, "digital-metals", "lease", id);
+  }
   return null;
 }
 
@@ -143,7 +146,12 @@ export function passbookActivityTitle(row: {
   purchaseSummary?: DigitalMetalsPurchaseSummary | null;
   sellSummary?: DigitalMetalsSellSummary | null;
   redemptionSummary?: DigitalMetalsRedemptionPassbookSummary | null;
+  leaseSummary?: { leaseNumber?: string } | null;
 }): string {
+  const leaseNo = row.leaseSummary?.leaseNumber ? ` ${row.leaseSummary.leaseNumber}` : "";
+  if (row.referenceType === "GOLD_LEASE") return `Gold locked in lease${leaseNo}`;
+  if (row.referenceType === "GOLD_LEASE_RELEASE") return `Gold released from lease${leaseNo}`;
+  if (row.referenceType === "LEASE_RETURN") return `Lease bonus${leaseNo}`;
   const redemption = row.redemptionSummary;
   if (row.referenceType === "REDEMPTION" && redemption?.metal) {
     const asset = formatAssetLabel(String(redemption.metal), Number(redemption.finenessPpm ?? 0));

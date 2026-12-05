@@ -86,6 +86,7 @@ import { SecuritySessionsDialog } from "@/src/features/auth/security-sessions-di
 import { canAccessRoute } from "@/src/lib/permissions";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
 import { useDigitalMetalsWorkspaceNavVisible } from "@/src/features/digital-metals/digital-metals-admin-shared";
+import { useGoldLeaseAccess } from "@/src/features/gold-lease/gold-lease-access";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { clearSession } from "@/src/store/slices/session-slice";
 import {
@@ -125,6 +126,8 @@ type NavItem = {
   exact?: boolean;
   /** Extra path prefixes that should highlight this item. */
   match?: string[];
+  /** Custom Gold Lease module: shown only when the server says the tenant has it. */
+  goldLease?: boolean;
 };
 
 type NavGroup = {
@@ -217,6 +220,8 @@ const groups: NavGroup[] = [
       { label: "Redemptions", href: "/digital-metals/redemption/orders", icon: Gift },
       { label: "Fulfilment queue", href: "/digital-metals/redemption/fulfilment", icon: PackageCheck },
       { label: "Coin & bar catalogue", href: "/digital-metals/redemption/catalogue", icon: Package },
+      { label: "Gold lease", href: "/digital-metals/leases", icon: Scale, goldLease: true },
+      { label: "Lease returns due", href: "/digital-metals/lease-returns", icon: HandCoins, goldLease: true },
       { label: "Daily hedge book", href: "/digital-metals/hedge", icon: TrendingUp },
       {
         label: "Rates & settings",
@@ -361,6 +366,7 @@ function Navigation({
   const badges = useNavBadges();
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
   const digitalMetalsNav = useDigitalMetalsWorkspaceNavVisible();
+  const goldLeaseNav = useGoldLeaseAccess();
   const { schemesEnabled } = useSavingsSchemesEnabled();
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() =>
     typeof window === "undefined" ? {} : readStoredModules(),
@@ -388,6 +394,7 @@ function Navigation({
           return null;
         }
         const items = group.items.filter((item) => {
+          if (item.goldLease && !goldLeaseNav.visible) return false;
           if (!schemesEnabled && SCHEME_NAV_HREFS.has(item.href)) return false;
           return canAccessRoute(item.href, user);
         });

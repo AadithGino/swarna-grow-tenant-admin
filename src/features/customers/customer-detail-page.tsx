@@ -63,6 +63,7 @@ import { hasPermission } from "@/src/lib/permissions";
 import { useAppSelector } from "@/src/store/hooks";
 import { CustomerEcommerceOrdersTab } from "@/src/features/customers/customer-ecommerce-orders-tab";
 import { CustomerDigitalMetalsTab } from "@/src/features/customers/customer-digital-metals-tab";
+import { CustomerGoldLeasePanel } from "@/src/features/gold-lease/customer-gold-lease-panel";
 import {
   DigiGoldPortfolioCard,
   DigiGoldSummaryPanel,
@@ -801,6 +802,9 @@ export function CustomerDetailPage({ id }: { id: string }) {
                   : undefined
               }
             />
+            <div className="mt-5">
+              <CustomerGoldLeasePanel customerId={id} customerName={customer.name} />
+            </div>
           </PageTabsPanel>
         ) : null}
         <PageTabsPanel value="payments">
