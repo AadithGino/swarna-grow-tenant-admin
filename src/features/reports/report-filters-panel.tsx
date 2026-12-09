@@ -1,5 +1,7 @@
 "use client";
 
+import { formatIsoRange } from "@/src/lib/format";
+
 import type { ReactNode } from "react";
 import { CalendarRange, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +25,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const filterSelectTriggerClass =
-  "h-10 w-full rounded-lg border border-[#eaded9] bg-[#faf6f7] px-3 text-sm font-medium text-[#28161a] shadow-none focus:ring-2 focus:ring-[#730321]/15";
+  "h-10 w-full rounded-lg border border-[#eaded9] bg-[#faf6f7] px-3 text-sm font-medium text-[#28161a] shadow-none focus:ring-2 focus:ring-[var(--wine)]/15";
 
 function FilterSegment({
   label,
@@ -41,7 +43,7 @@ function FilterSegment({
         className,
       )}
     >
-      <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#9a6f2a]">
+      <span className="text-[11px] font-bold   text-[var(--gold)]">
         {label}
       </span>
       {children}
@@ -157,7 +159,7 @@ export function ReportFiltersPanel({
     <Surface className="overflow-visible">
       <div className="flex flex-col gap-4 border-b border-[#efe6ea] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f7ecee] text-[#730321]">
+          <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--wine-tint-2)] text-[var(--wine)]">
             <SlidersHorizontal className="size-5" />
           </div>
           <div>
@@ -168,9 +170,9 @@ export function ReportFiltersPanel({
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs text-[#776a6d]">
-          <CalendarRange className="size-4 text-[#9a6f2a]" />
+          <CalendarRange className="size-4 text-[var(--gold)]" />
           <span>
-            {from} → {to}
+            {formatIsoRange(from, to)}
           </span>
         </div>
       </div>
@@ -330,7 +332,7 @@ export function ReportFiltersPanel({
         {showCustomerFocus && customerFocusMode === "INDIVIDUAL" && (
           <div className="mt-4 overflow-hidden rounded-xl border border-[#e8dde2] bg-[#faf6f7]">
             <div className="border-b border-[#efe6ea] px-4 py-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#9a6f2a]">
+              <p className="text-[11px] font-bold   text-[var(--gold)]">
                 Customer ledger
               </p>
               <p className="mt-1 text-sm text-[#776a6d]">

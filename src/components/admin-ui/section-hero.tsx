@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/src/components/common/page-parts";
 
 /**
- * Quiet page header for section overview pages (Enrollments, Online store, Digital Gold…).
- * Light surface + maroon accent — no stripe textures or full-bleed wine gradients.
+ * Section overview header (Enrollments, Online store, Digital gold…): the standard page header
+ * with a strip of summary numbers under it. Same look as every other page header.
  */
 export function SectionHero({
-  icon: Icon,
+  icon,
   eyebrow,
   title,
   description,
@@ -29,38 +30,10 @@ export function SectionHero({
   className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "overflow-hidden rounded-[1.25rem] border border-[#eadfdb] bg-white shadow-[0_12px_32px_-24px_rgb(61_12_21/28%)]",
-        className,
-      )}
-    >
-      <div className="flex flex-col gap-5 border-b border-[#eadfdb] px-5 py-5 sm:px-6 sm:py-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="min-w-0">
-          {eyebrow ? (
-            <p className="text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#9a6f2a]">
-              {eyebrow}
-            </p>
-          ) : null}
-          <div className="mt-1.5 flex flex-wrap items-center gap-3">
-            {Icon ? (
-              <span className="grid size-10 place-items-center rounded-xl bg-[#730321] text-[#f3d9a4]">
-                <Icon className="size-[1.15rem]" aria-hidden />
-              </span>
-            ) : null}
-            <h1 className="text-[1.65rem] font-extrabold leading-tight tracking-[-0.03em] text-[#28161a] sm:text-[1.85rem]">
-              {title}
-            </h1>
-            {status}
-          </div>
-          {description ? (
-            <p className="mt-2 max-w-2xl text-[0.92rem] leading-6 text-[#6f5c60]">{description}</p>
-          ) : null}
-        </div>
-        {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
-      </div>
+    <section className={cn("space-y-4", className)}>
+      <PageHeader icon={icon} eyebrow={eyebrow} title={title} description={description} status={status} actions={actions} />
       {children ? (
-        <div className="-ml-px grid grid-cols-2 bg-[#fcfaf8] sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]">
+        <div data-tour="section-stats" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line shadow-[0_1px_2px_rgb(67_15_25/4%)] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]">
           {children}
         </div>
       ) : null}
@@ -96,7 +69,7 @@ export function HeroStat({
         {loading ? (
           <span className="h-7 w-20 animate-pulse rounded-md bg-[#eadfdb]" />
         ) : (
-          <span className="truncate text-[1.4rem] font-extrabold tabular-nums tracking-tight text-[#28161a]">
+          <span className="truncate text-[1.25rem] font-extrabold tabular-nums tracking-tight text-ink sm:text-[1.4rem]">
             {value}
           </span>
         )}
@@ -116,8 +89,8 @@ export function HeroStat({
     </>
   );
   const cls = cn(
-    "block min-w-0 border-l border-[#eadfdb] px-5 py-4 text-left sm:px-6",
-    active && "bg-white shadow-[inset_0_-3px_0_#730321]",
+    "block min-w-0 bg-white px-4 py-3.5 text-left sm:px-5 sm:py-4",
+    active && "shadow-[inset_0_-3px_0_var(--wine)]",
   );
   if (onClick) {
     return (
@@ -127,7 +100,7 @@ export function HeroStat({
         aria-pressed={active}
         className={cn(
           cls,
-          "w-full transition-colors hover:bg-white focus-visible:bg-white focus-visible:outline-none",
+          "w-full transition-colors hover:bg-surface-soft focus-visible:bg-surface-soft focus-visible:outline-none",
         )}
       >
         {body}
@@ -140,7 +113,7 @@ export function HeroStat({
         href={href}
         className={cn(
           cls,
-          "transition-colors hover:bg-white focus-visible:bg-white focus-visible:outline-none",
+          "transition-colors hover:bg-surface-soft focus-visible:bg-surface-soft focus-visible:outline-none",
         )}
       >
         {body}
@@ -177,7 +150,7 @@ export function HeroStatusPill({ tone, children }: { tone: "live" | "paused" | "
 
 /** Secondary action on the light hero. */
 export const heroButtonClass =
-  "inline-flex h-10 items-center gap-2 rounded-xl border border-[#e3d5d0] bg-white px-4 text-sm font-semibold text-[#28161a] transition-colors hover:border-[#d9b6c0] hover:bg-[#fff6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#730321]/35";
+  "inline-flex h-10 items-center gap-2 rounded-xl border border-[#e3d5d0] bg-white px-4 text-sm font-semibold text-[#28161a] transition-colors hover:border-[#d9b6c0] hover:bg-[#fff6f8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine)]/35";
 
 export const heroPrimaryButtonClass =
-  "inline-flex h-10 items-center gap-2 rounded-xl bg-[#730321] px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#5e0a20] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#730321]/40";
+  "inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--wine)] px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[var(--wine-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine)]/40";

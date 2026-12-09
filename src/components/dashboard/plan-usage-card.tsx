@@ -15,9 +15,9 @@ type UsageMeter = {
 
 function barTone(status: string) {
   if (status === "EXCEEDED") return "bg-red-600";
-  if (status === "AT_LIMIT") return "bg-[#730321]";
-  if (status === "NEAR_LIMIT") return "bg-[#C9A227]";
-  return "bg-[#730321]";
+  if (status === "AT_LIMIT") return "bg-[var(--wine)]";
+  if (status === "NEAR_LIMIT") return "bg-[var(--gold-bright)]";
+  return "bg-[var(--wine)]";
 }
 
 function formatRenewLabel(iso?: string | null) {
@@ -47,7 +47,7 @@ function UsageRow({
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#faf0f3] text-[#730321]">
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#faf0f3] text-[var(--wine)]">
           <Icon className="size-4" strokeWidth={2.25} />
         </div>
         <p className="min-w-0 flex-1 text-sm font-semibold text-[#3d2a2e]">
@@ -60,7 +60,7 @@ function UsageRow({
             / {meter.limit.toLocaleString("en-IN")}
           </span>
         </p>
-        <p className="w-10 text-right text-sm font-bold tabular-nums text-[#730321]">
+        <p className="w-10 text-right text-sm font-bold tabular-nums text-[var(--wine)]">
           {Math.round(pct)}%
         </p>
       </div>
@@ -128,7 +128,7 @@ export function PlanUsageCard({ className }: { className?: string }) {
           </p>
           <Link
             href="/settings/subscription"
-            className="text-sm font-semibold text-[#730321] hover:underline"
+            className="text-sm font-semibold text-[var(--wine)] hover:underline"
           >
             View plan
           </Link>

@@ -126,6 +126,9 @@ export type AgentCustomer = {
 
 export type AgentScheme = AgentSchemeSummary & {
   customerId: string;
+  /** Gold plans only: how the payment rounds money into mg (from the plan snapshot). */
+  weightRoundingMode?: "HALF_UP" | "ROUND_DOWN" | "ROUND_UP";
+  weightPrecisionMg?: number;
   startDate: string;
   installmentAmountPaise?: number;
   positionVersion: number;

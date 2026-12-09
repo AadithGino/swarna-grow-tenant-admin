@@ -102,7 +102,7 @@ function WorkflowStepper({ status }: { status: string }) {
                     done &&
                       "border-emerald-600 bg-emerald-600 text-white",
                     current &&
-                      "border-[#730321] bg-[#730321] text-white shadow-[0_0_0_4px_rgb(115_3_33/12%)]",
+                      "border-[var(--wine)] bg-[var(--wine)] text-white shadow-[0_0_0_4px_rgb(115_3_33/12%)]",
                     !done &&
                       !current &&
                       "border-[#e4d7d2] bg-white text-[#9a8a8e]",
@@ -112,9 +112,9 @@ function WorkflowStepper({ status }: { status: string }) {
                 </span>
                 <span
                   className={cn(
-                    "max-w-full truncate text-center text-[11px] font-semibold uppercase tracking-wide",
+                    "max-w-full truncate text-center text-[11px] font-semibold  ",
                     current || (phase === 3 && i === 2)
-                      ? "text-[#730321]"
+                      ? "text-[var(--wine)]"
                       : "text-[#776a6d]",
                   )}
                 >
@@ -156,13 +156,13 @@ function EntityLinkCard({
   return (
     <Link
       href={href}
-      className="group flex items-center gap-3 rounded-xl border border-[#e4d7d2] bg-white p-4 shadow-[0_1px_3px_rgb(67_15_25/4%)] transition hover:border-[#730321]/25 hover:shadow-md"
+      className="group flex items-center gap-3 rounded-xl border border-[#e4d7d2] bg-white p-4 shadow-[0_1px_3px_rgb(67_15_25/4%)] transition hover:border-[var(--wine)]/25 hover:shadow-md"
     >
-      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f7ecee] text-[#730321] transition group-hover:bg-[#730321] group-hover:text-white">
+      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--wine-tint-2)] text-[var(--wine)] transition group-hover:bg-[var(--wine)] group-hover:text-white">
         <Icon className="size-5" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+        <p className="text-[10px] font-bold   text-[var(--gold)]">
           {eyebrow}
         </p>
         <p className="truncate font-bold text-[#241316]">{title}</p>
@@ -170,7 +170,7 @@ function EntityLinkCard({
           <p className="truncate text-sm text-[#776a6d]">{detail}</p>
         ) : null}
       </div>
-      <ChevronRight className="size-5 shrink-0 text-[#c59a9f] transition group-hover:translate-x-0.5 group-hover:text-[#730321]" />
+      <ChevronRight className="size-5 shrink-0 text-[#c59a9f] transition group-hover:translate-x-0.5 group-hover:text-[var(--wine)]" />
     </Link>
   );
 }
@@ -268,7 +268,7 @@ function RedemptionDetailBody({
   return (
     <>
       <div className="border-b border-[#eaded9] bg-gradient-to-br from-[#fdf8f5] via-[#f9f0f2] to-[#fffbf7] px-6 pb-5 pt-6 pr-14">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+        <p className="text-xs font-bold   text-[var(--gold)]">
           Redemption request
         </p>
         <SheetTitle className="mt-1 text-2xl font-extrabold tracking-tight text-[#241316]">
@@ -280,10 +280,10 @@ function RedemptionDetailBody({
 
         <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#776a6d]">
+            <p className="text-xs font-semibold   text-[#776a6d]">
               Settlement amount
             </p>
-            <p className="text-[2rem] font-extrabold leading-none tabular-nums tracking-tight text-[#730321]">
+            <p className="text-[2rem] font-extrabold leading-none tabular-nums tracking-tight text-[var(--wine)]">
               {money(d.settlementPreview.finalValue)}
             </p>
             {d.settlementPreview.finalWeightDisplay ? (
@@ -295,7 +295,7 @@ function RedemptionDetailBody({
           <div className="flex flex-wrap gap-2">
             <StatusBadge status={d.status} />
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#eaded9] bg-white/80 px-3 py-1 text-xs font-semibold text-[#4f3d41]">
-              <Banknote className="size-3.5 text-[#9a6f2a]" />
+              <Banknote className="size-3.5 text-[var(--gold)]" />
               {d.modeLabel}
             </span>
           </div>
@@ -467,7 +467,7 @@ function RedemptionDetailBody({
                 inputMode="numeric"
                 autoComplete="off"
                 maxLength={6}
-                className="mt-1 font-mono tracking-widest"
+                className="mt-1 font-mono "
                 placeholder="6 digits"
                 value={handoverOtp}
                 onChange={(e) =>
@@ -667,8 +667,8 @@ function TimelineNode({ state }: { state: TimelineStepState }) {
   }
   if (state === "current") {
     return (
-      <span className="grid size-8 place-items-center rounded-full border-2 border-[#730321] bg-white shadow-sm ring-4 ring-[#730321]/12">
-        <span className="size-2.5 rounded-full bg-[#730321]" />
+      <span className="grid size-8 place-items-center rounded-full border-2 border-[var(--wine)] bg-white shadow-sm ring-4 ring-[var(--wine)]/12">
+        <span className="size-2.5 rounded-full bg-[var(--wine)]" />
       </span>
     );
   }
@@ -833,7 +833,7 @@ function RequestTimeline({ d }: { d: RedemptionDetailView }) {
 
       {d.requestReason && d.status !== "REJECTED" ? (
         <div className="mt-5 flex gap-3 rounded-xl border border-[#eaded9] bg-[#faf7f5] px-4 py-3">
-          <div className="mt-0.5 size-1.5 shrink-0 rounded-full bg-[#9a6f2a]" />
+          <div className="mt-0.5 size-1.5 shrink-0 rounded-full bg-[var(--gold)]" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#776a6d]">
               Customer reason
@@ -1023,14 +1023,14 @@ export function RedemptionDetailSheet({
                 </p>
                 {d ? (
                   <div className="rounded-xl border border-[#eaded9] bg-[#faf7f5] px-4 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#776a6d]">
+                    <p className="text-xs font-semibold   text-[#776a6d]">
                       Payout
                     </p>
-                    <p className="text-lg font-bold text-[#730321]">
+                    <p className="text-lg font-bold text-[var(--wine)]">
                       {money(d.settlementPreview.finalValue)} · {d.modeLabel}
                     </p>
                     <p className="mt-1 text-sm">{d.customer.name}</p>
-                    <p className="mt-2 font-mono text-sm tracking-widest text-foreground">
+                    <p className="mt-2 font-mono text-sm  text-foreground">
                       OTP · {handoverOtp}
                     </p>
                   </div>
@@ -1049,7 +1049,7 @@ export function RedemptionDetailSheet({
                 validateRedemptionCompleteRemarks(completeRemarks) !== undefined ||
                 !/^\d{6}$/.test(handoverOtp.trim())
               }
-              className="bg-[#730321] hover:bg-[#5a021a]"
+              className="bg-[var(--wine)] hover:bg-[#5a021a]"
               onClick={async (e) => {
                 e.preventDefault();
                 if (!d) return;

@@ -78,7 +78,7 @@ export function Timeline({ steps, className }: { steps: TimelineStep[]; classNam
               className={cn(
                 "relative z-[1] mt-0.5 grid size-[1.375rem] shrink-0 place-items-center rounded-full ring-4 ring-white",
                 step.state === "done" && "bg-gradient-to-br from-[#e2c88f] to-[#b98a35] text-white",
-                step.state === "current" && "bg-[#7b0a2b] text-white",
+                step.state === "current" && "bg-[var(--wine-hover)] text-white",
                 step.state === "upcoming" && "border border-[#e2d6d2] bg-white text-[#cbbdc0]",
                 step.state === "failed" && "bg-red-600 text-white",
               )}
@@ -127,19 +127,19 @@ export function SectionTabs({ tabs, className, ariaLabel = "Section" }: { tabs: 
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative inline-flex h-10 shrink-0 items-center gap-2 rounded-t-lg px-3 text-[0.88rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/30",
-                active ? "text-[#5e0a20]" : "text-[#7a6d70] hover:text-[#28161a]",
+                "relative inline-flex h-10 shrink-0 items-center gap-2 rounded-t-lg px-3 text-[0.88rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/30",
+                active ? "text-[var(--wine-strong)]" : "text-[#7a6d70] hover:text-[#28161a]",
               )}
             >
               {Icon ? <Icon className="size-4" aria-hidden /> : null}
               {label}
               {count ? (
-                <span className="grid min-w-5 place-items-center rounded-full bg-[#f4ebe8] px-1.5 text-[0.7rem] font-bold tabular-nums text-[#7b0a2b]">
+                <span className="grid min-w-5 place-items-center rounded-full bg-[#f4ebe8] px-1.5 text-[0.7rem] font-bold tabular-nums text-[var(--wine-hover)]">
                   {count}
                 </span>
               ) : null}
               {active ? (
-                <span aria-hidden className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-gradient-to-r from-[#7b0a2b] to-[#b8862f]" />
+                <span aria-hidden className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-gradient-to-r from-[var(--wine-hover)] to-[#b8862f]" />
               ) : null}
             </Link>
           );
@@ -180,7 +180,7 @@ export function Notice({
     red: "border-red-200 bg-red-50/80 text-red-900 [&_svg]:text-red-600",
     blue: "border-sky-200 bg-sky-50/80 text-sky-950 [&_svg]:text-sky-600",
     green: "border-emerald-200 bg-emerald-50/80 text-emerald-950 [&_svg]:text-emerald-600",
-    wine: "border-[#ecd3d9] bg-[#fbf3f5] text-[#4a0e1c] [&_svg]:text-[#7b0a2b]",
+    wine: "border-[#ecd3d9] bg-[#fbf3f5] text-[#4a0e1c] [&_svg]:text-[var(--wine-hover)]",
   } as const;
   return (
     <div className={cn("flex flex-wrap items-start gap-3 rounded-2xl border px-4 py-3 text-sm", tones[tone], className)}>

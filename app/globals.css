@@ -47,6 +47,43 @@
   --sidebar-accent-foreground: #ffffff;
   --sidebar-border: #7f3c49;
   --sidebar-ring: #dfb546;
+  /* Brand tokens (admin redo): use these instead of hard-coded hex values. */
+  /* Brand tokens. The admin shell overrides these from the jeweller's colours when the platform
+     turns custom branding on (src/lib/tenant-theme.ts); otherwise these Swarna Grow values apply. */
+  --wine: #730321;
+  --wine-hover: #7b0a2b;
+  --wine-strong: #5e0a20;
+  --wine-deep: #5e1622;
+  --wine-mid: #a44a61;
+  --wine-soft: #f8eef0;
+  --wine-tint: #fbf1f3;
+  --wine-tint-2: #f7ecee;
+  --gold: #9a6f2a;
+  --gold-bright: #c9a227;
+  --gold-deep: #8b5f08;
+  --gold-ink: #805817;
+  --gold-tint: #fff8e8;
+  --gold-soft: #fbf3e2;
+  /* Admin sidebar */
+  --side-1: #520d1c;
+  --side-2: #430a16;
+  --side-3: #370811;
+  --side-gold: #f3d9a4;
+  --side-gold-muted: #e9c98e;
+  --side-active: #fbeed2;
+  --side-active-ink: #3d0c15;
+  --ink: #28161a;
+  --ink-muted: #776a6d;
+  --ink-faint: #9a8d90;
+  --line: #e8dcd7;
+  --line-soft: #f1e8e5;
+  --surface-soft: #fbf8f6;
+  --good: #1f7a4d;
+  --good-soft: #ecf7f0;
+  --warn: #9a5b00;
+  --warn-soft: #fdf4e3;
+  --bad: #b4232c;
+  --bad-soft: #fdecec;
 }
 
 @theme inline {
@@ -74,6 +111,23 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-sidebar: var(--sidebar);
+  --color-wine: var(--wine);
+  --color-wine-strong: var(--wine-strong);
+  --color-wine-soft: var(--wine-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-surface-soft: var(--surface-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
@@ -337,9 +391,10 @@ button {
    rendered dark maroon text on maroon buttons. */
 @layer components {
 .sidekick {
-  --sk-maroon: #730321;
-  --sk-maroon-2: #8e1a36;
-  --sk-maroon-deep: #3d0c15;
+  /* Follow the brand theme so custom branding recolours Sidekick and the guided tour too. */
+  --sk-maroon: var(--wine);
+  --sk-maroon-2: color-mix(in srgb, var(--wine) 82%, white);
+  --sk-maroon-deep: var(--side-active-ink);
   --sk-gold: #c3a264;
   --sk-gold-2: #e2c88f;
   --sk-gold-soft: #f8f0de;

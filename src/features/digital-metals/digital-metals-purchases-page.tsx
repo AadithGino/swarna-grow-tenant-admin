@@ -39,6 +39,7 @@ import {
   shortDateTime,
   timeAgo,
 } from "./digital-metals-admin-ui";
+import { shortRef } from "@/src/lib/short-ref";
 
 type BuyOrderRow = {
   id: string;
@@ -168,7 +169,7 @@ export function DigitalMetalsPurchasesPage() {
           eyebrow={DM_SECTION}
           icon={ShoppingCart}
           title="Purchases"
-          description="Every customer buy order — payment state, metal credited and invoice."
+          description="Every digital gold and silver purchase: payment, metal credited and invoice."
         />
         <ListPanel
           toolbar={
@@ -330,7 +331,7 @@ export function DigitalMetalsPurchaseDetailPage({ orderId }: { orderId: string }
             </Surface>
             <Surface icon={FileText} title="Order details">
               <InfoList>
-                <InfoRow label="Order ID">{o.id}</InfoRow>
+                <InfoRow label="Reference"><span title={o.id}>{shortRef(o.id)}</span></InfoRow>
                 <InfoRow label="Customer">{o.customer?.name ?? o.customerId ?? "—"}</InfoRow>
                 <InfoRow label="Placed">{shortDateTime(o.createdAt)}</InfoRow>
                 {o.creditedAt ? <InfoRow label="Credited">{shortDateTime(o.creditedAt)}</InfoRow> : null}

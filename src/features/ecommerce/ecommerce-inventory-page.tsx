@@ -269,7 +269,7 @@ export function EcommerceInventoryPage() {
       />
       {!entitled ? <Notice tone="amber">{disabledMessage}</Notice> : null}
       {!canWrite ? <Notice tone="blue">{writeBlockedMessage}</Notice> : null}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
         <StatCard
           icon={Boxes}
           label="Tracked items"

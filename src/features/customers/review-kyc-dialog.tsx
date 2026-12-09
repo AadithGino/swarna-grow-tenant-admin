@@ -85,7 +85,7 @@ function KycDocumentPreview({
           className="max-h-48 w-full rounded-lg object-contain"
         />
       ) : (
-        <FileImage className="size-10 text-[#730321]" />
+        <FileImage className="size-10 text-[var(--wine)]" />
       )}
       <span className="text-sm font-medium">{doc.label}</span>
       {previewUrl ? (
@@ -93,7 +93,7 @@ function KycDocumentPreview({
           href={previewUrl}
           target="_blank"
           rel="noreferrer"
-          className="text-xs text-[#730321] underline"
+          className="text-xs text-[var(--wine)] underline"
         >
           Open full size
         </a>
@@ -349,11 +349,11 @@ export function ReviewKycDialog({
                             disabled={busy}
                             onClick={() => ref.current?.click()}
                             className={cn(
-                              "flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-sm hover:border-[#730321]",
+                              "flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-sm hover:border-[var(--wine)]",
                               err && "border-red-600 bg-red-50/50",
                             )}
                           >
-                            <FileImage className="size-8 text-[#730321]" />
+                            <FileImage className="size-8 text-[var(--wine)]" />
                             {uploadId
                               ? `Aadhaar ${side} uploaded`
                               : `Upload ${side}`}
@@ -381,12 +381,12 @@ export function ReviewKycDialog({
                       disabled={busy}
                       onClick={() => panRef.current?.click()}
                       className={cn(
-                        "flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-sm hover:border-[#730321]",
+                        "flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed p-4 text-sm hover:border-[var(--wine)]",
                         displaySubmitError("panUpload") &&
                           "border-red-600 bg-red-50/50",
                       )}
                     >
-                      <FileImage className="size-8 text-[#730321]" />
+                      <FileImage className="size-8 text-[var(--wine)]" />
                       {panUploadId ? "PAN image uploaded" : "Upload PAN card"}
                     </button>
                     <FormFieldError message={displaySubmitError("panUpload")} />

@@ -83,7 +83,7 @@ export function EnrollmentStatusHeroStats({
 }
 
 const heroStatsGridClass =
-  "-ml-px grid grid-cols-2 bg-[#fcfaf8] sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]";
+  "-ml-px grid grid-cols-2 bg-[#fcfaf8] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(11rem,1fr))]";
 
 /** Dashboard block — hero stat grid inside a Surface. */
 export function EnrollmentStatusBreakdown({

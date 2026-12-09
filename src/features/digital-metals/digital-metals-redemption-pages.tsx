@@ -197,7 +197,7 @@ function FormField({ label, hint, children, className }: { label: string; hint?:
 }
 
 const selectClass =
-  "h-10 w-full rounded-xl border border-[#e6dad6] bg-white px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-[#7b0a2b]/15";
+  "h-10 w-full rounded-xl border border-[#e6dad6] bg-white px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--wine-hover)]/15";
 
 function TaxLinesEditor({ lines, onChange }: { lines: CatalogueTaxLine[]; onChange: (next: CatalogueTaxLine[]) => void }) {
   return (
@@ -860,13 +860,18 @@ export function DigitalMetalsRedemptionOrdersPage() {
           eyebrow={DM_SECTION}
           icon={Gift}
           title="Redemptions"
-          description="Customers turning digital metal into physical coins and bars — from checkout and charges to handover."
+          description="Customers turning their digital metal into coins and bars, from payment to handover."
           actions={
-            <Button asChild className="rounded-xl">
-              <Link href="/digital-metals/redemption/fulfilment">
-                <PackageCheck /> Fulfilment queue
-              </Link>
-            </Button>
+            <>
+              <Button variant="outline" asChild className="rounded-xl">
+                <Link href="/digital-metals/redemption/catalogue">Coin & bar catalogue</Link>
+              </Button>
+              <Button asChild className="rounded-xl">
+                <Link href="/digital-metals/redemption/fulfilment">
+                  <PackageCheck /> Fulfilment queue
+                </Link>
+              </Button>
+            </>
           }
         />
         <ListPanel toolbar={filters.toolbar("redemptions", meta?.hasMore)}>

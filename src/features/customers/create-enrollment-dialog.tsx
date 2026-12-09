@@ -278,7 +278,7 @@ function CreateEnrollmentDialogInner({
           loading={validateState.isLoading}
         >
           <div className="rounded-2xl border border-[#e8dcd8] bg-[#faf7f5] p-4">
-            <p className="font-semibold text-[#490b17]">{customer.name}</p>
+            <p className="font-semibold text-[var(--sidebar)]">{customer.name}</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {customer.phone} · {customer.branch} · {customer.activeSchemes}{" "}
               active scheme{customer.activeSchemes === 1 ? "" : "s"}
@@ -380,7 +380,7 @@ function CreateEnrollmentDialogInner({
                     className={cn(
                       "rounded-xl border p-3 text-left text-sm transition-colors",
                       form.firstInstallmentAction === value
-                        ? "border-[#730321] bg-[#fff5f7]"
+                        ? "border-[var(--wine)] bg-[#fff5f7]"
                         : "border-[#e3d5d0] hover:border-[#9f6673]",
                     )}
                     onClick={() =>

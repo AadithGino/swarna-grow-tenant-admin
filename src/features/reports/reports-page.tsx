@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { formatDateTime, formatIsoRange } from "@/src/lib/format";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Download, FileText } from "lucide-react";
 import { toast } from "sonner";
@@ -317,8 +318,8 @@ export function ReportsPage() {
     }
     const parts = [
       report?.scope?.label,
-      report?.period?.label ?? `${from} – ${to}`,
-      report?.generatedAt ? `Generated ${report.generatedAt}` : null,
+      /^\d{4}-\d{2}-\d{2}/.test(String(report?.period?.label ?? "")) || !report?.period?.label ? formatIsoRange(from, to) : report.period.label,
+      report?.generatedAt ? `Generated ${formatDateTime(report.generatedAt)}` : null,
     ].filter(Boolean);
     return parts.join(" · ") || REPORTS_HEADER_FALLBACK;
   }, [mounted, skipReportQuery, report, from, to]);
@@ -453,7 +454,7 @@ export function ReportsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Reports & controls"
+        eyebrow="Engage & insight"
         title={reportTitle}
         description={reportHeaderDescription}
         actions={

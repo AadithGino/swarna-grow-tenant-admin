@@ -87,7 +87,7 @@ export function GuidesMenu({ onAskSidekick }: { onAskSidekick?: () => void }) {
         aria-label="Step-by-step guides"
         title="Step-by-step guides"
       >
-        <GraduationCap className="size-5 text-[#730321]" />
+        <GraduationCap className="size-5 text-[var(--wine)]" />
         <span className="hidden font-semibold 2xl:inline">Guides</span>
       </Button>
       <CommandDialog
@@ -119,7 +119,7 @@ export function GuidesMenu({ onAskSidekick }: { onAskSidekick?: () => void }) {
               {onAskSidekick ? (
                 <button
                   type="button"
-                  className="text-sm font-semibold text-[#730321] underline-offset-2 hover:underline"
+                  className="text-sm font-semibold text-[var(--wine)] underline-offset-2 hover:underline"
                   onClick={() => {
                     setOpen(false);
                     onAskSidekick();
@@ -140,7 +140,7 @@ export function GuidesMenu({ onAskSidekick }: { onAskSidekick?: () => void }) {
                 }}
                 className="gap-3"
               >
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f8f0de] text-[#730321]">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#f8f0de] text-[var(--wine)]">
                   <Sparkles className="size-4" />
                 </span>
                 <span className="min-w-0">
@@ -160,7 +160,7 @@ export function GuidesMenu({ onAskSidekick }: { onAskSidekick?: () => void }) {
                   const Icon = CATEGORY_ICON[tour.category];
                   return (
                     <CommandItem key={tour.id} value={tour.id} onSelect={() => launch(tour.id)} className="items-start gap-3">
-                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[#fbf3f5] text-[#730321]">
+                      <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[#fbf3f5] text-[var(--wine)]">
                         <Icon className="size-4" />
                       </span>
                       <span className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ export function GuidesMenu({ onAskSidekick }: { onAskSidekick?: () => void }) {
                         {done ? (
                           <CheckCircle2 className="!size-4 text-emerald-600" aria-label="Done before" />
                         ) : (
-                          <PlayCircle className="!size-4 text-[#730321]" />
+                          <PlayCircle className="!size-4 text-[var(--wine)]" />
                         )}
                       </span>
                     </CommandItem>

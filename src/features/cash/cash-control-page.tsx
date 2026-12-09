@@ -147,9 +147,9 @@ export function CashControlPage() {
     return (
       <>
         <PageHeader
-          eyebrow="Money & fulfilment"
+          eyebrow="Money"
           title="Cash control"
-          description="Staff cash balances, handovers, discrepancies and branch-level cash reporting."
+          description="Cash each staff member is holding, handovers to the counter, and any shortfalls."
         />
         <Surface title="Invalid period">
           <EmptyState title="Fix the date range" detail={dateRangeError ?? ""} />
@@ -258,11 +258,11 @@ export function CashControlPage() {
         }
       />
       <PageHeader
-        eyebrow="Money & fulfilment"
+        eyebrow="Money"
         title="Cash control"
-        description="Staff cash-in-hand, handover history, and branch verification."
+        description="Cash each staff member is holding, handovers to the counter, and any shortfalls."
       />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={WalletCards}
           label="Cash in hand"
@@ -379,7 +379,7 @@ export function CashControlPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="font-semibold text-[#730321]"
+                        className="font-semibold text-[var(--wine)]"
                         disabled={(r.balance ?? r.today ?? 0) <= 0}
                         onClick={() =>
                           openReceive({
@@ -478,7 +478,7 @@ export function CashControlPage() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="font-semibold text-[#730321]"
+                        className="font-semibold text-[var(--wine)]"
                         onClick={() => setDetailId(r.id)}
                       >
                         View

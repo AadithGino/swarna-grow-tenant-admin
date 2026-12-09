@@ -1551,7 +1551,7 @@ Non-production test harness only: `POST .../test-harness/complete-payment` on bu
 
 ## 13. Grievances/support
 
-Categories: `PAYMENT`, `RECEIPT`, `SCHEME_RULE`, `GOLD_CREDIT`, `MATURITY`, `REDEMPTION`, `KYC`, `WHATSAPP`, `STAFF_SERVICE`, `OTHER`.
+Categories: `PAYMENT`, `RECEIPT`, `SCHEME_RULE`, `GOLD_CREDIT`, `MATURITY`, `REDEMPTION`, `KYC`, `WHATSAPP`, `STAFF_SERVICE`, `ACCOUNT_DELETION`, `DIGITAL_GOLD`, `SHOP_ORDER`, `OTHER`. `ACCOUNT_DELETION` is created by the account-deletion request, not the generic ticket form.
 
 **Staff replies:** Tenant admin public replies appear in `GET /app/grievances/{id}` as `messages[]` with `author.actorType: "USER"` and `type` / `messageType: "PUBLIC_REPLY"`. **Internal notes are not returned to the customer.** There is no Socket.IO event for grievance replies — refetch on resume and optionally poll while the thread is open. Full UX notes: [`FLUTTER_CUSTOMER_HANDOVER_OTP_AND_SUPPORT.md`](./FLUTTER_CUSTOMER_HANDOVER_OTP_AND_SUPPORT.md) §6.
 

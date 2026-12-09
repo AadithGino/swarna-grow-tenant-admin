@@ -51,19 +51,16 @@ function normalizeIsoMinute(iso: string): string {
 
 export function formatUtcIsoForDisplay(iso: string | null | undefined): string {
   if (!iso) return "—";
-  try {
-    const tz = DATETIME_LOCAL_TIMEZONE_LABEL;
-    // dateStyle/timeStyle can't be combined with timeZoneName (throws in Chromium), so spell it out.
-    const formatted = new Date(iso).toLocaleString(undefined, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZoneName: "short",
-    });
-    return `${formatted} (${tz})`;
-  } catch {
-    return iso;
-  }
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  // Shop time (IST), plain words: "19 Oct 2026, 10:30 am".
+  return d.toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
 }

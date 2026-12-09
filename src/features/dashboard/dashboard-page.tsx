@@ -50,6 +50,7 @@ import { useActingBranchId } from "@/src/hooks/use-acting-branch-id";
 import { useAppSelector } from "@/src/store/hooks";
 import type { ChartSeriesBlock } from "@/src/types/admin-report";
 import type { PortalAlert } from "@/src/types/domain";
+import { useUrlAction } from "@/src/hooks/use-url-action";
 
 const PERIOD_OPTIONS = [
   { value: "TODAY", label: "Today" },
@@ -74,6 +75,7 @@ function greetingForHour(hour: number) {
 }
 
 export function DashboardPage() {
+  const openCollect = useUrlAction("collect");
   const mounted = useClientMounted();
   const [period, setPeriod] = useState("THIS_MONTH");
   const branchId = useActingBranchId();
@@ -226,6 +228,7 @@ export function DashboardPage() {
           {rangeControls}
           {schemesEnabled ? (
             <PaymentDialog
+              defaultOpen={openCollect}
               trigger={
                 <Button size="lg">
                   <HandCoins />
@@ -419,7 +422,7 @@ export function DashboardPage() {
                 key: "priority",
                 header: "Priority",
                 render: (r: any) => (
-                  <span className="rounded-full bg-[#fff6df] px-2.5 py-1 text-xs font-semibold text-[#805817]">
+                  <span className="rounded-full bg-[#fff6df] px-2.5 py-1 text-xs font-semibold text-[var(--gold-ink)]">
                     {r.priority}
                   </span>
                 ),

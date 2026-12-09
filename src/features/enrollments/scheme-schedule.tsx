@@ -92,7 +92,7 @@ function SchedulePanelHeader({
   return (
     <div className="flex flex-col gap-4 border-b border-[#eaded9] px-5 py-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+        <p className="text-xs font-bold   text-[var(--gold)]">
           {eyebrow}
         </p>
         <h2 className="mt-1 font-bold text-[#2d191d]">{title}</h2>
@@ -179,8 +179,8 @@ export function EnrollmentSchedule({ enrollment }: { enrollment: Enrollment }) {
               </div>
               <Progress value={(elapsed / 6) * 100} className="h-3" />
             </div>
-            <div className="rounded-xl border bg-[#fff8e8] p-4 text-sm">
-              <div className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+            <div className="rounded-xl border bg-[var(--gold-tint)] p-4 text-sm">
+              <div className="text-xs font-bold   text-[var(--gold)]">
                 Projected monthly cap
               </div>
               <strong className="mt-1 block text-xl">
@@ -260,7 +260,7 @@ export function EnrollmentSchedule({ enrollment }: { enrollment: Enrollment }) {
             </PageSubTabsList>
           </SchedulePanelHeader>
           <TabsContent value="current" className="space-y-4 p-5">
-            <div className="rounded-xl border border-[#eadbb5] bg-[#fff8e8] p-4">
+            <div className="rounded-xl border border-[#eadbb5] bg-[var(--gold-tint)] p-4">
               <strong>{enrollment.formulaLabel}</strong>
               <p className="mt-1 text-sm text-muted-foreground">
                 {enrollment.explainerText}

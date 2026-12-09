@@ -63,13 +63,13 @@ export function SchemeShopBalancePanel({
           <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
             {used ? (
               <div className="rounded-xl bg-white/80 px-3 py-2 ring-1 ring-black/5">
-                <dt className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Used online</dt>
+                <dt className="text-[0.65rem] font-semibold   text-muted-foreground">Used online</dt>
                 <dd className="mt-0.5 font-bold text-[#9a1b35]">− {used.replace(/^−\s*/, "")}</dd>
               </div>
             ) : null}
             {available ? (
               <div className="rounded-xl bg-white/80 px-3 py-2 ring-1 ring-black/5">
-                <dt className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Still for shop</dt>
+                <dt className="text-[0.65rem] font-semibold   text-muted-foreground">Still for shop</dt>
                 <dd className="mt-0.5 font-bold text-[#171722]">{available}</dd>
               </div>
             ) : summary?.orderCount ? (
@@ -108,7 +108,7 @@ export function SchemeOnlineEncumbrancePanel({
         className,
       )}
     >
-      <p className="font-semibold text-[#730321]">Online shop vs passbook</p>
+      <p className="font-semibold text-[var(--wine)]">Online shop vs passbook</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {lines.map((line) => (
           <li key={line}>{line}</li>
@@ -121,7 +121,7 @@ export function SchemeOnlineEncumbrancePanel({
 function motionlessFallback({ count }: { count: number }) {
   return (
     <div className="rounded-xl bg-white/80 px-3 py-2 ring-1 ring-black/5 sm:col-span-2">
-      <dt className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground">Shop orders</dt>
+      <dt className="text-[0.65rem] font-semibold   text-muted-foreground">Shop orders</dt>
       <dd className="mt-0.5 font-semibold">
         {count} order{count === 1 ? "" : "s"} paid with this scheme
       </dd>

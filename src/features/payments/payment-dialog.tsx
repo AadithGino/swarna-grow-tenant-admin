@@ -49,6 +49,7 @@ import { useActingBranchId } from "@/src/hooks/use-acting-branch-id";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { showPaymentSuccess } from "@/src/store/slices/ui-slice";
 import type { Payment } from "@/src/types/domain";
+import { collectionGoldMg, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const MODES: { value: Payment["mode"]; label: string }[] = [
   { value: "CASH", label: "Cash" },
@@ -82,6 +83,7 @@ function PaymentDialogInner({
   trigger,
   disabled,
   lockScheme = false,
+  defaultOpen = false,
 }: {
   schemeId?: string;
   customerId?: string;
@@ -90,6 +92,8 @@ function PaymentDialogInner({
   disabled?: boolean;
   /** When true, enrollment is fixed (enrollment detail / dues row). */
   lockScheme?: boolean;
+  /** Start open (⌘K "Collect payment"). */
+  defaultOpen?: boolean;
 }) {
   const dispatch = useAppDispatch();
   const caps = useAppSelector((s) => s.session.session?.capabilities);
@@ -111,7 +115,7 @@ function PaymentDialogInner({
     () => (enrollmentQuery.data?.items ?? []).filter(isPayableEnrollment),
     [enrollmentQuery.data?.items],
   );
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [selected, setSelected] = useState("");
   const showEnrollmentPicker = !lockScheme;
   const selectedId =
@@ -193,7 +197,11 @@ function PaymentDialogInner({
   const estimatedGoldGrams = useMemo(() => {
     const rate = goldRateQuery.data?.ratePerGram ?? 0;
     if (!isGoldScheme || !rate || !numericAmount) return null;
-    const mg = Math.round((numericAmount * 100 * 1000) / Math.round(rate * 100));
+    const amountPaise = rupeesInputToPaiseExact(numericAmount);
+    const ratePaise = rupeesInputToPaiseExact(rate);
+    if (amountPaise == null || !ratePaise) return null;
+    // Exact, half-up (the default plan rounding) — an estimate; the receipt shows the credited weight.
+    const mg = collectionGoldMg(amountPaise, ratePaise, "HALF_UP");
     return (mg / 1000).toFixed(3);
   }, [isGoldScheme, goldRateQuery.data?.ratePerGram, numericAmount]);
 
@@ -432,8 +440,8 @@ function PaymentDialogInner({
         )}
 
         {displayMode === "FLEXIBLE_LOCK_WINDOW" && quote?.eligible && (
-          <div className="rounded-xl border border-[#eadbb5] bg-[#fff8e8] p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+          <div className="rounded-xl border border-[#eadbb5] bg-[var(--gold-tint)] p-4">
+            <p className="text-xs font-bold   text-[var(--gold)]">
               Capped cycle
             </p>
             <h3 className="mt-1 font-bold">{quote.cycleLabel}</h3>
@@ -455,7 +463,7 @@ function PaymentDialogInner({
               </div>
             </div>
             {quote.finalRemainderException && (
-              <p className="mt-3 text-xs text-[#805817]">
+              <p className="mt-3 text-xs text-[var(--gold-ink)]">
                 ₹{quote.max} is the last of this month’s allowance, so the usual
                 minimum does not apply.
               </p>
@@ -515,7 +523,7 @@ function PaymentDialogInner({
             </div>
             <FormFieldError message={amountError} />
             {isGoldScheme && goldRateQuery.data?.ratePerGram && estimatedGoldGrams ? (
-              <p className="mt-2 text-xs leading-relaxed text-[#8b5f08]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--gold-deep)]">
                 At today&apos;s rate ({money(goldRateQuery.data.ratePerGram)}/g), this will book about{" "}
                 <strong>{estimatedGoldGrams} g</strong> on the payment record and receipt.
               </p>

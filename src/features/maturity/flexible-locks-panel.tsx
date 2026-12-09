@@ -54,7 +54,7 @@ export function FlexibleLocksPanel() {
             render: (r: Record<string, unknown>) => (
               <Link
                 href={`/enrollments/${String(r.id ?? r._id ?? "")}`}
-                className="font-mono text-xs text-[#730321] hover:underline"
+                className="font-mono text-xs text-[var(--wine)] hover:underline"
               >
                 {String(r.enrollmentNumber ?? r.enrollmentNo ?? "—")}
               </Link>

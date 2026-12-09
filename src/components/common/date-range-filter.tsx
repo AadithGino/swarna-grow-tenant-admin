@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/select";
 import { applyThisMonthRange } from "@/src/lib/list-date-range";
 import { cn } from "@/lib/utils";
+import { CalendarRange } from "lucide-react";
 
 /** Backend workboard presets (see resolveDatePreset). */
 export type WorkboardDatePreset =
@@ -50,18 +51,18 @@ export function WorkboardDateRangeFilter({
 }) {
   return (
     <div
-      className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#eaded9] bg-[#f7f0ec]/70 px-2 py-1.5"
+      className="flex min-h-10 flex-wrap items-center gap-1 rounded-xl border border-line bg-white px-2.5 py-[3px] text-[0.88rem]"
       role="group"
       aria-label={`${label} date range`}
     >
-      <span className="hidden pl-1 text-[11px] font-semibold uppercase tracking-wide text-[#776a6d] sm:inline">
-        {label}
-      </span>
+      <CalendarRange className="size-4 shrink-0 text-gold" aria-hidden />
+      <span className="text-ink-faint">{label}</span>
+      <span className="mx-0.5 h-3.5 w-px bg-line" aria-hidden />
       <Select
         value={mode}
         onValueChange={(v) => onModeChange(v as WorkboardDatePreset)}
       >
-        <SelectTrigger className="h-8 w-[9.5rem] border-0 bg-white/80 px-2 text-sm shadow-none">
+        <SelectTrigger className="h-8 w-auto gap-1 border-0 bg-transparent px-1 font-medium text-ink shadow-none focus-visible:ring-2 focus-visible:ring-wine/25 [&>svg:last-child]:opacity-60">
           <SelectValue placeholder="Period" />
         </SelectTrigger>
         <SelectContent>
@@ -77,7 +78,7 @@ export function WorkboardDateRangeFilter({
           <Input
             type="date"
             aria-label="From date"
-            className="h-8 w-[8.75rem] border-0 bg-white/80 px-2 text-sm shadow-none"
+            className="h-8 w-[8.6rem] rounded-lg border-0 bg-surface-soft px-2 text-sm text-ink shadow-none focus-visible:ring-2 focus-visible:ring-wine/25"
             value={from}
             max={to}
             onChange={(e) => onFromChange(e.target.value)}
@@ -88,7 +89,7 @@ export function WorkboardDateRangeFilter({
           <Input
             type="date"
             aria-label="To date"
-            className="h-8 w-[8.75rem] border-0 bg-white/80 px-2 text-sm shadow-none"
+            className="h-8 w-[8.6rem] rounded-lg border-0 bg-surface-soft px-2 text-sm text-ink shadow-none focus-visible:ring-2 focus-visible:ring-wine/25"
             value={to}
             min={from}
             onChange={(e) => onToChange(e.target.value)}
@@ -129,19 +130,19 @@ export function DateRangeFilter({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-1.5 rounded-xl border border-[#eaded9] bg-[#f7f0ec]/70 px-2 py-2 min-h-10",
+        "flex min-h-10 flex-wrap items-center gap-1 rounded-xl border border-line bg-white px-2.5 py-[3px] text-[0.88rem]",
         className,
       )}
       role="group"
       aria-label={`${label} date range`}
     >
-      <span className="hidden pl-1 text-[11px] font-semibold uppercase tracking-wide text-[#776a6d] sm:inline">
-        {label}
-      </span>
+      <CalendarRange className="size-4 shrink-0 text-gold" aria-hidden />
+      <span className="text-ink-faint">{label}</span>
+      <span className="mx-0.5 h-3.5 w-px bg-line" aria-hidden />
       <Input
         type="date"
         aria-label="From date"
-        className="h-8 w-[8.75rem] border-0 bg-white/80 px-2 text-sm shadow-none"
+        className="h-8 w-[8.6rem] rounded-lg border-0 bg-surface-soft px-2 text-sm text-ink shadow-none focus-visible:ring-2 focus-visible:ring-wine/25"
         value={from}
         max={to}
         onChange={(e) => onFromChange(e.target.value)}
@@ -152,7 +153,7 @@ export function DateRangeFilter({
       <Input
         type="date"
         aria-label="To date"
-        className="h-8 w-[8.75rem] border-0 bg-white/80 px-2 text-sm shadow-none"
+        className="h-8 w-[8.6rem] rounded-lg border-0 bg-surface-soft px-2 text-sm text-ink shadow-none focus-visible:ring-2 focus-visible:ring-wine/25"
         value={to}
         min={from}
         onChange={(e) => onToChange(e.target.value)}

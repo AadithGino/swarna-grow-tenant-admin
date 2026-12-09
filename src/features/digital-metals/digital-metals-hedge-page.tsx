@@ -341,7 +341,7 @@ export function DigitalMetalsHedgePage() {
               ) : null}
               <table className="w-full min-w-[32rem] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#f3eae7] text-xs uppercase tracking-wide text-[#9a8d90]">
+                  <tr className="border-b border-[#f3eae7] text-xs   text-[#9a8d90]">
                     <th className="px-5 py-3 font-semibold">Date</th>
                     <th className="px-3 py-3 font-semibold">Gold balance</th>
                     <th className="px-3 py-3 font-semibold">Silver balance</th>

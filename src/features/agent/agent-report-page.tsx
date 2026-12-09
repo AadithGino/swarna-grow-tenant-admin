@@ -115,7 +115,7 @@ export function AgentReportPage() {
           label: "Total collected",
           value: formatAgentMoney(report.data.amountPaise),
           icon: TrendingUp,
-          tone: "bg-[#f7edf0] text-[#730321]",
+          tone: "bg-[#f7edf0] text-[var(--wine)]",
         },
         {
           label: "Receipts",
@@ -178,7 +178,7 @@ export function AgentReportPage() {
               className={cn(
                 "shrink-0 rounded-full border px-3.5 py-2 text-xs font-black transition",
                 preset === item.id
-                  ? "border-[#730321] bg-[#730321] text-white shadow-sm"
+                  ? "border-[var(--wine)] bg-[var(--wine)] text-white shadow-sm"
                   : "border-[#e8ddd7] bg-[#fcf9f7] text-[#5c5255] active:bg-[#f5efeb]",
               )}
             >
@@ -186,7 +186,7 @@ export function AgentReportPage() {
             </button>
           ))}
           {preset === "CUSTOM" ? (
-            <span className="inline-flex shrink-0 items-center rounded-full border border-[#d5b979] bg-[#fff9ef] px-3.5 py-2 text-xs font-black text-[#730321]">
+            <span className="inline-flex shrink-0 items-center rounded-full border border-[#d5b979] bg-[#fff9ef] px-3.5 py-2 text-xs font-black text-[var(--wine)]">
               Custom
             </span>
           ) : null}

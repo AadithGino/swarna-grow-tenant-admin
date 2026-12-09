@@ -24,9 +24,10 @@ import {
 } from "@/src/lib/chart-axis";
 import { compactMoney, money } from "@/src/lib/format";
 
+/** First two follow the brand theme (custom branding swaps them); the rest are fixed. */
 export const CHART_PALETTE = [
-  "#730321",
-  "#a44a61",
+  "var(--wine)",
+  "var(--wine-mid)",
   "#d59a16",
   "#27845a",
   "#8a787c",

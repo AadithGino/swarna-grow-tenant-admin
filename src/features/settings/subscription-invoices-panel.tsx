@@ -124,7 +124,7 @@ export function SubscriptionInvoicesPanel({
         header: "Invoice",
         render: (row) => (
           <div className="flex items-start gap-3">
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-[#f7ecee] text-[#7b0a2b]">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-[var(--wine-tint-2)] text-[var(--wine-hover)]">
               <Receipt className="size-4" aria-hidden />
             </span>
             <div className="min-w-0">
@@ -273,7 +273,7 @@ export function SubscriptionInvoicesPanel({
       ) : (
         <>
           {stats.openCount > 0 ? (
-            <div className="flex flex-wrap items-start gap-3 border-b border-[#eaded9] bg-[#fff8e8] px-6 py-4 text-sm text-[#805817]">
+            <div className="flex flex-wrap items-start gap-3 border-b border-[#eaded9] bg-[var(--gold-tint)] px-6 py-4 text-sm text-[var(--gold-ink)]">
               <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
               <div>
                 <strong>
@@ -285,7 +285,7 @@ export function SubscriptionInvoicesPanel({
             </div>
           ) : null}
 
-          <div className="grid gap-4 border-b border-[#eaded9] p-6 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 border-b border-[#eaded9] p-6 xl:grid-cols-4">
             <StatCard
               icon={FileText}
               label="Invoices"
@@ -336,7 +336,7 @@ export function SubscriptionInvoicesPanel({
                   className={cn(
                     "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
                     filter === opt.key
-                      ? "bg-[#730321] text-white"
+                      ? "bg-[var(--wine)] text-white"
                       : "bg-[#f3eef0] text-[#5c4a4e] hover:bg-[#eaded9]",
                   )}
                 >

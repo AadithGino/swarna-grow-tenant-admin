@@ -196,7 +196,7 @@ export function PlatformLandingDemoRequestDetailPage({ requestId }: { requestId:
             </span>
           </label>
           {!demoSent ? (
-            <p className="text-xs text-[#8b5f08]">Check this after you share the branded demo URL.</p>
+            <p className="text-xs text-[var(--gold-deep)]">Check this after you share the branded demo URL.</p>
           ) : null}
           <Button onClick={save} disabled={patchState.isLoading} className="w-full">
             Save

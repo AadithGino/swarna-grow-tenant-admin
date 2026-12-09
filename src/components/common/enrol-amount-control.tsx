@@ -65,7 +65,7 @@ export function EnrolAmountControl({
           </SelectContent>
         </Select>
       ) : locked ? (
-        <div className="flex h-11 items-center justify-between rounded-xl border border-[#e3d5d0] bg-[#f5f0ed] px-4 text-sm font-semibold text-[#490b17]">
+        <div className="flex h-11 items-center justify-between rounded-xl border border-[#e3d5d0] bg-[#f5f0ed] px-4 text-sm font-semibold text-[var(--sidebar)]">
           <span>{money(displayAmount)}</span>
           <span className="flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
             <Lock className="size-3.5" />

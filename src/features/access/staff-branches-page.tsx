@@ -281,7 +281,7 @@ export function StaffBranchesPage() {
                   </Button>
                 }
                 title="Add branch"
-                description="Branch code is 2–6 uppercase characters and cannot be changed after creation."
+                description="Branch code is 2–6  characters and cannot be changed after creation."
                 actionLabel="Create branch"
                 submitDisabled={!branchCreateFormReady(branchForm)}
                 suppressDefaultErrorToast
@@ -721,7 +721,7 @@ export function StaffBranchesPage() {
           </>
         }
       />
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 md:grid-cols-2 xl:grid-cols-5">
         <StatCard
           icon={UsersRound}
           label="Active staff"
@@ -827,7 +827,7 @@ export function StaffBranchesPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="font-semibold text-[#730321]"
+                      className="font-semibold text-[var(--wine)]"
                       asChild
                       onClick={(e) => e.stopPropagation()}
                     >
@@ -891,7 +891,7 @@ export function StaffBranchesPage() {
             <PageTabsPanel key={tab} value={tab} flush>
               <div className="grid min-h-56 place-items-center p-8 text-center">
                 <div>
-                  <MonitorSmartphone className="mx-auto mb-3 size-9 text-[#9a6f2a]" />
+                  <MonitorSmartphone className="mx-auto mb-3 size-9 text-[var(--gold)]" />
                   <h3 className="font-bold">
                     {tab[0].toUpperCase() + tab.slice(1)} register
                   </h3>

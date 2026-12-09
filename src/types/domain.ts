@@ -24,6 +24,8 @@ export interface GlobalSearchResult {
     label: string;
     items: GlobalSearchItem[];
   }>;
+  /** Set when the text had a spelling mistake: the closest customer name ("Showing results for …"). */
+  suggestion?: string;
 }
 
 export type CustomerKycType = "AADHAAR" | "PAN";
@@ -299,6 +301,8 @@ export interface Payment {
   source: "ADMIN" | "STAFF" | "PAYMENT_LINK";
   isLateSuccess?: boolean;
   goldAccrual?: import("@/src/types/customer").PaymentGoldAccrual | null;
+  /** PhonePe details (account, ids, failure reason); null for offline payments. */
+  gateway?: import("@/src/types/usage-reports").PaymentGateway | null;
 }
 
 export interface DueItem {

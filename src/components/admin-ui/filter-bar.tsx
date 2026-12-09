@@ -49,7 +49,7 @@ export function FilterSearch({
     <div className={cn("min-w-0 flex-1", className)}>
       <div
         className={cn(
-          "group flex h-10 items-center gap-2 rounded-xl border bg-[#fbf8f6] px-3 transition-colors focus-within:border-[#c79aa6] focus-within:bg-white focus-within:ring-[3px] focus-within:ring-[#7b0a2b]/10",
+          "group flex h-10 items-center gap-2 rounded-xl border bg-[#fbf8f6] px-3 transition-colors focus-within:border-[#c79aa6] focus-within:bg-white focus-within:ring-[3px] focus-within:ring-[var(--wine-hover)]/10",
           error ? "border-red-400" : "border-[#e6dad6]",
         )}
       >
@@ -113,13 +113,13 @@ export function FilterSelect({
         className={cn(
           "h-10 gap-1.5 rounded-xl border px-3 text-[0.88rem] shadow-none [&>svg:last-child]:opacity-60",
           active
-            ? "border-[#d7b2bc] bg-[#fbf1f3] text-[#5e0a20]"
+            ? "border-[#d7b2bc] bg-[var(--wine-tint)] text-[var(--wine-strong)]"
             : "border-[#e6dad6] bg-white text-[#3c2a2e] hover:bg-[#fcf8f6]",
           widthClass,
           className,
         )}
       >
-        {Icon ? <Icon className="size-4 text-[#9a6f2a]" aria-hidden /> : null}
+        {Icon ? <Icon className="size-4 text-[var(--gold)]" aria-hidden /> : null}
         <span className="text-[#8a7c80]">{label}</span>
         <span className="h-3.5 w-px bg-[#e6dad6]" aria-hidden />
         <SelectValue className="truncate font-medium" />
@@ -170,9 +170,9 @@ export function QuickViews({
             aria-selected={active}
             onClick={() => onChange(option.value)}
             className={cn(
-              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.84rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/30",
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[0.84rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/30",
               active
-                ? "border-[#5e0a20] bg-[#5e0a20] text-white shadow-[0_4px_12px_-6px_rgb(94_10_32/70%)]"
+                ? "border-[var(--wine-strong)] bg-[var(--wine-strong)] text-white shadow-[0_4px_12px_-6px_rgb(94_10_32/70%)]"
                 : "border-[#e6dad6] bg-white text-[#5c4a4e] hover:border-[#d8c5c0] hover:text-[#28161a]",
             )}
           >
@@ -181,7 +181,7 @@ export function QuickViews({
               <span
                 className={cn(
                   "grid min-w-5 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold tabular-nums",
-                  active ? "bg-white/20 text-white" : "bg-[#f4ebe8] text-[#7b0a2b]",
+                  active ? "bg-white/20 text-white" : "bg-[#f4ebe8] text-[var(--wine-hover)]",
                 )}
               >
                 {option.count}
@@ -217,11 +217,11 @@ export function FilterDateRange({
       aria-label={`${label} range`}
       className={cn(
         "flex h-10 items-center gap-1 rounded-xl border px-2.5 text-[0.86rem]",
-        active ? "border-[#d7b2bc] bg-[#fbf1f3]" : "border-[#e6dad6] bg-white",
+        active ? "border-[#d7b2bc] bg-[var(--wine-tint)]" : "border-[#e6dad6] bg-white",
         className,
       )}
     >
-      <CalendarRange className="size-4 shrink-0 text-[#9a6f2a]" aria-hidden />
+      <CalendarRange className="size-4 shrink-0 text-[var(--gold)]" aria-hidden />
       <span className="hidden text-[#8a7c80] sm:inline">{label}</span>
       <input
         type="date"
@@ -229,7 +229,7 @@ export function FilterDateRange({
         value={from}
         max={to || undefined}
         onChange={(e) => onFromChange(e.target.value)}
-        className="h-8 w-[8.4rem] rounded-md bg-transparent px-1 text-[#3c2a2e] outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/25"
+        className="h-8 w-[8.4rem] rounded-md bg-transparent px-1 text-[#3c2a2e] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/25"
       />
       <span className="text-[#b5a7aa]" aria-hidden>
         –
@@ -240,7 +240,7 @@ export function FilterDateRange({
         value={to}
         min={from || undefined}
         onChange={(e) => onToChange(e.target.value)}
-        className="h-8 w-[8.4rem] rounded-md bg-transparent px-1 text-[#3c2a2e] outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/25"
+        className="h-8 w-[8.4rem] rounded-md bg-transparent px-1 text-[#3c2a2e] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/25"
       />
       {active ? (
         <button
@@ -286,10 +286,10 @@ export function FilterBar({
   return (
     <div className={cn("space-y-3 border-b border-[#efe5e1] bg-white px-4 py-3.5 sm:px-5", className)}>
       {quickViews}
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
         {search}
         {filters || actions ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
             {filters}
             {actions ? <div className="flex items-center gap-2 lg:ml-1">{actions}</div> : null}
           </div>
@@ -304,7 +304,7 @@ export function FilterBar({
               {activeFilters.map((f) => (
                 <span
                   key={f.key}
-                  className="inline-flex items-center gap-1 rounded-full border border-[#ecd3d9] bg-[#fbf1f3] py-0.5 pl-2.5 pr-1 font-medium text-[#5e0a20]"
+                  className="inline-flex items-center gap-1 rounded-full border border-[#ecd3d9] bg-[var(--wine-tint)] py-0.5 pl-2.5 pr-1 font-medium text-[var(--wine-strong)]"
                 >
                   {f.label}
                   <button
@@ -321,7 +321,7 @@ export function FilterBar({
                 <button
                   type="button"
                   onClick={onClearAll}
-                  className="font-semibold text-[#7b0a2b] underline-offset-2 hover:underline"
+                  className="font-semibold text-[var(--wine-hover)] underline-offset-2 hover:underline"
                 >
                   Clear all
                 </button>
@@ -354,7 +354,7 @@ export function ToolbarToggle({
       onClick={() => onPressedChange(!pressed)}
       className={cn(
         "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-[0.86rem] font-medium",
-        pressed ? "border-[#d7b2bc] bg-[#fbf1f3] text-[#5e0a20]" : "border-[#e6dad6] bg-white text-[#3c2a2e] hover:bg-[#fcf8f6]",
+        pressed ? "border-[#d7b2bc] bg-[var(--wine-tint)] text-[var(--wine-strong)]" : "border-[#e6dad6] bg-white text-[#3c2a2e] hover:bg-[#fcf8f6]",
       )}
     >
       {children}

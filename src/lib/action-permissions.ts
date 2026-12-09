@@ -11,4 +11,6 @@ export const ACTION = {
   tenantSettingsWrite: "settings.write",
   staffWrite: "staff.write",
   branchWrite: "branch.write",
+  auditRead: "audit.read",
+  reportRead: "report.read",
 } as const;

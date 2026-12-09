@@ -21,15 +21,15 @@ export function bannerEffectiveStatus(row: {
 export function bannerEffectiveStatusLabel(status: BannerEffectiveStatus): string {
   switch (status) {
     case "DRAFT":
-      return "Draft (not on customer app)";
+      return "Draft";
     case "SCHEDULED":
-      return "Scheduled (not visible yet)";
+      return "Scheduled";
     case "LIVE":
-      return "Live (may still depend on store/plan rules)";
+      return "Live";
     case "EXPIRED":
-      return "Expired (hidden from customers)";
+      return "Ended";
     case "ARCHIVED":
-      return "Archived (read-only)";
+      return "Archived";
     default:
       return status;
   }

@@ -134,7 +134,7 @@ export function PostSettlementRefundCaseDialog({
                 </span>
               </div>
               <Surface className="border bg-muted/30 p-3 shadow-none">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 text-xs font-medium   text-muted-foreground">
                   Refund & identifiers
                 </p>
                 <SnapshotRow
@@ -155,7 +155,7 @@ export function PostSettlementRefundCaseDialog({
                 ) : null}
               </Surface>
               <Surface className="border bg-muted/30 p-3 shadow-none">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="mb-2 text-xs font-medium   text-muted-foreground">
                   Settlement snapshot
                 </p>
                 <SnapshotRow

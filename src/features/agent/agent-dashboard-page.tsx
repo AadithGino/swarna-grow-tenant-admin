@@ -51,7 +51,7 @@ function QuickActionTile({
 }) {
   const iconTone = {
     gold: "bg-[#fff2ce] text-[#9a6800]",
-    wine: "bg-[#f7edf0] text-[#730321]",
+    wine: "bg-[#f7edf0] text-[var(--wine)]",
     green: "bg-[#eaf8f0] text-[#087a50]",
   };
   return (
@@ -67,7 +67,7 @@ function QuickActionTile({
       </span>
       <p className="mt-4 text-[1.15rem] font-black tracking-[-0.02em] text-[#23181b]">{title}</p>
       <p className="mt-1 text-sm leading-6 text-[#81777a]">{description}</p>
-      <span className="mt-4 inline-flex items-center gap-1 text-xs font-black uppercase tracking-wide text-[#730321]">
+      <span className="mt-4 inline-flex items-center gap-1 text-xs font-black uppercase tracking-wide text-[var(--wine)]">
         Open <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
       </span>
     </Link>
@@ -141,7 +141,7 @@ export function AgentDashboardPage() {
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 href="/agent/collect"
-                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-5 text-sm font-black text-[#730321] shadow-sm"
+                className="inline-flex h-12 items-center gap-2 rounded-xl bg-white px-5 text-sm font-black text-[var(--wine)] shadow-sm"
               >
                 Collect payment <ArrowRight className="size-4" />
               </Link>
@@ -220,7 +220,7 @@ export function AgentDashboardPage() {
               <h2 className="font-black">Recent collections</h2>
               <p className="text-xs text-[#897f82]">Latest receipts across every payment method</p>
             </div>
-            <Link href="/agent/history" className="shrink-0 text-xs font-black text-[#730321]">
+            <Link href="/agent/history" className="shrink-0 text-xs font-black text-[var(--wine)]">
               View all
             </Link>
           </div>
@@ -244,7 +244,7 @@ export function AgentDashboardPage() {
                     <p className="truncate text-xs text-[#8a8083]">
                       {payment.scheme.planName} · {payment.receiptNumber}
                     </p>
-                    <p className="mt-1 text-[0.68rem] font-black text-[#730321]">
+                    <p className="mt-1 text-[0.68rem] font-black text-[var(--wine)]">
                       {formatAgentPaymentMode(payment.mode)}
                     </p>
                   </div>

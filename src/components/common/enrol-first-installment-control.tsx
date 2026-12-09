@@ -25,7 +25,7 @@ export function EnrolFirstInstallmentControl({
     <div>
       <FieldLabel>First installment</FieldLabel>
       {locked ? (
-        <div className="mt-0 flex h-11 items-center rounded-xl border border-[#e3d5d0] bg-[#f5f0ed] px-4 text-sm text-[#490b17]">
+        <div className="mt-0 flex h-11 items-center rounded-xl border border-[#e3d5d0] bg-[#f5f0ed] px-4 text-sm text-[var(--sidebar)]">
           {plan?.firstInstallmentModeDefault === "START_NEXT_CYCLE"
             ? "Start from next cycle (plan default)"
             : "Collect first payment at enrolment (plan default)"}

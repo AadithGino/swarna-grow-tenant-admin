@@ -1158,6 +1158,7 @@ export function adaptPaymentList(raw: any, customerName = ""): Payment[] {
       source,
       isLateSuccess: Boolean(item.isLateSuccess),
       goldAccrual: readGoldAccrual(item),
+      gateway: item.gateway ?? null,
     } as Payment;
   });
 }

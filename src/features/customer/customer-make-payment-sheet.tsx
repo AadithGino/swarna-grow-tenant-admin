@@ -34,6 +34,7 @@ import type { CustomerSchemeDetail, PayableRangeTargetCycleOption } from "@/src/
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { toastApiError } from "@/src/lib/api-error";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 function formatCycleLabel(cycle: string | undefined, options?: PayableRangeTargetCycleOption[]) {
   if (!cycle) return "This cycle";
@@ -95,7 +96,7 @@ export function CustomerMakePaymentSheet({
   const [amountTouched, setAmountTouched] = useState(false);
   const [initiate, state] = useInitiateCustomerPaymentMutation();
   const [initiatePublicLink] = useInitiatePublicPaymentLinkMutation();
-  const amountPaise = Math.round(Number(amount || 0) * 100);
+  const amountPaise = rupeesInputToPaiseExact(amount || "0") ?? 0;
   const quoteBounds = payableQuoteBounds(range);
   const numericAmount = amount === "" ? "" : Number(amount);
   const amountError =

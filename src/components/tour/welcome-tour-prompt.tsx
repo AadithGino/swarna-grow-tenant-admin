@@ -33,7 +33,7 @@ export function WelcomeTourPrompt() {
       {...{ [TOUR_UI_ATTR]: "" }}
       role="dialog"
       aria-labelledby="welcome-tour-title"
-      className="sidekick sk-pop fixed inset-x-3 bottom-3 z-[85] rounded-2xl border border-[var(--sk-line-2)] bg-white p-5 shadow-[0_30px_60px_-24px_rgba(62,12,21,0.55)] sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-[23rem]"
+      className="sidekick sk-pop fixed inset-x-3 bottom-3 z-[85] rounded-2xl border border-[var(--sk-line-2)] bg-white p-5 shadow-[0_30px_60px_-24px_rgba(62,12,21,0.55)] sm:inset-x-auto sm:right-6 sm:top-[4.75rem] sm:bottom-auto sm:w-[23rem]"
     >
       <button
         type="button"

@@ -7,6 +7,7 @@ import { FieldLabel } from "@/src/components/common/page-parts";
 import { FormSection, ToggleRow } from "./plan-builder-ui";
 import { money } from "@/src/lib/format";
 import type { SchemePurchaseRules } from "./plan-builder-form";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export function SchemePurchaseFields({ rules, onChange, gold, locked }: {
   rules?: SchemePurchaseRules;
@@ -80,17 +81,17 @@ export function SchemePurchaseFields({ rules, onChange, gold, locked }: {
           {waiver?.kind === "PERCENT" && <label className="block text-sm">
             Waiver percentage
             <Input type="number" min={0.01} max={100} step={0.01} value={waiver.basisPoints / 100}
-              onChange={(e) => set({ makingChargeWaiver: { kind: "PERCENT", basisPoints: Math.round(Number(e.target.value) * 100) } })} />
+              onChange={(e) => { const bps = e.target.value === "" ? 0 : rupeesInputToPaiseExact(e.target.value); if (bps != null) set({ makingChargeWaiver: { kind: "PERCENT", basisPoints: bps } }); }} />
           </label>}
           {waiver?.kind === "FIXED" && <label className="block text-sm">
             Waiver amount (₹)
             <Input type="number" min={0.01} step={0.01} value={waiver.amountPaise / 100}
-              onChange={(e) => set({ makingChargeWaiver: { kind: "FIXED", amountPaise: Math.round(Number(e.target.value) * 100) } })} />
+              onChange={(e) => { const paise = e.target.value === "" ? 0 : rupeesInputToPaiseExact(e.target.value); if (paise != null) set({ makingChargeWaiver: { kind: "FIXED", amountPaise: paise } }); }} />
           </label>}
           {waiver && <label className="block text-sm">
             Total waiver cap (₹, optional)
             <Input type="number" min={0.01} step={0.01} value={rules.waiverCapPaise === undefined ? "" : rules.waiverCapPaise / 100}
-              onChange={(e) => set({ waiverCapPaise: e.target.value === "" ? undefined : Math.round(Number(e.target.value) * 100) })} />
+              onChange={(e) => { if (e.target.value === "") return set({ waiverCapPaise: undefined }); const paise = rupeesInputToPaiseExact(e.target.value); if (paise != null) set({ waiverCapPaise: paise }); }} />
           </label>}
           {honour && <p className="rounded-xl border bg-muted/30 p-3 text-sm">
             {honour}{rules.waiverCapPaise ? ` · Up to ${money(rules.waiverCapPaise / 100)} total` : ""}

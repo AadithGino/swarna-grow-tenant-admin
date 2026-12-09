@@ -108,7 +108,7 @@ function PlanCard({ plan, onEdit }: { plan: PlatformPlan; onEdit: () => void }) 
       <div className="p-5">
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">{plan.tier}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--gold)]">{plan.tier}</p>
             <h2 className="mt-2 text-2xl font-extrabold">{plan.displayName}</h2>
           </div>
           <StatusBadge status={plan.status} />

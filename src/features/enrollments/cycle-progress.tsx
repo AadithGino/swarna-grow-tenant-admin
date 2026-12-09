@@ -16,7 +16,7 @@ export function CycleProgress({
   const done = Math.max(0, Math.min(total, Number(progress) || 0));
   const segments = Math.min(total, 24);
   const filled = Math.round((done / total) * segments);
-  const fill = tone === "gold" ? "bg-[#c99a3c]" : tone === "red" ? "bg-red-500" : "bg-[#7b0a2b]";
+  const fill = tone === "gold" ? "bg-[#c99a3c]" : tone === "red" ? "bg-red-500" : "bg-[var(--wine-hover)]";
   return (
     <div className={cn("flex min-w-[9.5rem] items-center gap-2", className)}>
       <div className="flex flex-1 gap-[2px]" aria-hidden>

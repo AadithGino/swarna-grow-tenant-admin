@@ -43,15 +43,27 @@ export function PageTabsBar({
   className,
   chromeClassName,
   compactLabel,
+  plain = false,
   children,
 }: {
   sectionLabel: string;
+  /** Page-level tabs: no boxed card, no label, just a tab row on the page. */
+  plain?: boolean;
   listVariant?: ListVariant;
   className?: string;
   chromeClassName?: string;
   compactLabel?: boolean;
   children: ReactNode;
 }) {
+  if (plain) {
+    return (
+      <div aria-label={sectionLabel} role="group" className={cn("border-b border-line-soft pb-2", chromeClassName)}>
+        <TabsList variant={listVariant} className={className}>
+          {children}
+        </TabsList>
+      </div>
+    );
+  }
   return (
     <div className={cn(detailRecordTabsChromeClass, chromeClassName)}>
       <DetailRecordTabsHeader label={sectionLabel} compact={compactLabel} />

@@ -31,9 +31,9 @@ export function SettlementCashBasisPanel({
   return (
     <div className="space-y-3 rounded-2xl border border-[#e4d7d2] bg-white p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <Lock className="mt-0.5 size-4 shrink-0 text-[#9a6f2a]" aria-hidden />
+        <Lock className="mt-0.5 size-4 shrink-0 text-[var(--gold)]" aria-hidden />
         <div className="min-w-0 space-y-1">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#9a6f2a]">
+          <p className="text-xs font-bold   text-[var(--gold)]">
             Cash payout basis (plan rule)
           </p>
           <p className="text-sm font-semibold text-[#28161a]">
@@ -58,7 +58,7 @@ export function SettlementCashBasisPanel({
         {preview.accruedGoldWeightDisplay ? (
           <div className="rounded-xl bg-[#faf7f5] px-3 py-2">
             <dt className="text-xs text-muted-foreground">Accrued gold weight</dt>
-            <dd className="font-bold text-[#9a6f2a]">
+            <dd className="font-bold text-[var(--gold)]">
               {preview.accruedGoldWeightDisplay}
             </dd>
           </div>

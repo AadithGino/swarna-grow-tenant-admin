@@ -206,7 +206,7 @@ function PolicyRow({
 
 function SectionLabel({ children }: { children: ReactNode }) {
   return (
-    <p className="bg-[#faf6f7] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#9a6f2a] sm:px-5">
+    <p className="bg-[#faf6f7] px-4 py-1.5 text-[10px] font-bold   text-[var(--gold)] sm:px-5">
       {children}
     </p>
   );
@@ -221,6 +221,7 @@ export function SettingsOperationsPanel({
   onSave,
   saveDisabled,
   saveSlot,
+  tenantCode,
 }: {
   form: OperationsFormState;
   onFormChange: (next: OperationsFormState) => void;
@@ -230,6 +231,8 @@ export function SettingsOperationsPanel({
   onSave: () => void;
   saveDisabled: boolean;
   saveSlot?: ReactNode;
+  /** Shows the public Terms / Privacy links when known. */
+  tenantCode?: string;
 }) {
   const patchForm = (patch: Partial<OperationsFormState>) =>
     onFormChange({ ...form, ...patch });
@@ -311,7 +314,7 @@ export function SettingsOperationsPanel({
                     className={cn(
                       "rounded-md px-3 py-1.5 text-xs font-semibold transition",
                       form.customerLoginMode === value
-                        ? "bg-[#730321] text-white"
+                        ? "bg-[var(--wine)] text-white"
                         : "text-[#4f3d41] hover:bg-[#faf6f7]",
                     )}
                     onClick={() => patchForm({ customerLoginMode: value })}
@@ -460,7 +463,7 @@ export function SettingsOperationsPanel({
                     <button
                       key={`${field}-${token}`}
                       type="button"
-                      className="rounded px-1.5 py-0.5 text-[10px] text-[#730321] hover:bg-[#f7ecee]"
+                      className="rounded px-1.5 py-0.5 text-[10px] text-[var(--wine)] hover:bg-[var(--wine-tint-2)]"
                       onClick={() => insertToken(field, token)}
                     >
                       {token}
@@ -477,7 +480,7 @@ export function SettingsOperationsPanel({
 
           <p className="mt-3 text-[11px] text-[#776a6d]">
             Formats lock after first issue{" "}
-            <code className="text-[#9a6f2a]">SEQUENCE_FORMAT_LOCKED</code>
+            <code className="text-[var(--gold)]">SEQUENCE_FORMAT_LOCKED</code>
           </p>
 
           <div className="mt-4">
@@ -496,7 +499,12 @@ export function SettingsOperationsPanel({
               )}
             />
             <FormFieldError message={displayError("termsAndConditions")} />
+            <p className="mt-1.5 text-[11px] text-[#776a6d]">
+              Added to your public Terms page under &quot;Additional terms from the store&quot;.
+            </p>
           </div>
+
+          {tenantCode ? <PublicLegalLinks tenantCode={tenantCode} /> : null}
         </div>
 
         <div className="flex justify-end border-t border-[#efe6ea] px-4 py-3 sm:px-5">
@@ -512,6 +520,37 @@ export function SettingsOperationsPanel({
           )}
         </div>
       </Surface>
+    </div>
+  );
+}
+
+/** Public Terms / Privacy pages built from these settings (or the jeweller's own, set by Swarna Grow). */
+function PublicLegalLinks({ tenantCode }: { tenantCode: string }) {
+  const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const code = encodeURIComponent(tenantCode.toUpperCase());
+  const links = [
+    { label: "Terms & Conditions", href: `${origin}/legal/${code}/terms` },
+    { label: "Privacy Policy", href: `${origin}/legal/${code}/privacy` },
+  ];
+  return (
+    <div className="mt-4 rounded-xl border border-[#efe6ea] bg-[#fcf9f7] px-4 py-3">
+      <FieldLabel>Public Terms & Privacy pages</FieldLabel>
+      <p className="mb-2 text-[11px] text-[#776a6d]">
+        These pages update automatically from the modules you switch on here. Use the links in your app listing, website and payment gateway forms. To use your own wording, contact Swarna Grow support.
+      </p>
+      <div className="flex flex-col gap-1.5 text-sm">
+        {links.map((link) => (
+          <a
+            key={link.label}
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="truncate font-medium text-[var(--wine)] underline underline-offset-2"
+          >
+            {link.label}: <span className="font-mono text-xs">{link.href}</span>
+          </a>
+        ))}
+      </div>
     </div>
   );
 }

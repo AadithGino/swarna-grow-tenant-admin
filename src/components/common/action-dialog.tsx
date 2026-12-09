@@ -33,6 +33,7 @@ export function ActionDialog({
   onError,
   suppressDefaultErrorToast,
   tourId,
+  defaultOpen = false,
 }: {
   trigger?: React.ReactNode;
   title: string;
@@ -52,8 +53,10 @@ export function ActionDialog({
   suppressDefaultErrorToast?: boolean;
   /** Guided-tour hooks: marks the dialog `<id>:dialog` and the action `<id>:submit`. */
   tourId?: string;
+  /** Start open (e.g. opened from a ⌘K quick action). */
+  defaultOpen?: boolean;
 }) {
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const isControlled = controlledOpen !== undefined;

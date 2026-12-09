@@ -85,7 +85,7 @@ export function BranchStaffTab({ branchId }: { branchId: string }) {
               <Button
                 size="sm"
                 variant="ghost"
-                className="font-semibold text-[#730321]"
+                className="font-semibold text-[var(--wine)]"
                 asChild
                 onClick={(e) => e.stopPropagation()}
               >

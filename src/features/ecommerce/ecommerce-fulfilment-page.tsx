@@ -47,6 +47,9 @@ import {
   EcommerceSettingsToggle,
   EcommerceSetupSteps,
 } from "@/src/features/ecommerce/ecommerce-settings-ui";
+import { ownerSignOff } from "@/src/lib/gst-presets";
+import { useSearchParams } from "next/navigation";
+import { useAppSelector } from "@/src/store/hooks";
 
 const EMPTY_BRANCH_IDS: string[] = [];
 
@@ -55,6 +58,10 @@ export function EcommerceFulfilmentPage() {
   const query = useGetEcommerceFulfilmentSettingsQuery(undefined, { skip: !access.canRead });
   const branches = useGetBranchesQuery(undefined, { skip: !access.canRead });
   const [putSettings] = usePutEcommerceFulfilmentSettingsMutation();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams?.get("tab");
+  const initialTab = requestedTab === "policies" || requestedTab === "checkout-tax" ? requestedTab : "fulfilment";
+  const signOffName = useAppSelector((st) => st.session.session?.user?.name ?? "");
 
   const [version, setVersion] = useExternalValueSync(query.data?.version ?? 1);
   const [pickupEnabled, setPickupEnabled] = useExternalValueSync(query.data?.pickupEnabled === true);
@@ -175,7 +182,14 @@ export function EcommerceFulfilmentPage() {
         codPincodes: codEnabled ? codPincodes : [],
         requireCourierTrackingForShipped: requireCourierTracking,
         storePolicies: storePoliciesPayload(storePoliciesForm, query.data as Record<string, unknown>),
-        checkoutTaxConfig: checkoutTaxConfigPayload(checkoutForm),
+        checkoutTaxConfig: {
+          ...checkoutTaxConfigPayload(checkoutForm),
+          // No accountant sign-off on screen: record the owner's confirmation instead.
+          ...(checkoutForm.presentation === "ACCOUNTANT_COMPONENT_APPROVED" &&
+          !(checkoutForm.accountantSignOffReference.trim() && checkoutForm.accountantApprovedAt)
+            ? ownerSignOff(signOffName)
+            : {}),
+        },
       }).unwrap();
       applySavedSettings(saved);
       if (wantDelivery && saved.deliveryEnabled !== true) {
@@ -202,7 +216,7 @@ export function EcommerceFulfilmentPage() {
         eyebrow="Online store · Store settings"
         icon={Truck}
         title="Delivery & checkout"
-        description="How orders reach customers, the policies they agree to, and GST on the payment screen."
+        description="How orders reach customers, the policies they agree to, and GST at checkout."
         actions={
           <Button type="button" className="rounded-xl" disabled={!access.entitled || !access.canWrite} onClick={save}>
             Save fulfilment settings
@@ -223,7 +237,7 @@ export function EcommerceFulfilmentPage() {
         <EcommerceRelatedLink href="/ecommerce/tax" label="Tax settings" />.
       </p>
 
-      <PageTabs defaultValue="fulfilment">
+      <PageTabs defaultValue={initialTab}>
         <PageTabsBar sectionLabel="Store checkout setup">
           <PageTab value="fulfilment">Delivery & pickup</PageTab>
           <PageTab value="policies">Shopper policies</PageTab>

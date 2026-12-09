@@ -342,6 +342,8 @@ function normalizeScheme(raw: Record<string, unknown>): AgentScheme {
     version: Number(raw.version ?? 0),
     totalPaidPaise: (raw.totals as { paidPaise?: number } | undefined)?.paidPaise ?? (raw.totalPaidPaise as number | undefined),
     goldBalanceMg: (raw.totals as { goldWeightMg?: number } | undefined)?.goldWeightMg ?? (raw.goldBalanceMg as number | undefined),
+    weightRoundingMode: (((snap.goldRules as Record<string, unknown> | undefined)?.weightRoundingMode ?? raw.weightRoundingMode ?? "HALF_UP") as AgentScheme["weightRoundingMode"]),
+    weightPrecisionMg: Math.max(1, Number((snap.goldRules as Record<string, unknown> | undefined)?.weightPrecisionMg ?? raw.weightPrecisionMg ?? 1) || 1),
   };
 }
 function mapPerson(raw: unknown): { id?: string; name?: string } | undefined {

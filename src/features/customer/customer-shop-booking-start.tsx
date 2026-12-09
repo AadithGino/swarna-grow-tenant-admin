@@ -50,6 +50,8 @@ type Preview = {
   rateRule: string;
   rateProtectionHours?: number;
   cancellationFeeBps: number;
+  lapseFeeBps?: number | null;
+  lapseFeePaise?: number | null;
   termsText: string;
   heldByOthers: boolean;
 };
@@ -226,6 +228,11 @@ export function BookWithAdvance({ productId, className }: { productId: string; c
               <div className={cn("space-y-1 rounded-xl bg-[#faf6f2] px-3 py-2.5 text-xs leading-5", SHOP_MUTED)}>
                 <p>{rateProtectionCopy({ rateRule: p.rateRule, rateProtectionHours: p.rateProtectionHours, balanceWindowHours: p.balanceWindowHours })}</p>
                 <p>{p.cancellationFeeBps > 0 ? `If you cancel, ${(p.cancellationFeeBps / 100).toLocaleString("en-IN")}% of the advance is kept and the rest is refunded.` : "If you cancel, the advance is refunded."}</p>
+                <p>
+                  {p.lapseFeeBps != null && Number(p.lapseFeePaise) > 0
+                    ? `If the balance is not paid in time, ${formatShopInr(Number(p.lapseFeePaise), 2)} (${(p.lapseFeeBps / 100).toLocaleString("en-IN")}% of the advance) is kept and the rest is refunded.`
+                    : "If the balance is not paid in time, the advance is refunded."}
+                </p>
               </div>
               {p.termsText ? (
                 <div className="max-h-24 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#ecdfd8] p-3 text-xs leading-5 text-[#5b4f53]">{p.termsText}</div>

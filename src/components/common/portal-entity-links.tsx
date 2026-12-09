@@ -12,7 +12,7 @@ export function collectionsSearchHref(query: string): string {
 }
 
 const linkClass =
-  "font-semibold text-[#730321] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#730321]/30 rounded-sm";
+  "font-semibold text-[var(--wine)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine)]/30 rounded-sm";
 
 function stopRowNav(e: MouseEvent) {
   e.stopPropagation();

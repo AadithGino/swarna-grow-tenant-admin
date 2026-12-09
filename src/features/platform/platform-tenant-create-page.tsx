@@ -180,7 +180,7 @@ export function PlatformTenantCreatePage() {
             <span className="mx-auto grid size-16 place-items-center rounded-full bg-emerald-50 text-emerald-700">
               <Check className="size-8" />
             </span>
-            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[var(--gold)]">
               Workspace created
             </p>
             <h1 className="mt-2 text-3xl font-extrabold">
@@ -270,7 +270,7 @@ export function PlatformTenantCreatePage() {
                 key={label}
                 className={`flex items-center gap-3 rounded-xl px-3 py-3 ${
                   i === step
-                    ? "bg-[#f7e9c9] text-[#730321]"
+                    ? "bg-[#f7e9c9] text-[var(--wine)]"
                     : i < step
                       ? "text-emerald-700"
                       : "text-muted-foreground"
@@ -460,7 +460,7 @@ export function PlatformTenantCreatePage() {
                         }}
                         className={`rounded-2xl border p-5 text-left transition ${
                           form.subscriptionPlanId === plan.id
-                            ? "border-[#730321] bg-[#fff8e9] ring-2 ring-[#730321]/15"
+                            ? "border-[var(--wine)] bg-[#fff8e9] ring-2 ring-[var(--wine)]/15"
                             : "hover:border-[#c9a4ad]"
                         }`}
                       >
@@ -478,7 +478,7 @@ export function PlatformTenantCreatePage() {
                             </p>
                           </div>
                           {form.subscriptionPlanId === plan.id && (
-                            <Check className="text-[#730321]" />
+                            <Check className="text-[var(--wine)]" />
                           )}
                         </div>
                         <p className="mt-3 text-sm text-muted-foreground">

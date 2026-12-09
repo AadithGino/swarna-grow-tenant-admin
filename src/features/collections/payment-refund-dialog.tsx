@@ -25,6 +25,7 @@ import {
   useReconcilePaymentRefundMutation,
   useReleasePaymentRefundReservationMutation,
 } from "@/src/store/api/admin-api";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export function PaymentRefundDialog({
   payment,
@@ -241,6 +242,7 @@ export function PaymentRefundDialog({
               initiateState.isLoading ||
               amount <= 0 ||
               amount > refundable ||
+              rupeesInputToPaiseExact(amount) == null ||
               reason.trim().length < 3
             }
             onClick={async () => {
@@ -248,7 +250,7 @@ export function PaymentRefundDialog({
               try {
                 await initiate({
                   paymentId: payment.id,
-                  amountPaise: Math.round(amount * 100),
+                  amountPaise: rupeesInputToPaiseExact(amount) ?? 0,
                   reason: reason.trim(),
                   idempotencyKey: idempotencyKey(),
                 }).unwrap();

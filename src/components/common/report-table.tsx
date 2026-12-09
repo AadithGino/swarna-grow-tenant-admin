@@ -83,7 +83,7 @@ export function ReportTable({
           {columns.map((col) => (
             <TableHead
               key={col.key}
-              className={`h-12 px-4 text-xs font-bold uppercase tracking-[0.06em] text-[#74676a] ${
+              className={`h-12 px-4 text-xs font-bold   text-[#74676a] ${
                 col.align === "right" ? "text-right" : ""
               } ${col.sticky ? "sticky left-0 z-10 bg-[#fbf7f4]" : ""}`}
             >

@@ -45,7 +45,7 @@ export function AdminDigitalMetalsDirectPdfPanel(props: {
       className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#ebe1dc] bg-white px-4 py-3.5 text-sm"
       data-testid="admin-digital-metals-direct-pdf"
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f8eef0] text-[#7b0a2b]">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--wine-soft)] text-[var(--wine-hover)]">
         <FileText className="size-5" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">

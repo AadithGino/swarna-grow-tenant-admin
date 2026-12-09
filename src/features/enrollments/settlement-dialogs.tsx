@@ -306,7 +306,7 @@ function SettlementPreviewDialogBody({
     <DialogContent className={cn(dialogScrollShellClass, "sm:max-w-3xl")}>
       <DialogBody className="space-y-5 pb-2">
         <DialogHeader className="space-y-2 text-left">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+          <p className="text-xs font-bold   text-[var(--gold)]">
             {onSubmitStep ? "Redemption" : "Settlement preview"}
           </p>
           <DialogTitle className="text-2xl font-extrabold tracking-tight text-[#241316]">
@@ -585,7 +585,7 @@ function PrematureClosureDialogBody({
     <DialogContent className={cn(dialogScrollShellClass, "sm:max-w-3xl")}>
       <DialogBody className="space-y-5 pb-2">
         <DialogHeader className="space-y-2 text-left">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+          <p className="text-xs font-bold   text-[var(--gold)]">
             Early closure
           </p>
           <DialogTitle className="text-2xl font-extrabold tracking-tight text-[#241316]">
@@ -697,7 +697,7 @@ function PrematureClosureDialogBody({
                 </div>
                 {needsForfeitAck ? (
                   <div className="space-y-3 rounded-xl border border-[#efe6ea] bg-[#faf6f7] p-4 text-sm">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-xs font-semibold   text-muted-foreground">
                       Staff confirmation
                     </p>
                     <p className="text-muted-foreground">

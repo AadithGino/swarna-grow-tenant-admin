@@ -5,7 +5,7 @@ import { formatGoldPurchaseDate } from "@/src/lib/gold-payment-display";
 
 export function GoldWeightCell({ accrual }: { accrual?: PaymentGoldAccrual | null }) {
   if (!accrual?.weightMg) return <span className="text-muted-foreground">—</span>;
-  return <span className="font-medium text-[#8b5f08]">{accrual.weightDisplay}</span>;
+  return <span className="font-medium text-[var(--gold-deep)]">{accrual.weightDisplay}</span>;
 }
 
 export function GoldRateCell({ accrual }: { accrual?: PaymentGoldAccrual | null }) {

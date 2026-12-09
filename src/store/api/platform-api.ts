@@ -22,6 +22,14 @@ import {
   shouldForceAuthLogout,
 } from "@/src/lib/auth-base-query-refresh";
 import { readContractResponseBody } from "@/src/lib/contract-response";
+import type {
+  OnlinePaymentsSummary,
+  OtpEventRow,
+  OtpEventsPage,
+  OtpUsage,
+  PlatformOnlinePayments,
+  PlatformOtpUsage,
+} from "@/src/types/usage-reports";
 import { newIdempotencyKey } from "@/src/lib/idempotency";
 import { ensureMutationJsonBody } from "@/src/lib/rtk-mutation-body";
 import { platformMockRequest } from "@/src/mocks/platform-server";
@@ -29,7 +37,7 @@ import {
   emptyPageMeta,
   type ListPageMeta,
 } from "@/src/lib/cursor-pagination";
-import type { AuditLog, ErrorLog, PlatformDashboardSummary, PlatformInvoice, PlatformPlan, PlatformTenantDetail, PlatformTenantListResponse, PlatformTenantRow, UsageMetric, WebhookFailure } from "@/src/types/platform";
+import type { AuditLog, BranchPaymentAccount, ErrorLog, PlatformDashboardSummary, PlatformInvoice, PlatformPlan, PlatformTenantDetail, PlatformTenantListResponse, PlatformTenantRow, UsageMetric, WebhookFailure } from "@/src/types/platform";
 import type {
   CopyDemoLinkResult,
   CreateDemoInstanceResult,
@@ -263,6 +271,15 @@ const baseQuery: BaseQueryFn<
         result.meta,
       );
     }
+    if (/^\/platform\/tenants\/[^/]+\/otp-usage\/events$/.test(url)) {
+      return rtkDataResult(
+        {
+          items: (body.data ?? []) as OtpEventRow[],
+          nextCursor: (body.meta?.nextCursor as string | null | undefined) ?? null,
+        } satisfies OtpEventsPage,
+        result.meta,
+      );
+    }
     if (url === "/platform/webhook-failures" && body.meta) {
       return rtkDataResult(
         {
@@ -340,6 +357,45 @@ export const platformApi = createApi({
       }),
       transformResponse: (response: unknown) => normalizeTenantListPayload(response),
       providesTags: ["PlatformTenantList"],
+    }),
+    setPlatformTenantCustomBranding: builder.mutation<import("@/src/types/usage-reports").TenantCustomBrandingSummary, { tenantId: string; enabled: boolean }>({
+      query: ({ tenantId, enabled }) => ({ url: `/platform/tenants/${tenantId}/custom-branding`, method: "PUT", body: { enabled }, mockKey: "setCustomBranding", mockParams: { tenantId, enabled } }),
+      invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }],
+    }),
+    getPlatformTenantLegalPages: builder.query<import("@/src/types/legal-pages").PlatformLegalPages, string>({
+      query: (tenantId) => ({ url: `/platform/tenants/${tenantId}/legal-pages`, mockKey: "tenantLegalPages", mockParams: { tenantId } }),
+      providesTags: (_r, _e, tenantId) => [{ type: "PlatformTenant", id: `${tenantId}:legal` }],
+    }),
+    savePlatformTenantLegalPages: builder.mutation<import("@/src/types/legal-pages").PlatformLegalPages, import("@/src/types/legal-pages").PlatformLegalPagesInput>({
+      query: ({ tenantId, ...body }) => ({ url: `/platform/tenants/${tenantId}/legal-pages`, method: "PUT", body, mockKey: "saveTenantLegalPages", mockParams: { tenantId } }),
+      async onQueryStarted({ tenantId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(platformApi.util.upsertQueryData("getPlatformTenantLegalPages", tenantId, data));
+        } catch {
+          /* error toast shown by the caller */
+        }
+      },
+    }),
+    getPlatformOnlinePayments: builder.query<PlatformOnlinePayments, { from?: string; to?: string } | void>({
+      query: (params) => ({ url: "/platform/reports/online-payments", params: params ?? {}, mockKey: "platformOnlinePayments" }),
+      providesTags: ["PlatformDashboard"],
+    }),
+    getPlatformOtpUsage: builder.query<PlatformOtpUsage, { from?: string; to?: string } | void>({
+      query: (params) => ({ url: "/platform/reports/otp-usage", params: params ?? {}, mockKey: "platformOtpUsage" }),
+      providesTags: ["PlatformDashboard"],
+    }),
+    getPlatformTenantOnlinePayments: builder.query<OnlinePaymentsSummary, { tenantId: string; from?: string; to?: string }>({
+      query: ({ tenantId, ...params }) => ({ url: `/platform/tenants/${tenantId}/online-payments`, params, mockKey: "platformTenantOnlinePayments", mockParams: { tenantId } }),
+      providesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }],
+    }),
+    getPlatformTenantOtpUsage: builder.query<OtpUsage, { tenantId: string; from?: string; to?: string }>({
+      query: ({ tenantId, ...params }) => ({ url: `/platform/tenants/${tenantId}/otp-usage`, params, mockKey: "platformTenantOtpUsage", mockParams: { tenantId } }),
+      providesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }],
+    }),
+    getPlatformTenantOtpEvents: builder.query<OtpEventsPage, { tenantId: string; mobile?: string; cursor?: string; limit?: number }>({
+      query: ({ tenantId, ...params }) => ({ url: `/platform/tenants/${tenantId}/otp-usage/events`, params, mockKey: "platformTenantOtpEvents", mockParams: { tenantId, ...params } }),
+      providesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }],
     }),
     getPlatformTenant: builder.query<PlatformTenantDetail, string>({
       query: (tenantId) => ({ url: `/platform/tenants/${tenantId}`, mockKey: "tenant", mockParams: { tenantId } }),
@@ -443,6 +499,9 @@ export const platformApi = createApi({
     }),
     savePaymentIntegration: builder.mutation<any, { tenantId: string; body: Record<string, unknown> }>({ query: ({ tenantId, body }) => ({ url: `/platform/tenants/${tenantId}/integrations/payment-gateway`, method: "PUT", body, mockKey: "saveGateway", mockParams: { tenantId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
     verifyPaymentIntegration: builder.mutation<any, string>({ query: (tenantId) => ({ url: `/platform/tenants/${tenantId}/integrations/payment-gateway/verify`, method: "POST", mockKey: "verifyGateway", mockParams: { tenantId } }), invalidatesTags: (_r, _e, id) => [{ type: "PlatformTenant", id }] }),
+    saveBranchPaymentAccount: builder.mutation<BranchPaymentAccount, { tenantId: string; branchId: string; body: Record<string, unknown> }>({ query: ({ tenantId, branchId, body }) => ({ url: `/platform/tenants/${tenantId}/integrations/payment-gateway/branches/${branchId}`, method: "PUT", body, mockKey: "saveBranchGateway", mockParams: { tenantId, branchId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
+    verifyBranchPaymentAccount: builder.mutation<BranchPaymentAccount, { tenantId: string; branchId: string }>({ query: ({ tenantId, branchId }) => ({ url: `/platform/tenants/${tenantId}/integrations/payment-gateway/branches/${branchId}/verify`, method: "POST", body: {}, mockKey: "verifyBranchGateway", mockParams: { tenantId, branchId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
+    setBranchPaymentAccountActive: builder.mutation<BranchPaymentAccount, { tenantId: string; branchId: string; active: boolean }>({ query: ({ tenantId, branchId, active }) => ({ url: `/platform/tenants/${tenantId}/integrations/payment-gateway/branches/${branchId}`, method: "PATCH", body: { active }, mockKey: "setBranchGatewayActive", mockParams: { tenantId, branchId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
     saveMessageCentralIntegration: builder.mutation<any, { tenantId: string; body: Record<string, unknown> }>({ query: ({ tenantId, body }) => ({ url: `/platform/tenants/${tenantId}/integrations/message-central`, method: "PUT", body, mockKey: "saveMessageCentral", mockParams: { tenantId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
     verifyMessageCentralIntegration: builder.mutation<any, { tenantId: string; testMobile?: string }>({ query: ({ tenantId, testMobile }) => ({ url: `/platform/tenants/${tenantId}/integrations/message-central/verify`, method: "POST", body: testMobile ? { testMobile } : {}, mockKey: "verifyMessageCentral", mockParams: { tenantId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
     changeTenantPlan: builder.mutation<any, { tenantId: string; body: Record<string, unknown> }>({ query: ({ tenantId, body }) => ({ url: `/platform/tenants/${tenantId}/subscription/change-plan`, method: "POST", body, mockKey: "changePlan", mockParams: { tenantId } }), invalidatesTags: (_r, _e, a) => [{ type: "PlatformTenant", id: a.tenantId }] }),
@@ -778,4 +837,4 @@ export const platformApi = createApi({
   }),
 });
 
-export const { usePlatformLoginMutation, usePlatformLogoutMutation, useGetPlatformDashboardQuery, useGetPlatformChartQuery, useGetPlatformPlansQuery, useGetPlatformPlanQuery, useSavePlatformPlanMutation, useDeprecatePlatformPlanMutation, useGetPlatformTenantsQuery, useGetPlatformTenantQuery, useCreatePlatformTenantMutation, useUpdatePlatformTenantMutation, useSuspendPlatformTenantMutation, useReactivatePlatformTenantMutation, useGoLivePlatformTenantMutation, useResetOwnerCredentialsMutation, useGetPlatformUsageQuery, useGetPlatformFlagsQuery, useSavePlatformFlagsMutation, usePausePlatformDigitalMetalsMutation, useSetPlayStoreReviewOtpMutation, useSetPlatformProductModulesMutation, useSetPlatformGoldLeaseMutation, useGetPlatformDigitalMetalsStatusQuery, useApprovePlatformDigitalMetalsTaxMutation, usePublishPlatformDigitalMetalsTermsMutation, useSavePaymentIntegrationMutation, useVerifyPaymentIntegrationMutation, useSaveMessageCentralIntegrationMutation, useVerifyMessageCentralIntegrationMutation, useChangeTenantPlanMutation, useUpdateTenantLimitsMutation, useExtendTenantSubscriptionMutation, useCancelTenantSubscriptionMutation, useGetTenantInvoicesQuery, useCreateTenantInvoiceMutation, useMarkPlatformInvoicePaidMutation, useGetPlatformAuditLogsQuery, useGetWebhookFailuresQuery, useLazyGetWebhookFailuresQuery, useRetryWebhookFailureMutation, useGetPlatformErrorLogsQuery, useGetPlatformLivenessHealthQuery, useGetPlatformReadinessHealthQuery, useRegisterDemoTemplateMutation, useGetDemoTemplatesQuery, useGetDemoTemplateQuery, useGetDemoTemplateVersionsQuery, usePublishDemoTemplateVersionMutation, useCreateDemoInstanceMutation, usePresignDemoLogoUploadMutation, useCompleteDemoLogoUploadMutation, useGetDemoInstancesQuery, useGetDemoInstanceQuery, useUpdateDemoInstanceMutation, useRotateDemoInstanceLinkMutation, useCopyDemoInstanceLinkMutation, useDisableDemoInstanceMutation, useReactivateDemoInstanceMutation, useGetLandingDemoRequestsQuery, useGetLandingDemoRequestQuery, usePatchLandingDemoRequestMutation, useLazyGetLandingDemoShareLinkQuery, useRetryLandingDemoProvisionMutation } = platformApi;
+export const { usePlatformLoginMutation, usePlatformLogoutMutation, useGetPlatformDashboardQuery, useGetPlatformChartQuery, useGetPlatformPlansQuery, useGetPlatformPlanQuery, useSavePlatformPlanMutation, useDeprecatePlatformPlanMutation, useGetPlatformTenantsQuery, useGetPlatformTenantQuery, useGetPlatformOnlinePaymentsQuery, useGetPlatformOtpUsageQuery, useGetPlatformTenantOnlinePaymentsQuery, useGetPlatformTenantOtpUsageQuery, useGetPlatformTenantOtpEventsQuery, useSetPlatformTenantCustomBrandingMutation, useGetPlatformTenantLegalPagesQuery, useSavePlatformTenantLegalPagesMutation, useCreatePlatformTenantMutation, useUpdatePlatformTenantMutation, useSuspendPlatformTenantMutation, useReactivatePlatformTenantMutation, useGoLivePlatformTenantMutation, useResetOwnerCredentialsMutation, useGetPlatformUsageQuery, useGetPlatformFlagsQuery, useSavePlatformFlagsMutation, usePausePlatformDigitalMetalsMutation, useSetPlayStoreReviewOtpMutation, useSetPlatformProductModulesMutation, useSetPlatformGoldLeaseMutation, useGetPlatformDigitalMetalsStatusQuery, useApprovePlatformDigitalMetalsTaxMutation, usePublishPlatformDigitalMetalsTermsMutation, useSavePaymentIntegrationMutation, useVerifyPaymentIntegrationMutation, useSaveBranchPaymentAccountMutation, useVerifyBranchPaymentAccountMutation, useSetBranchPaymentAccountActiveMutation, useSaveMessageCentralIntegrationMutation, useVerifyMessageCentralIntegrationMutation, useChangeTenantPlanMutation, useUpdateTenantLimitsMutation, useExtendTenantSubscriptionMutation, useCancelTenantSubscriptionMutation, useGetTenantInvoicesQuery, useCreateTenantInvoiceMutation, useMarkPlatformInvoicePaidMutation, useGetPlatformAuditLogsQuery, useGetWebhookFailuresQuery, useLazyGetWebhookFailuresQuery, useRetryWebhookFailureMutation, useGetPlatformErrorLogsQuery, useGetPlatformLivenessHealthQuery, useGetPlatformReadinessHealthQuery, useRegisterDemoTemplateMutation, useGetDemoTemplatesQuery, useGetDemoTemplateQuery, useGetDemoTemplateVersionsQuery, usePublishDemoTemplateVersionMutation, useCreateDemoInstanceMutation, usePresignDemoLogoUploadMutation, useCompleteDemoLogoUploadMutation, useGetDemoInstancesQuery, useGetDemoInstanceQuery, useUpdateDemoInstanceMutation, useRotateDemoInstanceLinkMutation, useCopyDemoInstanceLinkMutation, useDisableDemoInstanceMutation, useReactivateDemoInstanceMutation, useGetLandingDemoRequestsQuery, useGetLandingDemoRequestQuery, usePatchLandingDemoRequestMutation, useLazyGetLandingDemoShareLinkQuery, useRetryLandingDemoProvisionMutation } = platformApi;

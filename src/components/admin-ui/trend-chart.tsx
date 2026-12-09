@@ -71,7 +71,7 @@ export function TrendChart({
   const colors =
     tone === "gold"
       ? { line: "#b8862f", fillTop: "rgba(214,180,110,0.45)", fillBottom: "rgba(214,180,110,0)", dot: "#8a5c12", bar: "#d7b46e" }
-      : { line: "#7b0a2b", fillTop: "rgba(123,10,43,0.22)", fillBottom: "rgba(123,10,43,0)", dot: "#5e0a20", bar: "#a33a56" };
+      : { line: "var(--wine-hover)", fillTop: "color-mix(in srgb, var(--wine-hover) 22%, transparent)", fillBottom: "color-mix(in srgb, var(--wine-hover) 0%, transparent)", dot: "var(--wine-strong)", bar: "var(--wine-mid)" };
 
   const n = points.length;
   const xAt = (i: number) => (n <= 1 ? padL + (w - padL - padR) / 2 : padL + (i * (w - padL - padR)) / (n - 1));

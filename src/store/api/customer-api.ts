@@ -1786,6 +1786,8 @@ export const customerApi = createApi({
         pickupBranchId: string;
         acceptedPolicyVersionId: string;
         acceptedAdvancePaise: number;
+        acceptedEstimateTotalPaise: number;
+        acceptedRatePerGramPaise: number | null;
         idempotencyKey: string;
       }
     >({

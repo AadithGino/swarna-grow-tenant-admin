@@ -47,7 +47,7 @@ export function WorkspaceNavCards({
             className={cn(
               "flex min-h-[4.25rem] flex-col justify-center rounded-xl border px-3 py-2.5 transition-colors",
               active
-                ? "border-[#730321]/35 bg-[#fff9f5] shadow-[0_2px_5px_rgb(67_15_25/4%)]"
+                ? "border-[var(--wine)]/35 bg-[#fff9f5] shadow-[0_2px_5px_rgb(67_15_25/4%)]"
                 : "border-[#e4d7d2] bg-white hover:border-[#dcc9c0]",
             )}
           >

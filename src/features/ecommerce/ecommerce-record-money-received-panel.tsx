@@ -8,6 +8,7 @@ import { Surface } from "@/src/components/common/page-parts";
 import { Notice } from "@/src/components/admin-ui/detail-parts";
 import { formatOrderInr } from "@/src/features/ecommerce/ecommerce-order-ui";
 import { paiseToRupeesNumber } from "@/src/lib/ui-amount-conversion";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export type RecordMoneyReceivedOrderRow = {
   orderId: string;
@@ -52,14 +53,12 @@ export function EcommerceRecordMoneyReceivedPanel({
 
   const totals = useMemo(() => {
     const grossPaise = selectedOrders.reduce((s, o) => s + o.expectedCodPaise, 0);
-    const feeNum = Number(String(feeRupees).replace(/,/g, ""));
-    const feePaise = Number.isFinite(feeNum) ? Math.round(feeNum * 100) : 0;
+    const feePaise = rupeesInputToPaiseExact(feeRupees) ?? 0;
     const netPaise = grossPaise - feePaise;
     return { grossPaise, feePaise, netPaise };
   }, [selectedOrders, feeRupees]);
 
-  const bankNum = Number(String(bankRupees).replace(/,/g, ""));
-  const bankPaisePreview = Number.isFinite(bankNum) ? Math.round(bankNum * 100) : null;
+  const bankPaisePreview = bankRupees.trim() ? rupeesInputToPaiseExact(bankRupees) : null;
   const mismatchPaise =
     bankPaisePreview != null && Number.isFinite(totals.netPaise)
       ? bankPaisePreview - totals.netPaise

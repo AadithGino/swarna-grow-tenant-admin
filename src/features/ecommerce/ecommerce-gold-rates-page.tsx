@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Plus, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,8 @@ import {
 } from "@/src/lib/datetime-local";
 import { ecommerceGoldRateNotificationPreview } from "@/src/lib/gold-rate-notification-ui";
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { MoneyInput } from "@/src/components/common/amount-inputs";
 
 export function EcommerceGoldRatesPage() {
   const current = useGetEcommerceGoldRatesCurrentQuery();
@@ -71,6 +74,18 @@ export function EcommerceGoldRatesPage() {
     });
   }, [notifyCustomers, canNotify, rateRupee, purity, effectiveAt]);
 
+  // "Publish rate" on the Today's rates page links here with ?publish=1 (or ?publish=22K).
+  const searchParams = useSearchParams();
+  const autoOpened = useRef(false);
+  useEffect(() => {
+    const want = searchParams?.get("publish");
+    if (autoOpened.current || !want || current.isLoading) return;
+    autoOpened.current = true;
+    if (/^\d{2}K$/.test(want)) setPurity(want);
+    setEffectiveMode("NOW");
+    setOpen(true);
+  }, [searchParams, current.isLoading]);
+
   if (current.isLoading || history.isLoading) return <PageSkeleton cards={3} />;
   if (current.isError || history.isError) {
     return (
@@ -89,9 +104,9 @@ export function EcommerceGoldRatesPage() {
       if (!entitled) toast.error(disabledMessage ?? "Not entitled");
       return;
     }
-    const rupees = Number(rateRupee);
-    if (!Number.isFinite(rupees) || rupees <= 0) {
-      toast.error("Enter a valid rate per gram in rupees.");
+    const ratePaise = rupeesInputToPaiseExact(rateRupee);
+    if (ratePaise == null || ratePaise <= 0) {
+      toast.error("Enter a valid rate per gram in rupees (at most 2 decimal places).");
       return;
     }
     if (effectiveMode === "SCHEDULED") {
@@ -105,7 +120,7 @@ export function EcommerceGoldRatesPage() {
     try {
       const result = await setRate({
         purity,
-        ratePerGramPaise: Math.round(rupees * 100),
+        ratePerGramPaise: ratePaise,
         ...(effectiveMode === "NOW"
           ? { effectiveTiming: "NOW" as const }
           : {
@@ -138,6 +153,7 @@ export function EcommerceGoldRatesPage() {
   }
 
   const rateRows = current.data?.rates ?? [];
+  const currentForPurity = rateRows.find((r) => String(r.purity) === purity)?.ratePerGram?.amountDisplay ?? null;
 
   const historyItems = (history.data?.items ?? []) as Record<string, any>[];
   const purities = Array.from(new Set(historyItems.map((r) => String(r.purity)))).sort();
@@ -154,10 +170,9 @@ export function EcommerceGoldRatesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Online store · Store settings"
-        icon={Scale}
-        title="Gold rates"
-        description="Your shop's own price per gram for each purity. Publishing a rate re-prices the catalogue straight away."
+        eyebrow="Online store · Rates"
+        title="Online store rates"
+        description="Your shop's price per gram for each purity. Publishing a rate re-prices the catalogue straight away. Schemes and digital gold have their own rates."
         actions={
           <Button
             type="button"
@@ -173,7 +188,6 @@ export function EcommerceGoldRatesPage() {
           </Button>
         }
       />
-      <RatesWorkspaceHub />
       <EcommerceStoreSettingsTabs />
       {!entitled ? <Notice tone="amber">{disabledMessage}</Notice> : null}
       <div className="grid gap-4 sm:grid-cols-3">
@@ -195,7 +209,7 @@ export function EcommerceGoldRatesPage() {
               <span aria-hidden className="absolute -right-8 -top-8 size-28 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.75),transparent_70%)]" />
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-sm font-extrabold text-[#7a4f0e] shadow-sm">{row.purity}</span>
-                <span className="text-xs font-semibold text-[#9a6f2a] opacity-0 transition-opacity group-hover:opacity-100">Update</span>
+                <span className="text-xs font-semibold text-[var(--gold)] opacity-0 transition-opacity group-hover:opacity-100">Update</span>
               </div>
               <p className="mt-4 text-[0.8rem] font-medium text-[#8a6a3a]">Per gram</p>
               <p className={`text-[1.9rem] font-extrabold tabular-nums tracking-tight ${set ? "text-[#3d2508]" : "text-[#b59a6e]"}`}>
@@ -215,10 +229,10 @@ export function EcommerceGoldRatesPage() {
           </div>
         ) : null}
       </div>
-      <Notice tone="wine" icon={Scale}>
-        Each purity needs its own rate. A missing or stale rate makes those products&apos; prices unavailable — the shop never borrows
-        another purity&apos;s rate or your scheme gold rate.
-      </Notice>
+      <p className="text-sm text-ink-muted">
+        Each purity needs its own rate. Products in a purity with no rate show &ldquo;price unavailable&rdquo;. The shop never borrows another
+        purity&apos;s rate or your scheme rate.
+      </p>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Surface title={chartPurity ? `${chartPurity} rate trend` : "Rate trend"} description="Every published rate, newest on the right">
           <div className="px-5 pb-4 pt-3">
@@ -246,11 +260,13 @@ export function EcommerceGoldRatesPage() {
           </ul>
         </Surface>
       </div>
+      <RatesWorkspaceHub />
       <ActionDialog
         open={open}
         onOpenChange={setOpen}
-        title="Publish ecommerce gold rate"
-        actionLabel="Save rate"
+        title={`Publish ${purity} store rate`}
+        description="Products in this purity are re-priced when the rate goes live. Orders already placed keep their price."
+        actionLabel="Publish rate"
         submitDisabled={!entitled || submitting}
         onSubmit={submitRate}
       >
@@ -271,16 +287,19 @@ export function EcommerceGoldRatesPage() {
             </Select>
           </div>
           <div>
-            <FieldLabel>Rate per gram (₹)</FieldLabel>
-            <Input
+            <FieldLabel>Rate per gram</FieldLabel>
+            <MoneyInput
               value={rateRupee}
-              onChange={(e) => setRateRupee(e.target.value)}
-              inputMode="decimal"
-              className="h-12 font-mono text-lg font-semibold tabular-nums"
+              onValueChange={setRateRupee}
+              className="h-12 text-lg font-semibold"
+              placeholder="7,136.00"
             />
+            {currentForPurity ? (
+              <p className="mt-1 text-xs text-ink-muted">Current {purity} rate {currentForPurity}</p>
+            ) : null}
           </div>
           <div>
-            <FieldLabel>Effective time</FieldLabel>
+            <FieldLabel>Goes live</FieldLabel>
             <Select
               value={effectiveMode}
               onValueChange={(v) => setEffectiveMode(v as "NOW" | "SCHEDULED")}
@@ -289,35 +308,30 @@ export function EcommerceGoldRatesPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="NOW">Now (server time at publish)</SelectItem>
-                <SelectItem value="SCHEDULED">Schedule specific time</SelectItem>
+                <SelectItem value="NOW">Now, when I press Publish</SelectItem>
+                <SelectItem value="SCHEDULED">At a later time</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {effectiveMode === "SCHEDULED" ? (
             <div>
-              <FieldLabel>Effective at</FieldLabel>
+              <FieldLabel>Date and time</FieldLabel>
               <Input
                 type="datetime-local"
                 value={effectiveAt}
                 onChange={(e) => setEffectiveAt(e.target.value)}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                Times use {DATETIME_LOCAL_TIMEZONE_LABEL}. Past times will not send a current-rate
-                notification.
+                India time. A time in the past won&apos;t send a notification.
               </p>
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Effective time is resolved on the server when you publish (not when this dialog opened).
-            </p>
-          )}
+          ) : null}
           {canNotify ? (
             <div className="flex items-center justify-between rounded-xl border p-4">
               <div>
                 <p className="font-medium text-[#28161a]">Notify customers</p>
                 <p className="text-xs text-muted-foreground">
-                  Optional push when this shop rate becomes effective.
+                  Send a push to customers when this rate goes live.
                 </p>
               </div>
               <Switch checked={notifyCustomers} onCheckedChange={setNotifyCustomers} />

@@ -115,7 +115,7 @@ export function DemoLogoField({ logoUploadId, onChange, disabled }: DemoLogoFiel
             <X />
           </Button>
         ) : null}
-        {busy ? <LoaderCircle className="size-4 animate-spin text-[#730321]" /> : null}
+        {busy ? <LoaderCircle className="size-4 animate-spin text-[var(--wine)]" /> : null}
       </div>
       <FormFieldError message={error} />
     </div>

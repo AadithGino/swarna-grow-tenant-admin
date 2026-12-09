@@ -144,7 +144,7 @@ export function EnrollmentMaturityTab({
                   ? "bg-emerald-100 text-emerald-800"
                   : redemptionInProgress
                     ? "bg-amber-100 text-amber-900"
-                    : "bg-[#730321]/10 text-[#730321]",
+                    : "bg-[var(--wine)]/10 text-[var(--wine)]",
               )}
             >
               {redemptionComplete ? (
@@ -167,10 +167,10 @@ export function EnrollmentMaturityTab({
           </div>
           {showTermProgress ? (
             <div className="rounded-xl border border-[#efe6ea] bg-white/80 px-4 py-3 text-center sm:min-w-[140px]">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold   text-muted-foreground">
                 To maturity
               </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#730321]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--wine)]">
                 {cyclesRemaining}
               </p>
               <p className="text-xs text-muted-foreground">
@@ -179,7 +179,7 @@ export function EnrollmentMaturityTab({
             </div>
           ) : (
             <div className="rounded-xl border border-[#efe6ea] bg-white/80 px-4 py-3 text-center sm:min-w-[140px]">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-semibold   text-muted-foreground">
                 Enrollment
               </p>
               <p className="mt-1 text-lg font-bold text-[#241316]">Closed</p>
@@ -220,7 +220,7 @@ export function EnrollmentMaturityTab({
                 icon: Sparkles,
                 label: "Contributed so far",
                 value: money(row.paid),
-                tone: "text-[#730321]",
+                tone: "text-[var(--wine)]",
               },
               {
                 icon: Gift,
@@ -241,7 +241,7 @@ export function EnrollmentMaturityTab({
                 key={label}
                 className="rounded-xl border border-[#efe6ea] bg-[#faf6f7] p-4"
               >
-                <Icon className="mb-2 size-4 text-[#9a6f2a]" />
+                <Icon className="mb-2 size-4 text-[var(--gold)]" />
                 <p className="text-xs text-muted-foreground">{label}</p>
                 <p className={cn("mt-1 font-bold tabular-nums capitalize", tone)}>
                   {value}
@@ -278,7 +278,7 @@ export function EnrollmentMaturityTab({
                         (done || (allDone && index < 4)) &&
                           "bg-emerald-100 text-emerald-800",
                         current &&
-                          "bg-[#730321] text-white ring-4 ring-[#f7ecee]",
+                          "bg-[var(--wine)] text-white ring-4 ring-[var(--wine-tint-2)]",
                         !done &&
                           !current &&
                           !(allDone && index < 4) &&
@@ -293,8 +293,8 @@ export function EnrollmentMaturityTab({
                     </span>
                     <span
                       className={cn(
-                        "text-center text-[10px] font-semibold uppercase tracking-wide sm:text-xs",
-                        current ? "text-[#730321]" : "text-muted-foreground",
+                        "text-center text-[10px] font-semibold   sm:text-xs",
+                        current ? "text-[var(--wine)]" : "text-muted-foreground",
                       )}
                     >
                       {item.label}
@@ -308,10 +308,10 @@ export function EnrollmentMaturityTab({
             {enrollment.collectionBonus && <MaturityGoldCredit bonus={enrollment.collectionBonus} className="rounded-xl border border-[#eaded9] bg-[#faf7f5] p-4" />}
             {redemptionComplete && completed?.settlementPaise != null ? (
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-800">
+                <p className="text-xs font-semibold   text-emerald-800">
                   Recorded settlement
                 </p>
-                <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#730321]">
+                <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--wine)]">
                   {money(completed.settlementPaise / 100)}
                 </p>
                 <p className="mt-2 text-sm text-emerald-900/80">
@@ -320,10 +320,10 @@ export function EnrollmentMaturityTab({
               </div>
             ) : redemptionInProgress && pending?.settlementPaise != null ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+                <p className="text-xs font-semibold   text-amber-900">
                   Requested settlement
                 </p>
-                <p className="mt-1 text-2xl font-extrabold tabular-nums text-[#730321]">
+                <p className="mt-1 text-2xl font-extrabold tabular-nums text-[var(--wine)]">
                   {money(pending.settlementPaise / 100)}
                 </p>
                 <p className="mt-2 text-sm text-amber-950/85">
@@ -370,7 +370,7 @@ export function EnrollmentMaturityTab({
                     Redemption actions are managed in the{" "}
                     <Link
                       href={`/maturity?review=${pending?.id ?? ""}`}
-                      className="font-semibold text-[#730321] underline-offset-2 hover:underline"
+                      className="font-semibold text-[var(--wine)] underline-offset-2 hover:underline"
                     >
                       redemption queue
                     </Link>
@@ -406,7 +406,7 @@ export function EnrollmentMaturityTab({
                 {canCloseEarly ? (
                   <button
                     type="button"
-                    className="w-full text-center text-xs text-muted-foreground underline-offset-2 hover:text-[#730321] hover:underline"
+                    className="w-full text-center text-xs text-muted-foreground underline-offset-2 hover:text-[var(--wine)] hover:underline"
                     onClick={onCloseEarly}
                   >
                     Close scheme prematurely…

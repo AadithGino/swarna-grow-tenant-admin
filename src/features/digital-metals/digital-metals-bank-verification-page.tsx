@@ -71,7 +71,7 @@ export function DigitalMetalsBankVerificationPage() {
       header: "Account",
       cell: (r) => (
         <div className="flex items-center gap-3">
-          <span className="grid size-9 place-items-center rounded-xl bg-[#f6efec] text-[#7b0a2b]">
+          <span className="grid size-9 place-items-center rounded-xl bg-[#f6efec] text-[var(--wine-hover)]">
             <Landmark className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">

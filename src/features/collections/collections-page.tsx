@@ -48,15 +48,14 @@ import {
 import { useCursorPagination } from "@/src/hooks/use-cursor-pagination";
 import { useDebouncedValue } from "@/src/hooks/use-debounced-value";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   CustomerLink,
   EnrollmentLink,
   ReceiptLink,
-  collectionsSearchHref,
 } from "@/src/components/common/portal-entity-links";
 import {
   useGetDashboardQuery,
+  useGetGatewayAccountsQuery,
   useGetPostSettlementRefundCasesQuery,
   useGetPaymentsQuery,
   useLazyGetPaymentReceiptQuery,
@@ -71,17 +70,22 @@ import { PaymentRefundDialog } from "@/src/features/collections/payment-refund-d
 import type { Payment } from "@/src/types/domain";
 import { GatewaySettlementPanel } from "@/src/features/collections/gateway-settlement-panel";
 import { PostSettlementRefundsPanel } from "@/src/features/collections/post-settlement-refunds-panel";
+import { OnlinePaymentsPanel } from "@/src/features/collections/online-payments-panel";
+import { PaymentDetailSheet } from "@/src/features/collections/payment-detail-sheet";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useSavedViews } from "@/src/hooks/use-saved-views";
+import { SavedViewsMenu } from "@/src/components/common/saved-views-menu";
 
 type LedgerTab = "all" | "pending" | "late" | "reversed";
-type CollectionSection = "payments" | "refunds" | "settlement" | "post-settlement-refunds";
+type CollectionSection = "payments" | "online" | "refunds" | "settlement" | "post-settlement-refunds";
 
 export function CollectionsPage() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const receiptFromUrl = searchParams.get("q") ?? "";
   const requestedSection = searchParams.get("view");
   const [section, setSection] = useState<CollectionSection>(() =>
     requestedSection === "refunds" ||
+    requestedSection === "online" ||
     requestedSection === "settlement" ||
     requestedSection === "post-settlement-refunds"
       ? requestedSection
@@ -113,6 +117,27 @@ export function CollectionsPage() {
     receiptNo: string;
   } | null>(null);
   const [refundTarget, setRefundTarget] = useState<Payment | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const gatewayAccounts = useGetGatewayAccountsQuery();
+  const accountOptions = gatewayAccounts.data ?? [];
+  const hasBranchAccounts = accountOptions.length > 1;
+  const [accountKey, setAccountKey] = useState("ALL");
+  const savedViews = useSavedViews({
+    pageKey: "collections",
+    value: useMemo(() => ({ q, tab, accountKey, from, to }), [q, tab, accountKey, from, to]),
+    defaults: useMemo(
+      () => ({ q: "", tab: "all" as LedgerTab, accountKey: "ALL", from: defaultListRangeFrom(), to: defaultListRangeTo() }),
+      [],
+    ),
+    noRestore: ["q", "from", "to"],
+    apply: (next) => {
+      if (next.q !== undefined) setQ(next.q);
+      if (next.tab !== undefined) setTab(next.tab);
+      if (next.accountKey !== undefined) setAccountKey(next.accountKey);
+      if (next.from !== undefined) setFrom(next.from);
+      if (next.to !== undefined) setTo(next.to);
+    },
+  });
 
   const queryArgs = useMemo(() => {
     const range = {
@@ -120,6 +145,7 @@ export function CollectionsPage() {
       to,
       q: listSearchQueryForApi(debouncedQ),
       branchId,
+      ...(accountKey !== "ALL" ? { gatewayAccountKey: accountKey } : {}),
       ...pager.queryParams,
     };
     if (tab === "pending") return { ...range, status: "PENDING" };
@@ -132,6 +158,7 @@ export function CollectionsPage() {
     tab,
     debouncedQ,
     branchId,
+    accountKey,
     pager.queryParams,
   ]);
 
@@ -156,7 +183,7 @@ export function CollectionsPage() {
           icon={HandCoins}
           eyebrow="Money"
           title="Collections"
-          description="All collection channels, gateway states, receipts and reversals in one operational ledger."
+          description="Every payment received, at the counter and online, with refunds and reversals."
         />
         <Surface title="Invalid period">
           <EmptyState title="Fix the date range" detail={dateRangeError ?? ""} />
@@ -295,6 +322,22 @@ export function CollectionsPage() {
       className: "truncate text-[0.85rem]",
       render: (r: (typeof rows)[number]) => r.mode.replaceAll("_", " "),
     },
+    ...(hasBranchAccounts
+      ? [
+          {
+            key: "account",
+            header: "PhonePe account",
+            widthClass: "w-[10rem]",
+            className: "truncate text-[0.85rem]",
+            render: (r: (typeof rows)[number]) =>
+              r.gateway ? (
+                <span title={r.gateway.accountLabel}>{r.gateway.accountLabel}</span>
+              ) : (
+                <span className="text-muted-foreground">—</span>
+              ),
+          },
+        ]
+      : []),
     {
       key: "staff",
       header: "Staff",
@@ -496,7 +539,7 @@ export function CollectionsPage() {
         icon={HandCoins}
         eyebrow="Money"
         title="Collections"
-        description="All collection channels, gateway states, receipts and reversals in one operational ledger."
+        description="Every payment received, at the counter and online, with refunds and reversals."
         actions={
           <button
             type="button"
@@ -567,6 +610,7 @@ export function CollectionsPage() {
             tabsListClassName="h-auto w-fit max-w-full flex-wrap justify-start shadow-none"
           >
             <PageTab value="payments">Payments</PageTab>
+            <PageTab value="online">Online payments</PageTab>
             <PageTab value="refunds">PhonePe refunds</PageTab>
             <PageTab value="settlement">Daily settlement</PageTab>
             <PageTab value="post-settlement-refunds">
@@ -581,8 +625,8 @@ export function CollectionsPage() {
           <ListSearchInput
             value={q}
             onChange={setQ}
-            placeholder="Receipt, customer…"
-            className="w-full sm:w-56"
+            placeholder="Receipt, customer, PhonePe ID…"
+            className="w-full sm:w-72"
             inputClassName="h-10 rounded-xl"
             iconClassName="size-4"
           />
@@ -598,9 +642,20 @@ export function CollectionsPage() {
             }}
             className="w-full shrink-0 sm:w-auto"
           />
+          <SavedViewsMenu
+            className="h-10"
+            views={savedViews.views}
+            activeView={savedViews.activeView}
+            isDefault={savedViews.isDefault}
+            onApply={savedViews.applyView}
+            onSave={savedViews.saveView}
+            onDelete={savedViews.deleteView}
+            onReset={savedViews.reset}
+          />
         </div>
       </Surface>
       {section === "post-settlement-refunds" ? <PostSettlementRefundsPanel /> : null}
+      {section === "online" ? <OnlinePaymentsPanel from={from} to={to} branchId={branchId ?? undefined} /> : null}
       {section === "payments" ? <><div className="grid gap-5 xl:grid-cols-[1.5fr_.8fr]">
         <Surface title="Collection trend" description="Cash versus digital">
           <div className="h-[320px] p-5">
@@ -628,7 +683,7 @@ export function CollectionsPage() {
         </Surface>
       </div>
       <Surface className="p-0">
-        <div className="px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <PageFilterTabs
           sectionLabel="Payment views"
           toolbarChrome="plain"
@@ -641,6 +696,19 @@ export function CollectionsPage() {
           <PageTab value="late">Late success</PageTab>
           <PageTab value="reversed">Reversed</PageTab>
         </PageFilterTabs>
+        {hasBranchAccounts ? (
+          <Select value={accountKey} onValueChange={setAccountKey}>
+            <SelectTrigger className="h-9 w-full rounded-xl sm:w-56" aria-label="Filter by PhonePe account">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">All PhonePe accounts</SelectItem>
+              {accountOptions.map((row) => (
+                <SelectItem key={row.gatewayAccountKey} value={row.gatewayAccountKey}>{row.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
         </div>
         <div className="border-t border-[#eaded9]">
         <PaginatedDataTable
@@ -650,9 +718,7 @@ export function CollectionsPage() {
           onNext={() => pager.goNext(page.nextCursor)}
           onPrevious={pager.goPrevious}
           canPrevious={pager.canPrevious}
-          onRowClick={(r: (typeof rows)[number]) =>
-            router.push(collectionsSearchHref(r.receiptNo || r.id))
-          }
+          onRowClick={(r: (typeof rows)[number]) => setDetailId(r.id)}
           columns={ledgerColumns}
           minTableWidth="min-w-[88rem]"
         />
@@ -689,6 +755,12 @@ export function CollectionsPage() {
         </Surface>
       ) : null}
       {section === "settlement" ? <GatewaySettlementPanel /> : null}
+      <PaymentDetailSheet
+        paymentId={detailId}
+        onOpenChange={(open) => {
+          if (!open) setDetailId(null);
+        }}
+      />
       <ReversePaymentDialog
         open={Boolean(reverseTarget)}
         onOpenChange={(open) => {

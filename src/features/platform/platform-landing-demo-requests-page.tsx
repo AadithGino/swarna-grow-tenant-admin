@@ -53,7 +53,7 @@ export function PlatformLandingDemoRequestsPage() {
     {
       key: "sent",
       header: "Sent?",
-      render: (row) => (row.demoSent ? <span className="font-semibold text-[#1a6b38]">Yes</span> : <span className="text-[#8b5f08]">No</span>),
+      render: (row) => (row.demoSent ? <span className="font-semibold text-[#1a6b38]">Yes</span> : <span className="text-[var(--gold-deep)]">No</span>),
     },
     {
       key: "submitted",

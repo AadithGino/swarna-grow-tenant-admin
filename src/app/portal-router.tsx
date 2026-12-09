@@ -72,6 +72,11 @@ const MaturityPage = dynamic(
     import("@/src/features/maturity/maturity-page").then((m) => m.MaturityPage),
   options,
 );
+const TodaysRatesPage = dynamic(
+  () =>
+    import("@/src/features/rates/todays-rates-page").then((m) => m.TodaysRatesPage),
+  options,
+);
 const GoldRatesPage = dynamic(
   () =>
     import("@/src/features/gold/gold-rates-page").then((m) => m.GoldRatesPage),
@@ -316,6 +321,13 @@ const EcommerceBookingPoliciesPage = dynamic(
     ),
   { loading: () => <PageSkeleton cards={3} /> },
 );
+const EcommerceProductEditorPage = dynamic(
+  () =>
+    import("@/src/features/ecommerce/ecommerce-product-dialog").then(
+      (m) => m.EcommerceProductEditorPage,
+    ),
+  options,
+);
 const EcommerceGoldRatesPage = dynamic(
   () =>
     import("@/src/features/ecommerce/ecommerce-gold-rates-page").then(
@@ -495,9 +507,17 @@ const PlatformLandingDemoRequestDetailPage = dynamic(
     ),
   options,
 );
+const BackupDownloadPage = dynamic(
+  () => import("@/src/features/backup/backup-download-page").then((m) => m.BackupDownloadPage),
+  { ssr: false },
+);
 const DemoEntryPage = dynamic(
   () => import("@/src/features/demo/demo-entry-page").then((m) => m.DemoEntryPage),
   options,
+);
+const LegalPage = dynamic(
+  () => import("@/src/features/legal/legal-page").then((m) => m.LegalPage),
+  { loading: () => null },
 );
 // Public marketing page: no admin skeleton while it loads.
 /** PhonePe return bridge. Also reachable here so one HTML shell serves every URL on static hosts. */
@@ -563,6 +583,10 @@ export function PortalRouter({ slug }: { slug: string[] }) {
   if (slug[0] === "demo" && slug[1]) return <DemoEntryPage publicId={slug[1]} />;
   if (slug[0] === "landing") return <LandingPage />;
   if (slug[0] === "payment-return") return <PaymentReturnBridgePage />;
+  if (slug[0] === "backup" && slug[1]) return <BackupDownloadPage code={slug[1]} />;
+  // Public Terms / Privacy per jeweller: /legal/{TENANT_CODE}/terms | privacy
+  if (slug[0] === "legal" && slug[1] && (slug[2] === "terms" || slug[2] === "privacy"))
+    return <LegalPage tenantCode={slug[1]} kind={slug[2]} />;
   if (slug[0] === "pay" && slug[1])
     return <CustomerLegacyPayRedirect linkToken={slug[1]} />;
   const [section = "dashboard", id, action] = slug;
@@ -598,6 +622,9 @@ export function PortalRouter({ slug }: { slug: string[] }) {
       break;
     case "gold-rates":
       page = <GoldRatesPage />;
+      break;
+    case "rates":
+      page = <TodaysRatesPage />;
       break;
     case "reports":
       page = <ReportsPage />;
@@ -681,6 +708,8 @@ export function PortalRouter({ slug }: { slug: string[] }) {
         page = <EcommerceCourierCodWorkspacePage />;
       else if (id === "payment-exceptions")
         page = <EcommercePaymentExceptionsPage />;
+      else if (id === "products" && action === "new") page = <EcommerceProductEditorPage />;
+      else if (id === "products" && action) page = <EcommerceProductEditorPage productId={action} />;
       else if (id === "catalog" || id === "products") page = <EcommerceCatalogPage />;
       else page = <EcommerceStoreOverviewPage />;
       break;
@@ -691,6 +720,9 @@ export function PortalRouter({ slug }: { slug: string[] }) {
       else if (id === "operations")
         page = <SettingsPage initialTab="operations" />;
       else if (id === "profile") page = <SettingsPage initialTab="profile" />;
+      else if (id === "business-gst") page = <SettingsPage initialTab="business-gst" />;
+      else if (id === "data-backup") page = <SettingsPage initialTab="data-backup" />;
+      else if (id === "otp-usage") page = <SettingsPage initialTab="otp-usage" />;
       else page = <SettingsPage />;
       break;
     case "alerts":

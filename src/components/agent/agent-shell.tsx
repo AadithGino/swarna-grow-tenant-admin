@@ -59,7 +59,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
   if (!hydrated || !session || !realmHasStoredSession("agent")) {
     return (
       <div className="agent-theme grid min-h-screen place-items-center">
-        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[#730321]" />
+        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[var(--wine)]" />
       </div>
     );
   }
@@ -73,11 +73,11 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-40 border-b border-[#e8ded8] bg-[#fffefa]/95 backdrop-blur-xl">
         <div className="mx-auto flex h-[72px] max-w-[1180px] items-center gap-3 px-4 sm:px-6">
           <Link href="/agent" className="flex min-w-0 items-center gap-3">
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#730321] text-lg font-black text-white shadow-sm">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[var(--wine)] text-lg font-black text-white shadow-sm">
               S
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-black tracking-wide text-[#730321]">
+              <span className="block truncate text-sm font-black tracking-wide text-[var(--wine)]">
                 {tenantLabel}
               </span>
               <span className="block truncate text-[.7rem] font-semibold text-[#8c8184]">
@@ -93,7 +93,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "rounded-xl px-4 py-2.5 text-sm font-bold",
                   active(item)
-                    ? "bg-[#f7edf0] text-[#730321]"
+                    ? "bg-[#f7edf0] text-[var(--wine)]"
                     : "text-[#746b6e] hover:bg-[#faf5f1]",
                 )}
               >
@@ -135,7 +135,7 @@ export function AgentShell({ children }: { children: React.ReactNode }) {
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.65rem] font-bold leading-none",
-                  isActive ? "text-[#730321]" : "text-[#857b7e]",
+                  isActive ? "text-[var(--wine)]" : "text-[#857b7e]",
                 )}
               >
                 <span

@@ -33,7 +33,7 @@ export function AgentNotificationsPage() {
           {rows.map((row) => {
             const content = (
               <div className="flex gap-3 px-5 py-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#f7edf0] text-[#730321]">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[#f7edf0] text-[var(--wine)]">
                   {row.type.includes("PAYMENT") ? <CreditCard className="size-5" /> : <Bell className="size-5" />}
                 </span>
                 <div className="min-w-0 flex-1">

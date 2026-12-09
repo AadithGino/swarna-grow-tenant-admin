@@ -157,7 +157,7 @@ export function AssistantExportControl({
               <label key={f.key} className="flex cursor-pointer items-center gap-2 text-xs text-[var(--sk-ink-2)]">
                 <input
                   type="checkbox"
-                  className="accent-[#730321]"
+                  className="accent-[var(--wine)]"
                   checked={selected.includes(f.key)}
                   onChange={() => toggleField(f.key)}
                 />

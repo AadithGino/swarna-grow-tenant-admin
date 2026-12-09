@@ -51,7 +51,7 @@ const TYPE_LABELS: Record<string, { label: string; help: string }> = {
 };
 
 const selectClass =
-  "h-10 w-full rounded-xl border border-[#e6dad6] bg-white px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-[#7b0a2b]/15";
+  "h-10 w-full rounded-xl border border-[#e6dad6] bg-white px-3 text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-[var(--wine-hover)]/15";
 
 function typeLabel(t: unknown) {
   return TYPE_LABELS[String(t)]?.label ?? String(t ?? "").replaceAll("_", " ").toLowerCase();
@@ -168,7 +168,7 @@ export function DigitalMetalsProcurementPage() {
           eyebrow={DM_SECTION}
           icon={BookOpenCheck}
           title="Procurement journal"
-          description="Advanced supplier and vault journal — not part of the daily customer workflow. Use Hedge book for live coverage and day-end snapshots."
+          description="Gold and silver you buy from suppliers and hold in the vault. Not needed for daily customer work."
           actions={
             <>
               <Button variant="outline" asChild className="rounded-xl">
@@ -230,7 +230,7 @@ export function DigitalMetalsProcurementPage() {
                         data-testid={`procurement-entry-${String(row.id)}`}
                         className={cn(
                           "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5 text-left transition-colors",
-                          active ? "bg-[#fbf1f3]" : "hover:bg-[#fcf6f4]",
+                          active ? "bg-[var(--wine-tint)]" : "hover:bg-[#fcf6f4]",
                         )}
                         onClick={() => setSelectedId(String(row.id))}
                         aria-pressed={active}
@@ -296,14 +296,14 @@ export function DigitalMetalsProcurementPage() {
                   {selected.billRef ? <InfoRow label="Bill / PO">{String(selected.billRef)}</InfoRow> : null}
                   {selected.commitmentEntryId ? (
                     <InfoRow label="Against commitment">
-                      <button type="button" className="font-semibold text-[#7b0a2b] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(selected.commitmentEntryId))}>
+                      <button type="button" className="font-semibold text-[var(--wine-hover)] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(selected.commitmentEntryId))}>
                         {String(selected.commitmentEntryId)}
                       </button>
                     </InfoRow>
                   ) : null}
                   {selected.reversesEntryId ? (
                     <InfoRow label="Reverses">
-                      <button type="button" className="font-semibold text-[#7b0a2b] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(selected.reversesEntryId))}>
+                      <button type="button" className="font-semibold text-[var(--wine-hover)] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(selected.reversesEntryId))}>
                         {String(selected.reversesEntryId)}
                       </button>
                     </InfoRow>
@@ -319,7 +319,7 @@ export function DigitalMetalsProcurementPage() {
                     <ul className="space-y-1 text-sm">
                       {(selected.relatedEntries as Record<string, unknown>[]).map((r) => (
                         <li key={String(r.id)}>
-                          <button type="button" className="text-[#7b0a2b] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(r.id))}>
+                          <button type="button" className="text-[var(--wine-hover)] underline-offset-2 hover:underline" onClick={() => setSelectedId(String(r.id))}>
                             {typeLabel(r.entryType)} · {dmWeight(String(r.quantityUg))}
                           </button>
                         </li>

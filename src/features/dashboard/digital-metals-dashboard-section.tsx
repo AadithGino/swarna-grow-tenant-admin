@@ -65,7 +65,7 @@ function QueueLink({ href, label, value, urgent }: { href: string; label: string
       )}
     >
       <span className="text-[#5d4f53]">{label}</span>
-      <span className={cn("font-bold tabular-nums", urgent ? "text-[#7b0a2b]" : "text-[#28161a]")}>{value}</span>
+      <span className={cn("font-bold tabular-nums", urgent ? "text-[var(--wine-hover)]" : "text-[#28161a]")}>{value}</span>
     </Link>
   );
 }

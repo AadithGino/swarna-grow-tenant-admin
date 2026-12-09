@@ -167,7 +167,7 @@ export function DigitalMetalsWorkspacePage() {
                     onClick={() => setChartMetal(m)}
                     className={cn(
                       "rounded-md px-3 py-1 text-xs font-semibold",
-                      chartMetal === m ? "bg-[#5e0a20] text-white" : "text-[#6f6265] hover:text-[#28161a]",
+                      chartMetal === m ? "bg-[var(--wine-strong)] text-white" : "text-[#6f6265] hover:text-[#28161a]",
                     )}
                   >
                     {m === "GOLD" ? "Gold" : "Silver"}

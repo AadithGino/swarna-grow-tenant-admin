@@ -80,13 +80,13 @@ export function SearchFilterBar({
       <Select value={filterValue} onValueChange={onFilterChange}>
         <SelectTrigger
           aria-label={`${filterLabel}: ${selectedLabel}`}
-          className="h-11 w-full min-h-11 gap-2 rounded-none border-0 bg-[#faf6f7] px-3 shadow-none focus-visible:ring-2 focus-visible:ring-[#730321]/20 focus-visible:ring-offset-0 sm:w-[min(100%,17.5rem)] sm:shrink-0 sm:rounded-r-xl sm:px-4 [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-50"
+          className="h-11 w-full min-h-11 gap-2 rounded-none border-0 bg-[#faf6f7] px-3 shadow-none focus-visible:ring-2 focus-visible:ring-[var(--wine)]/20 focus-visible:ring-offset-0 sm:w-[min(100%,17.5rem)] sm:shrink-0 sm:rounded-r-xl sm:px-4 [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-50"
         >
           <ListFilter
-            className="size-4 shrink-0 text-[#730321]"
+            className="size-4 shrink-0 text-[var(--wine)]"
             aria-hidden
           />
-          <span className="hidden text-[11px] font-semibold uppercase tracking-wide text-muted-foreground sm:inline">
+          <span className="hidden text-[11px] font-semibold   text-muted-foreground sm:inline">
             {filterLabel}
           </span>
           <span
@@ -105,7 +105,7 @@ export function SearchFilterBar({
           )}
         >
           <SelectGroup>
-            <SelectLabel className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <SelectLabel className="px-2 py-1.5 text-[11px] font-semibold   text-muted-foreground">
               {filterLabel}
             </SelectLabel>
             {filterOptions.map((option) => (

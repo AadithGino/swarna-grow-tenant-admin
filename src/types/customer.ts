@@ -19,9 +19,15 @@ export type CustomerDisplayMode =
   | "FLEXIBLE_CAPPED_WINDOW";
 
 export type CustomerSchemeStatus =
+  | "PENDING_PAYMENT"
+  | "ENROLMENT_EXPIRED"
   | "ACTIVE"
-  | "FULLY_PAID"
+  | "LOCKED"
+  | "DEFAULTED"
   | "MATURED"
+  | "REDEEMED"
+  | "CLOSED_PREMATURE"
+  | "FULLY_PAID"
   | "REDEMPTION_REQUESTED"
   | "CLOSED";
 
@@ -304,7 +310,7 @@ export type PaymentListItem = {
   grossAmountPaise?: number;
   refundedAmountPaise?: number;
   netAmountPaise?: number;
-  status: "PENDING" | "SUCCESS" | "PARTIALLY_REFUNDED" | "FAILED" | "REVERSED" | "UNALLOCATED_PENDING_REVIEW";
+  status: "PENDING" | "SUCCESS" | "PARTIALLY_REFUNDED" | "FAILED" | "REVERSED" | "UNALLOCATED_PENDING_REVIEW" | "AMOUNT_MISMATCH_PENDING_REVIEW";
   statusLabel?: string;
   paidAt?: string;
   createdAt: string;
@@ -413,7 +419,7 @@ export type CustomerMaturityBenefit = {
 
 export type CustomerNotification = {
   id: string;
-  type: "GENERAL" | "PAYMENT" | "SCHEME" | "GRIEVANCE";
+  type: "GENERAL" | "PAYMENT" | "SCHEME" | "GRIEVANCE" | "ECOMMERCE" | "DIGITAL_METALS";
   title: string;
   body: string;
   read: boolean;

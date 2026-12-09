@@ -304,7 +304,7 @@ export function CustomerShopBookingPage({ bookingId }: { bookingId: string }) {
       ) : null}
 
       {b.status === "EXPIRED" ? (
-        <p className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700"><CircleAlert className="mt-0.5 size-4 shrink-0" />This booking expired because a payment was not completed in time.</p>
+        <p className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700"><CircleAlert className="mt-0.5 size-4 shrink-0" />{expiredCopy(b)}</p>
       ) : null}
       {b.status === "CANCELLED" ? (
         <p className="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-stone-700">
@@ -406,4 +406,14 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
       <dd className={cn("text-right", strong ? "font-semibold" : "", SHOP_INK)}>{value}</dd>
     </div>
   );
+}
+
+/** What happened to the advance when the booking ran out of time. */
+function expiredCopy(b: CustomerBooking): string {
+  const captured = Number(b.advance?.capturedPaise ?? 0);
+  if (!(captured > 0)) return "This booking expired because a payment was not completed in time.";
+  const kept = Math.min(captured, Math.max(0, Number(b.lapseFeePaise ?? 0)));
+  if (kept <= 0) return "This booking expired because the balance was not paid in time. Your advance is being refunded.";
+  if (kept >= captured) return "This booking expired because the balance was not paid in time. As per the booking terms, the advance was kept.";
+  return `This booking expired because the balance was not paid in time. As per the booking terms, ${formatShopInr(kept, 2)} was kept and ${formatShopInr(captured - kept, 2)} is being refunded.`;
 }

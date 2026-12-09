@@ -176,6 +176,16 @@ export function DigitalMetalsSellsPage() {
           icon={HandCoins}
           title="Sell orders"
           description="Confirmed sales are accepted automatically. Transfer the amount owed, then record payment here."
+          actions={
+            <>
+              <Button variant="outline" asChild className="rounded-xl">
+                <Link href="/digital-metals/bank-verification">Bank details to verify</Link>
+              </Button>
+              <Button asChild className="rounded-xl">
+                <Link href="/digital-metals/payouts">Payouts</Link>
+              </Button>
+            </>
+          }
         />
         <ListPanel
           toolbar={

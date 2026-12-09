@@ -422,7 +422,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 text-[#730321]"
+                      className="h-8 text-[var(--wine)]"
                       onClick={() => setAvailabilityOpen(true)}
                     >
                       Edit

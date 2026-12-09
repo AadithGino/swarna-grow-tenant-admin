@@ -75,10 +75,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { BrandMark } from "@/src/components/brand/brand-mark";
+import { TenantBrandingProvider, TenantBrandMark, useAdminProductName } from "@/src/components/brand/tenant-branding";
 import { PaymentSuccessHost } from "@/src/components/common/payment-success-host";
 import { AssistantPanel } from "@/src/components/assistant/AssistantPanel";
 import { GuidesMenu } from "@/src/components/tour/guides-menu";
+import { NotificationBell } from "@/src/components/layout/notification-bell";
+import { registerAdminServiceWorker, usePwaInstall } from "@/src/lib/pwa";
+import { MonitorDown } from "lucide-react";
 import { TourProvider } from "@/src/components/tour/tour-provider";
 import { WelcomeTourPrompt } from "@/src/components/tour/welcome-tour-prompt";
 import { hasPermission } from "@/src/lib/permissions";
@@ -86,6 +89,7 @@ import { SecuritySessionsDialog } from "@/src/features/auth/security-sessions-di
 import { canAccessRoute } from "@/src/lib/permissions";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
 import { useDigitalMetalsWorkspaceNavVisible } from "@/src/features/digital-metals/digital-metals-admin-shared";
+import { useDmAdvancedTools } from "@/src/lib/dm-advanced-tools";
 import { useGoldLeaseAccess } from "@/src/features/gold-lease/gold-lease-access";
 import { useAppDispatch, useAppSelector } from "@/src/store/hooks";
 import { clearSession } from "@/src/store/slices/session-slice";
@@ -128,6 +132,8 @@ type NavItem = {
   match?: string[];
   /** Custom Gold Lease module: shown only when the server says the tenant has it. */
   goldLease?: boolean;
+  /** Only shown when "Show advanced tools" is on (Digital gold settings). */
+  advanced?: boolean;
 };
 
 type NavGroup = {
@@ -182,7 +188,7 @@ const groups: NavGroup[] = [
         icon: AlertTriangle,
         badgeKey: "paymentsNeedingAttention",
       },
-      { label: "Rates", href: "/gold-rates", icon: Scale },
+      { label: "Rates", href: "/rates", icon: Scale, match: ["/gold-rates"] },
     ],
   },
   {
@@ -216,13 +222,11 @@ const groups: NavGroup[] = [
     items: [
       { label: "Overview", href: "/digital-metals", icon: Coins, exact: true },
       { label: "Purchases", href: "/digital-metals/purchases", icon: ShoppingCart },
-      { label: "Sell orders", href: "/digital-metals/sells", icon: HandCoins },
-      { label: "Redemptions", href: "/digital-metals/redemption/orders", icon: Gift },
-      { label: "Fulfilment queue", href: "/digital-metals/redemption/fulfilment", icon: PackageCheck },
-      { label: "Coin & bar catalogue", href: "/digital-metals/redemption/catalogue", icon: Package },
-      { label: "Gold lease", href: "/digital-metals/leases", icon: Scale, goldLease: true },
-      { label: "Lease returns due", href: "/digital-metals/lease-returns", icon: HandCoins, goldLease: true },
-      { label: "Daily hedge book", href: "/digital-metals/hedge", icon: TrendingUp },
+      { label: "Sell orders", href: "/digital-metals/sells", icon: HandCoins, match: ["/digital-metals/payouts", "/digital-metals/bank-verification"] },
+      { label: "Redemptions", href: "/digital-metals/redemption/orders", icon: Gift, match: ["/digital-metals/redemption"] },
+      { label: "Gold lease", href: "/digital-metals/leases", icon: Scale, goldLease: true, match: ["/digital-metals/lease-returns"] },
+      { label: "Daily hedge book", href: "/digital-metals/hedge", icon: TrendingUp, advanced: true },
+      { label: "Procurement", href: "/digital-metals/procurement", icon: PackageCheck, advanced: true },
       {
         label: "Rates & settings",
         href: "/digital-metals/rates",
@@ -274,7 +278,7 @@ function NavBadge({ count, active }: { count: number; active?: boolean }) {
     <span
       className={cn(
         "grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 text-[0.7rem] font-bold tabular-nums",
-        active ? "bg-[#7b0a2b] text-white" : "bg-[#f3d9a4] text-[#4a0e1c]",
+        active ? "bg-[var(--wine-hover)] text-white" : "bg-[var(--side-gold)] text-[var(--side-active-ink)]",
       )}
       aria-label={`${count} pending`}
     >
@@ -284,9 +288,9 @@ function NavBadge({ count, active }: { count: number; active?: boolean }) {
 }
 
 const navLinkBase =
-  "relative flex min-h-10 items-center rounded-xl text-[0.92rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3d9a4]/70";
+  "relative flex min-h-10 items-center rounded-xl text-[0.92rem] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--side-gold)]/70";
 const navLinkActive =
-  "bg-[#fbeed2] font-semibold text-[#3d0c15] shadow-[0_6px_16px_-10px_rgba(226,200,143,0.9)]";
+  "bg-[var(--side-active)] font-semibold text-[var(--side-active-ink)] shadow-[0_6px_16px_-10px_rgba(226,200,143,0.9)]";
 const navLinkIdle = "text-[#fbeff1] hover:bg-white/10 hover:text-white";
 
 function NavLink({
@@ -328,7 +332,7 @@ function NavLink({
         className={cn(
           "shrink-0",
           nested ? "size-4" : "size-[1.1rem]",
-          active ? "text-[#7b0a2b]" : "text-[#f3d9a4]",
+          active ? "text-[var(--wine-hover)]" : "text-[var(--side-gold)]",
         )}
         aria-hidden
       />
@@ -338,7 +342,7 @@ function NavLink({
           {count ? <NavBadge count={count} active={active} /> : null}
         </>
       ) : count ? (
-        <span className="absolute right-1 top-1 size-2 rounded-full bg-[#f3d9a4]" aria-hidden />
+        <span className="absolute right-1 top-1 size-2 rounded-full bg-[var(--side-gold)]" aria-hidden />
       ) : null}
     </Link>
   );
@@ -367,6 +371,7 @@ function Navigation({
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
   const digitalMetalsNav = useDigitalMetalsWorkspaceNavVisible();
   const goldLeaseNav = useGoldLeaseAccess();
+  const [dmAdvanced] = useDmAdvancedTools();
   const { schemesEnabled } = useSavingsSchemesEnabled();
   const [openModules, setOpenModules] = useState<Record<string, boolean>>(() =>
     typeof window === "undefined" ? {} : readStoredModules(),
@@ -395,6 +400,7 @@ function Navigation({
         }
         const items = group.items.filter((item) => {
           if (item.goldLease && !goldLeaseNav.visible) return false;
+          if (item.advanced && !dmAdvanced) return false;
           if (!schemesEnabled && SCHEME_NAV_HREFS.has(item.href)) return false;
           return canAccessRoute(item.href, user);
         });
@@ -440,7 +446,7 @@ function Navigation({
                 )}
               >
                 <ParentIcon
-                  className={cn("size-[1.1rem] shrink-0", containsActive && !open ? "text-[#7b0a2b]" : "text-[#f3d9a4]")}
+                  className={cn("size-[1.1rem] shrink-0", containsActive && !open ? "text-[var(--wine-hover)]" : "text-[var(--side-gold)]")}
                   aria-hidden
                 />
                 <span className="min-w-0 flex-1 truncate">{groupLabel}</span>
@@ -479,7 +485,7 @@ function Navigation({
             className={cn(index > 0 && (compact ? "mt-2 border-t border-white/10 pt-2" : "mt-4"))}
           >
             {!compact && index > 0 ? (
-              <p className="mb-1 px-3 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[#e9c98e]">
+              <p className="mb-1 px-3 text-[0.72rem] font-semibold uppercase tracking-[0.08em] text-[var(--side-gold-muted)]">
                 {groupLabel}
               </p>
             ) : null}
@@ -515,10 +521,11 @@ function Sidebar({
   const dispatch = useAppDispatch();
   const stored = useAppSelector((state) => state.ui.sidebarCollapsed);
   const collapsed = (stored || forceCompact) && !mobile;
+  const productName = useAdminProductName();
   return (
     <aside
       className={cn(
-        "flex h-full flex-col bg-[linear-gradient(180deg,#520d1c_0%,#430a16_55%,#370811_100%)] transition-[width] duration-200",
+        "flex h-full flex-col bg-[linear-gradient(180deg,var(--side-1)_0%,var(--side-2)_55%,var(--side-3)_100%)] transition-[width] duration-200",
         collapsed ? "w-[4.75rem]" : "w-[17.25rem]",
       )}
     >
@@ -528,8 +535,8 @@ function Sidebar({
           collapsed ? "justify-center px-2" : "px-4",
         )}
       >
-        <Link href="/" onClick={onNavigate} aria-label="Swarna Grow — dashboard" className="min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3d9a4]/70">
-          <BrandMark compact={collapsed} />
+        <Link href="/" onClick={onNavigate} aria-label={`${productName} — dashboard`} className="min-w-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--side-gold)]/70">
+          <TenantBrandMark compact={collapsed} />
         </Link>
       </div>
       <Navigation compact={collapsed} onNavigate={onNavigate} />
@@ -541,15 +548,15 @@ function Sidebar({
             aria-label={collapsed ? "Expand menu" : "Collapse menu"}
             title={collapsed ? "Expand menu" : "Collapse menu"}
             className={cn(
-              "flex min-h-10 w-full items-center rounded-xl text-sm text-[#fbeff1] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f3d9a4]/70",
+              "flex min-h-10 w-full items-center rounded-xl text-sm text-[#fbeff1] transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--side-gold)]/70",
               collapsed ? "justify-center" : "gap-3 px-3",
             )}
           >
             {collapsed ? (
-              <PanelLeftOpen className="size-[1.1rem] text-[#f3d9a4]" aria-hidden />
+              <PanelLeftOpen className="size-[1.1rem] text-[var(--side-gold)]" aria-hidden />
             ) : (
               <>
-                <PanelLeftClose className="size-[1.1rem] text-[#f3d9a4]" aria-hidden />
+                <PanelLeftClose className="size-[1.1rem] text-[var(--side-gold)]" aria-hidden />
                 <span>Collapse menu</span>
               </>
             )}
@@ -599,8 +606,17 @@ function Topbar({
       session?.user?.role === "TENANT_ADMIN");
   const search = useAppSelector((state) => state.ui.globalSearch);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [narrowHeader, setNarrowHeader] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setNarrowHeader(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [securityOpen, setSecurityOpen] = useState(false);
+  const pwa = usePwaInstall();
   const openSearch = useCallback(() => setSearchOpen(true), []);
   useGlobalSearchHotkey(openSearch);
   const [logout] = useLogoutMutation();
@@ -640,7 +656,7 @@ function Topbar({
           </SheetTrigger>
           <SheetContent
             side="left"
-            className="w-[17.25rem] border-none bg-[#490b17] p-0"
+            className="w-[17.25rem] border-none bg-[var(--sidebar)] p-0"
           >
             <SheetHeader className="sr-only">
               <SheetTitle>Navigation</SheetTitle>
@@ -668,7 +684,7 @@ function Topbar({
                 setSearchOpen(true);
               }
             }}
-            placeholder="Search customers, phone, enrollment…"
+            placeholder={narrowHeader ? "Search" : "Search customers, phone, enrollment…"}
             className="h-11 cursor-text rounded-xl border-[#e3d5d0] bg-[#faf7f5] pl-12 pr-14 text-base text-[#28161a] shadow-sm placeholder:text-[#7f7375]"
           />
           <button
@@ -689,8 +705,8 @@ function Topbar({
             className={cn(
               "h-11 shrink-0 gap-2 rounded-xl border-[#d9b6c0] font-semibold",
               assistantOpen
-                ? "bg-[#730321] text-white hover:bg-[#5e0a20] hover:text-white"
-                : "bg-[#fff6f8] text-[#730321] hover:bg-[#f9e9ee] hover:text-[#730321]",
+                ? "bg-[var(--wine)] text-white hover:bg-[var(--wine-strong)] hover:text-white"
+                : "bg-[#fff6f8] text-[var(--wine)] hover:bg-[#f9e9ee] hover:text-[var(--wine)]",
             )}
             aria-label={assistantOpen ? "Close Sidekick" : "Open Sidekick analytics assistant"}
           >
@@ -709,7 +725,7 @@ function Topbar({
                 className="h-11 w-[11rem] rounded-xl bg-[#faf7f5] text-[#28161a]"
                 aria-label="Branch shown across the portal"
               >
-                <Building2 className="size-4 text-[#7b0a2b]" aria-hidden />
+                <Building2 className="size-4 text-[var(--wine-hover)]" aria-hidden />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -723,6 +739,7 @@ function Topbar({
             </Select>
           ) : null}
         </div>
+        <NotificationBell />
         <GuidesMenu
           onAskSidekick={
             onToggleAssistant && !assistantOpen ? onToggleAssistant : undefined
@@ -731,7 +748,7 @@ function Topbar({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-11 gap-3 px-2 text-[#28161a]">
-              <span className="grid size-10 place-items-center rounded-full bg-[#730321] font-bold text-white">
+              <span className="grid size-10 place-items-center rounded-full bg-[var(--wine)] font-bold text-white">
                 {initials}
               </span>
               <span className="hidden text-left xl:block">
@@ -756,6 +773,12 @@ function Topbar({
               <UserRound />
               Profile & settings
             </DropdownMenuItem>
+            {pwa.canInstall ? (
+              <DropdownMenuItem onClick={() => void pwa.install()}>
+                <MonitorDown className="size-4" />
+                Install app
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onClick={() => setSecurityOpen(true)}>
               <ShieldCheck />
               Security & sessions
@@ -779,17 +802,6 @@ const MemoTopbar = memo(Topbar);
 
 const SIDEKICK_WIDE_STORAGE_KEY = "swarnagrow.sidekickWide";
 
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-  return matches;
-}
 
 function AdminShellGrid({
   children,
@@ -803,11 +815,9 @@ function AdminShellGrid({
   onToggleAssistant?: () => void;
 }) {
   const storedCollapsed = useAppSelector((state) => state.ui.sidebarCollapsed);
-  const roomy = useMediaQuery("(min-width: 1680px)");
-  // Give the page room: while Sidekick is docked on a typical laptop screen the
-  // menu shrinks to icons, so cards don't get squeezed between two panels.
-  const forceCompact = assistantOpen && !roomy;
-  const collapsed = storedCollapsed || forceCompact;
+  // Sidekick is a modal over the page, so the menu and page never resize for it.
+  const forceCompact = false;
+  const collapsed = storedCollapsed;
   return (
     <div className="min-h-screen bg-[#fbf8f5]">
       <div className="fixed inset-y-0 left-0 z-40 hidden lg:block">
@@ -827,8 +837,7 @@ function AdminShellGrid({
           <main className="min-h-[calc(100vh-4.5rem)] p-4 md:p-6 lg:p-8">
             <div
               className={cn(
-                "mx-auto space-y-7",
-                assistantOpen ? "max-w-[90rem]" : "max-w-[105rem]",
+                "mx-auto max-w-[105rem] space-y-7",
               )}
             >
               {children}
@@ -880,13 +889,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     if (pathname) recordPortalNavigation(pathname);
   }, [pathname]);
 
+  useEffect(() => {
+    registerAdminServiceWorker();
+  }, []);
+
   const sessionReady =
     mounted && hydrated && Boolean(session) && realmHasStoredSession("tenant");
 
   if (!sessionReady) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#fbf8f5]">
-        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[#730321]" />
+        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[var(--wine)]" />
       </div>
     );
   }
@@ -894,10 +907,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const showAssistant = hasPermission(session?.user, "report.read");
 
   return (
+    <TenantBrandingProvider>
     <TourProvider
       onTourStart={() => {
-        // On phones and tablets Sidekick covers the page — step aside so the guide is visible.
-        if (!window.matchMedia("(min-width: 1024px)").matches) setAssistantOpen(false);
+        // Sidekick is a modal over the page: close it so the guide's spotlight is never behind it.
+        setAssistantOpen(false);
       }}
     >
       <AdminShellGrid
@@ -919,5 +933,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <PaymentSuccessHost />
       <WelcomeTourPrompt />
     </TourProvider>
+    </TenantBrandingProvider>
   );
 }

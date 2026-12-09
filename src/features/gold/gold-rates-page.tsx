@@ -1,18 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Switch } from "@/components/ui/switch";
 import { useAppSelector } from "@/src/store/hooks";
 import { hasPermission } from "@/src/lib/permissions";
 import { schemeGoldRateNotificationPreview } from "@/src/lib/gold-rate-notification-ui";
 import { useExternalValueSync } from "@/src/hooks/use-external-value-sync";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Clock3,
-  Plus,
-  Scale,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -24,7 +19,6 @@ import {
 } from "recharts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -46,8 +40,6 @@ import { cn } from "@/lib/utils";
 import { PaginatedDataTable } from "@/src/components/common/paginated-data-table";
 import {
   FieldLabel,
-  PageHeader,
-  StatCard,
   Surface,
 } from "@/src/components/common/page-parts";
 import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
@@ -55,7 +47,11 @@ import {
   useActingBranchId,
   useActingBranchKey,
 } from "@/src/hooks/use-acting-branch-id";
-import { idempotencyKey, money } from "@/src/lib/format";
+import { formatDateTime, formatIsoDate, idempotencyKey, money } from "@/src/lib/format";
+import { DataTable } from "@/src/components/common/data-table";
+import { MoneyInput } from "@/src/components/common/amount-inputs";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { HeroStat, HeroStatusPill, SectionHero } from "@/src/components/admin-ui/section-hero";
 import { emptyPageMeta } from "@/src/lib/cursor-pagination";
 import { useCursorPagination } from "@/src/hooks/use-cursor-pagination";
 import {
@@ -81,7 +77,18 @@ function trendLabel(row: {
     const d = new Date(`${row.effectiveAt.slice(0, 10)}T12:00:00`);
     return d.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
   }
-  return row.effectiveAt.slice(0, 12);
+  const t = Date.parse(row.effectiveAt);
+  if (Number.isFinite(t)) return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  // Display strings like "14 Sep 2026, 09:00" → "14 Sep"
+  return row.effectiveAt.split(",")[0].split(" ").slice(0, 2).join(" ").replace(/^0/, "");
+}
+
+/** "2026-12-06" or an ISO time → "6 Dec 2026" / "6 Dec 2026, 9:30 am". Other text passes through. */
+function formatEffective(value: string | null | undefined) {
+  if (!value || value === "—") return "—";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatIsoDate(value);
+  const t = Date.parse(value);
+  return Number.isFinite(t) ? formatDateTime(value) : value;
 }
 
 export function GoldRatesPage() {
@@ -111,7 +118,8 @@ export function GoldRatesPage() {
   const { data: branchesData } = useGetBranchesQuery({ limit: 100 });
   const branches = branchesData?.items ?? [];
   const [addRate] = useAddGoldRateMutation();
-  const [rate, setRate] = useState(7225);
+  const [rate, setRate] = useState(0);
+  const [rateText, setRateText] = useState("");
   const [branch, setBranch] = useExternalValueSync(actingBranchId ?? "ALL");
   const [rateTouched, setRateTouched] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -194,35 +202,71 @@ export function GoldRatesPage() {
   const changePct =
     previous > 0 ? Math.abs((change / previous) * 100).toFixed(2) : "0.00";
 
+  // "Set today's rate" on the Today's rates page links here with ?publish=1.
+  const searchParams = useSearchParams();
+  const autoOpened = useRef(false);
+  const ready = !query.isLoading && !currentQuery.isLoading;
+  useEffect(() => {
+    if (autoOpened.current || !ready || searchParams?.get("publish") !== "1") return;
+    autoOpened.current = true;
+    if (current.ratePerGram > 0) {
+      setRateText(String(current.ratePerGram));
+      setRate(current.ratePerGram);
+    }
+    setDialogOpen(true);
+  }, [ready, searchParams, current.ratePerGram, setRateText]);
+
   if (query.isLoading) return <PageSkeleton />;
   if (query.isError || !query.data)
     return <QueryError error={query.error} onRetry={query.refetch} />;
 
   return (
     <>
-      <PageHeader
-        eyebrow="Money & fulfilment"
-        title="Gold rates"
-        description="Daily rates for gold-weight scheme payments and liability calculations."
+      <SectionHero
+        eyebrow="Money · Rates"
+        title="Scheme gold rate"
+        description="Today's 22K rate. Gold-weight scheme payments and scheme values use it. Store and digital gold have their own rates."
+        status={
+          current.ratePerGram > 0 ? (
+            <HeroStatusPill tone={current.isSetForToday ? "live" : "paused"}>
+              {current.isSetForToday ? "Set for today" : "Not updated today"}
+            </HeroStatusPill>
+          ) : (
+            <HeroStatusPill tone="off">No rate yet</HeroStatusPill>
+          )
+        }
         actions={
           <ActionDialog
             open={dialogOpen}
             onOpenChange={(open) => {
               setDialogOpen(open);
+              if (open && !rateText && current.ratePerGram > 0) {
+                setRateText(String(current.ratePerGram));
+                setRate(current.ratePerGram);
+              }
               if (!open) {
                 setRateTouched(false);
                 setNotifyCustomers(false);
               }
             }}
             trigger={
-              <Button data-tour="goldrate-add" onClick={() => setDialogOpen(true)}>
+              <Button
+                data-tour="goldrate-add"
+                onClick={() => {
+                  if (!rateText && current.ratePerGram > 0) {
+                    setRateText(String(current.ratePerGram));
+                    setRate(current.ratePerGram);
+                  }
+                  setDialogOpen(true);
+                }}
+              >
                 <Plus />
-                Add gold rate
+                Set today&apos;s rate
               </Button>
             }
             tourId="goldrate"
-            title="Set gold rate"
-            description="The new rate is immutable and becomes effective on the business date below (IST)."
+            title="Set today's scheme rate"
+            description="Once published a rate can't be edited. Publish a new one if you need to correct it."
             actionLabel="Publish rate"
             submitDisabled={!goldRateFormReady(rate, effectiveDate) || submitting}
             onSubmit={async () => {
@@ -267,35 +311,31 @@ export function GoldRatesPage() {
             }}
           >
             <div className="grid gap-4">
-              <div>
-                <FieldLabel>Effective date</FieldLabel>
-                <Input
-                  value={effectiveDate}
-                  readOnly
-                  className="h-11 bg-muted/40 font-mono text-sm"
-                />
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Published rates use today&apos;s business date (YYYY-MM-DD).
-                </p>
+              <div className="flex items-center justify-between rounded-xl bg-surface-soft px-4 py-3 text-sm">
+                <span className="text-ink-muted">Applies from</span>
+                <span className="font-semibold text-ink">Today, {formatIsoDate(effectiveDate)}</span>
               </div>
               <div>
-                <FieldLabel>Rate per gram</FieldLabel>
-                <Input
-                  type="number"
-                  min={0.01}
-                  step={0.01}
-                  value={rate || ""}
-                  onChange={(e) => {
+                <FieldLabel>22K rate per gram</FieldLabel>
+                <MoneyInput
+                  value={rateText}
+                  onValueChange={(next) => {
                     setRateTouched(true);
-                    setRate(Number(e.target.value));
+                    setRateText(next);
+                    const paise = rupeesInputToPaiseExact(next);
+                    setRate(paise != null ? paise / 100 : 0);
                   }}
                   className={cn(
                     "h-12 text-lg font-bold",
                     rateError && "border-red-600",
                   )}
                   aria-invalid={Boolean(rateError)}
+                  placeholder="7,225.00"
                 />
                 <FormFieldError message={rateError} />
+                {current.ratePerGram > 0 ? (
+                  <p className="mt-1 text-xs text-ink-muted">Current rate {money(current.ratePerGram)}</p>
+                ) : null}
               </div>
               <div>
                 <FieldLabel>Applies to</FieldLabel>
@@ -313,17 +353,15 @@ export function GoldRatesPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="rounded-xl border border-[#e9d8ab] bg-[#fff9e9] p-4 text-sm">
-                Payments on gold-weight plans use the latest effective rate for
-                the customer&apos;s branch (branch-specific rate, else
-                tenant-wide rate).
-              </div>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                A branch rate wins over the all-branches rate for customers of that branch.
+              </p>
               {canNotify ? (
                 <div className="flex items-center justify-between rounded-xl border p-4">
                   <div>
                     <p className="font-medium text-[#28161a]">Notify customers</p>
                     <p className="text-xs text-muted-foreground">
-                      Optional push when this 22K scheme rate becomes effective (IST business date).
+                      Send a push to customers when this rate goes live.
                     </p>
                   </div>
                   <Switch checked={notifyCustomers} onCheckedChange={setNotifyCustomers} />
@@ -340,35 +378,28 @@ export function GoldRatesPage() {
             </div>
           </ActionDialog>
         }
-      />
-      <RatesWorkspaceHub />
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard
-          icon={Scale}
-          label="Current rate / gram"
-          value={money(current.ratePerGram)}
-          detail={`${current.branch} · ${current.effectiveAt}${current.isSetForToday ? " · set for today" : ""}`}
+      >
+        <HeroStat
+          label="Rate per gram (22K)"
+          value={current.ratePerGram > 0 ? money(current.ratePerGram) : "—"}
+          detail={current.branch}
         />
-        <StatCard
-          icon={change >= 0 ? ArrowUpRight : ArrowDownRight}
-          label="Change from previous"
-          value={`${change >= 0 ? "+" : ""}${money(change)}`}
+        <HeroStat
+          label="Change"
+          value={previousEntry ? `${change >= 0 ? "+" : "−"}${money(Math.abs(change))}` : "—"}
           detail={previousEntry ? `${changePct}% vs the previous rate` : "No earlier rate to compare"}
-          tone={change >= 0 ? "green" : "red"}
         />
-        <StatCard
-          icon={Clock3}
-          label="Last updated by"
-          value={current.enteredBy}
-          detail={current.effectiveAt}
-          tone="cream"
+        <HeroStat
+          label="Last set"
+          value={formatEffective(current.effectiveAt)}
+          detail={current.enteredBy !== "—" ? `by ${current.enteredBy}` : undefined}
         />
-      </div>
-      <Surface title="Rate trend" description="Last 14 entries in scope">
-        <div className="h-[360px] p-5">
+      </SectionHero>
+      <Surface title="Rate trend" description="Last 14 rates">
+        <div className="h-[260px] p-5">
           {trend.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No rate history in this branch scope yet.
+              No rates yet for this branch.
             </p>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
@@ -409,11 +440,49 @@ export function GoldRatesPage() {
           )}
         </div>
       </Surface>
+      <Surface title="Rate history" description="Every rate ever published. Rates can't be edited.">
+        <PaginatedDataTable
+          rows={history}
+          page={page}
+          pageIndex={pager.pageIndex}
+          onNext={() => pager.goNext(page.nextCursor)}
+          onPrevious={pager.goPrevious}
+          canPrevious={pager.canPrevious}
+          columns={[
+            {
+              key: "date",
+              header: "Effective at",
+              render: (r) => formatEffective(r.effectiveAt),
+            },
+            {
+              key: "rate",
+              header: "Rate / gram",
+              render: (r) => <strong>{money(r.ratePerGram)}</strong>,
+            },
+            { key: "branch", header: "Applies to", render: (r) => r.branch },
+            { key: "by", header: "Entered by", render: (r) => r.enteredBy },
+            {
+              key: "diff",
+              header: "Change",
+              render: (r) => {
+                if (r.movement == null)
+                  return <span className="text-muted-foreground">—</span>;
+                const up = r.movement >= 0;
+                return (
+                  <span className={up ? "text-emerald-700" : "text-red-700"}>
+                    {up ? "+" : "−"}
+                    {money(Math.abs(r.movement))}
+                  </span>
+                );
+              },
+            },
+          ]}
+        />
+      </Surface>
       {canNotify ? (
         <Surface
-          title="Rate push notifications"
-          description="Scheme gold-rate FCM campaigns (does not require ecommerce)."
-          className="mt-6"
+          title="Rate notifications sent"
+          description="Pushes sent to customers when a scheme rate went live."
         >
           {notifyQuery.isLoading ? (
             <p className="p-4 text-sm text-muted-foreground">Loading…</p>
@@ -421,52 +490,39 @@ export function GoldRatesPage() {
             <QueryError error={notifyQuery.error} onRetry={notifyQuery.refetch} />
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead>
-                    <tr className="border-b text-muted-foreground">
-                      <th className="p-3 font-medium">Title</th>
-                      <th className="p-3 font-medium">Rate</th>
-                      <th className="p-3 font-medium">Effective</th>
-                      <th className="p-3 font-medium">Status</th>
-                      <th className="p-3 font-medium">Delivered</th>
-                      <th className="p-3 font-medium">Failed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {notifyItems.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="p-4 text-muted-foreground">
-                          No rate notifications yet.
-                        </td>
-                      </tr>
-                    ) : (
-                      notifyItems.map((row: Record<string, unknown>) => (
-                        <tr key={String(row.id)} className="border-b border-[#f0e8e4]">
-                          <td className="p-3 font-medium">{String(row.title ?? "—")}</td>
-                          <td className="p-3">
-                            {row.ratePerGramPaise != null
-                              ? money(Number(row.ratePerGramPaise) / 100)
-                              : "—"}
-                          </td>
-                          <td className="p-3 text-muted-foreground">
-                            {String(row.schemeEffectiveDate ?? row.effectiveAt ?? "—")}
-                          </td>
-                          <td className="p-3">
-                            <StatusBadge status={String(row.status ?? "UNKNOWN")} />
-                          </td>
-                          <td className="p-3">
-                            {Number((row.stats as { delivered?: number })?.delivered ?? 0)}
-                          </td>
-                          <td className="p-3">
-                            {Number((row.stats as { failed?: number })?.failed ?? 0)}
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable
+                minWidth="640px"
+                emptyTitle="No rate notifications yet"
+                rows={notifyItems.map((row: Record<string, unknown>) => ({ ...row, id: String(row.id) }) as Record<string, unknown> & { id: string })}
+                columns={[
+                  { key: "title", header: "Message", render: (row) => <span className="font-medium">{String(row.title ?? "—")}</span> },
+                  {
+                    key: "rate",
+                    header: "Rate",
+                    render: (row) => (row.ratePerGramPaise != null ? money(Number(row.ratePerGramPaise) / 100) : "—"),
+                  },
+                  {
+                    key: "when",
+                    header: "Goes live",
+                    render: (row) => formatEffective(String(row.schemeEffectiveDate ?? row.effectiveAt ?? "")),
+                  },
+                  { key: "status", header: "Status", render: (row) => <StatusBadge status={String(row.status ?? "UNKNOWN")} /> },
+                  {
+                    key: "delivered",
+                    header: "Delivered",
+                    render: (row) => {
+                      const st = row.stats as { delivered?: number; failed?: number } | undefined;
+                      const failed = Number(st?.failed ?? 0);
+                      return (
+                        <span className="tabular-nums">
+                          {Number(st?.delivered ?? 0)}
+                          {failed ? <span className="text-bad"> · {failed} failed</span> : null}
+                        </span>
+                      );
+                    },
+                  },
+                ]}
+              />
               <CursorPagination
                 page={notifyPage}
                 pageIndex={notifyPager.pageIndex}
@@ -479,45 +535,7 @@ export function GoldRatesPage() {
           )}
         </Surface>
       ) : null}
-      <Surface title="Rate history" description="Immutable audit trail">
-        <PaginatedDataTable
-          rows={history}
-          page={page}
-          pageIndex={pager.pageIndex}
-          onNext={() => pager.goNext(page.nextCursor)}
-          onPrevious={pager.goPrevious}
-          canPrevious={pager.canPrevious}
-          columns={[
-            {
-              key: "date",
-              header: "Effective at",
-              render: (r) => r.effectiveAt,
-            },
-            {
-              key: "rate",
-              header: "Rate / gram",
-              render: (r) => <strong>{money(r.ratePerGram)}</strong>,
-            },
-            { key: "branch", header: "Scope", render: (r) => r.branch },
-            { key: "by", header: "Entered by", render: (r) => r.enteredBy },
-            {
-              key: "diff",
-              header: "Movement",
-              render: (r) => {
-                if (r.movement == null)
-                  return <span className="text-muted-foreground">—</span>;
-                const up = r.movement >= 0;
-                return (
-                  <span className={up ? "text-emerald-700" : "text-red-700"}>
-                    {up ? "+" : ""}
-                    {money(r.movement)}
-                  </span>
-                );
-              },
-            },
-          ]}
-        />
-      </Surface>
+      <RatesWorkspaceHub />
     </>
   );
 }

@@ -44,7 +44,7 @@ export function PositionChangedDialog({
                 {money(previousAmount)}
               </p>
             </div>
-            <div className="rounded-xl border-2 border-[#730321] bg-[#fff8f8] p-4">
+            <div className="rounded-xl border-2 border-[var(--wine)] bg-[#fff8f8] p-4">
               <p className="text-xs text-muted-foreground">Now</p>
               <p className="text-lg font-bold">{money(newAmount)}</p>
             </div>

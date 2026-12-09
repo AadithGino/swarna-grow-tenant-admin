@@ -40,6 +40,7 @@ export const NAV_PERMISSIONS: Record<string, string[]> = {
   "/payments/needing-attention": ["ecommerce.read", "digital-metals.read"],
   "/maturity": ["customer.read", "redemption.read", "redemption.write"],
   "/gold-rates": ["gold-rate.read", "gold-rate.write"],
+  "/rates": ["gold-rate.read", "gold-rate.write", "ecommerce.read", "digital-metals.read"],
   "/reminders": ["message.read", "settings.read"],
   "/reports": ["report.read"],
   "/support": ["grievance.read"],

@@ -48,6 +48,7 @@ import {
   formatAgentTime,
   formatAgentWeight,
 } from "@/src/components/agent/agent-ui";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const HISTORY_PAGE_SIZE = 20;
 
@@ -109,7 +110,7 @@ function AgentPaymentHistoryRow({ payment }: { payment: AgentPayment }) {
               className={`rounded-full px-2 py-0.5 text-[0.68rem] font-black ${
                 payment.mode === "CASH"
                   ? "bg-[#fff3d7] text-[#996800]"
-                  : "bg-[#f7edf0] text-[#730321]"
+                  : "bg-[#f7edf0] text-[var(--wine)]"
               }`}
             >
               {formatAgentPaymentMode(payment.mode)}
@@ -166,7 +167,7 @@ function AgentCollectionsHistoryList() {
           <button
             type="button"
             onClick={loadMore}
-            className="text-xs font-black text-[#730321] hover:underline"
+            className="text-xs font-black text-[var(--wine)] hover:underline"
           >
             Load more
           </button>
@@ -193,14 +194,14 @@ export function AgentHistoryPage() {
         <button
           type="button"
           onClick={() => setTab("COLLECTIONS")}
-          className={`rounded-lg px-4 py-2 text-sm font-black ${tab === "COLLECTIONS" ? "bg-white text-[#730321] shadow-sm" : "text-[#766c6f]"}`}
+          className={`rounded-lg px-4 py-2 text-sm font-black ${tab === "COLLECTIONS" ? "bg-white text-[var(--wine)] shadow-sm" : "text-[#766c6f]"}`}
         >
           Collections
         </button>
         <button
           type="button"
           onClick={() => setTab("HANDOVERS")}
-          className={`rounded-lg px-4 py-2 text-sm font-black ${tab === "HANDOVERS" ? "bg-white text-[#730321] shadow-sm" : "text-[#766c6f]"}`}
+          className={`rounded-lg px-4 py-2 text-sm font-black ${tab === "HANDOVERS" ? "bg-white text-[var(--wine)] shadow-sm" : "text-[#766c6f]"}`}
         >
           Cash submissions
         </button>
@@ -246,7 +247,8 @@ export function AgentHandoverPage() {
   const [create, state] = useCreateAgentHandoverMutation();
   const [amount, setAmount] = useState("");
   const [remarks, setRemarks] = useState("");
-  const amountPaise = Math.round(Number(amount || 0) * 100);
+  // Invalid entries (more than 2 decimals, "1e3", …) become 0 and are blocked by submit.
+  const amountPaise = rupeesInputToPaiseExact(amount || "0") ?? 0;
   const max =
     summary.data?.availableForHandoverPaise ??
     Math.max(
@@ -290,7 +292,7 @@ export function AgentHandoverPage() {
             Submission amount
           </Label>
           <div className="relative mt-2">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-[#730321]">₹</span>
+            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-[var(--wine)]">₹</span>
             <Input
               id="handover-amount"
               inputMode="decimal"
@@ -299,7 +301,7 @@ export function AgentHandoverPage() {
               className="h-15 rounded-2xl pl-11 text-2xl font-black"
             />
           </div>
-          <button type="button" onClick={() => setAmount(String(max / 100))} className="mt-2 text-xs font-black text-[#730321]">
+          <button type="button" onClick={() => setAmount(String(max / 100))} className="mt-2 text-xs font-black text-[var(--wine)]">
             Use full available amount
           </button>
           <div className="mt-5">
@@ -321,7 +323,7 @@ export function AgentHandoverPage() {
           <Button
             onClick={submit}
             disabled={state.isLoading || max === 0}
-            className="mt-5 h-12 w-full rounded-xl bg-[#730321] text-base font-black hover:bg-[#5d0219]"
+            className="mt-5 h-12 w-full rounded-xl bg-[var(--wine)] text-base font-black hover:bg-[#5d0219]"
           >
             {state.isLoading ? "Submitting…" : "Submit cash for acceptance"}
           </Button>
@@ -376,7 +378,7 @@ export function AgentPaymentDetailPage({ id }: { id: string }) {
         </div>
         <div className="space-y-4 p-5 text-sm sm:p-6">
           <div className="flex items-start gap-3 rounded-2xl border border-[#eee6e1] bg-[#fdf9f6] p-4">
-            <UserRound className="mt-0.5 size-5 shrink-0 text-[#730321]" />
+            <UserRound className="mt-0.5 size-5 shrink-0 text-[var(--wine)]" />
             <div className="min-w-0 flex-1">
               <p className="font-black text-[#281b20]">{item.customer.name}</p>
               {item.customer.mobile ? <p className="mt-0.5 text-xs text-[#857b7e]">{item.customer.mobile}</p> : null}
@@ -385,7 +387,7 @@ export function AgentPaymentDetailPage({ id }: { id: string }) {
               ) : null}
               <Link
                 href={`/agent/customers/${item.customer.id}`}
-                className="mt-2 inline-block text-xs font-black text-[#730321] hover:underline"
+                className="mt-2 inline-block text-xs font-black text-[var(--wine)] hover:underline"
               >
                 View customer
               </Link>
@@ -435,7 +437,7 @@ export function AgentPaymentDetailPage({ id }: { id: string }) {
               type="button"
               onClick={downloadReceipt}
               disabled={downloading || item.status !== "SUCCESS"}
-              className="h-11 flex-1 rounded-xl bg-[#730321] font-black hover:bg-[#5d0219]"
+              className="h-11 flex-1 rounded-xl bg-[var(--wine)] font-black hover:bg-[#5d0219]"
             >
               <Download className="mr-2 size-4" />
               {downloading ? "Downloading…" : "Download PDF receipt"}
@@ -476,7 +478,7 @@ function HandoverTimeline({ events }: { events: AgentHandoverTimelineEvent[] }) 
         {events.map((ev, index) => (
           <li key={`${ev.event}-${index}`} className="relative flex gap-3 pl-1">
             <span
-              className={`mt-1 grid size-8 shrink-0 place-items-center rounded-full text-xs font-black ${index === events.length - 1 ? "bg-[#730321] text-white" : "bg-[#f5efef] text-[#730321]"}`}
+              className={`mt-1 grid size-8 shrink-0 place-items-center rounded-full text-xs font-black ${index === events.length - 1 ? "bg-[var(--wine)] text-white" : "bg-[#f5efef] text-[var(--wine)]"}`}
             >
               {index + 1}
             </span>
@@ -547,7 +549,7 @@ export function AgentHandoverDetailPage({ id }: { id: string }) {
         <div className="space-y-3 p-5 text-sm sm:p-6">
           {item.branch?.name ? (
             <div className="flex items-center gap-2 rounded-xl border border-[#eee6e1] bg-[#fdf9f6] px-3 py-2.5 text-xs">
-              <Building2 className="size-4 shrink-0 text-[#730321]" />
+              <Building2 className="size-4 shrink-0 text-[var(--wine)]" />
               <span>
                 Submitted to <span className="font-black text-[#281b20]">{item.branch.name}</span>
                 {item.branch.code ? ` (${item.branch.code})` : ""}

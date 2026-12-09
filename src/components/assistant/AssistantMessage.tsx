@@ -264,7 +264,7 @@ function HowIGotThis({ bundle }: { bundle: AssistantBundle }) {
               {[f.subject, f.dateRange, f.grouping].filter(Boolean).join(" · ")}
             </p>
           ) : null}
-          <p className="text-[11px]">Every figure comes from your live Swarna Grow data — nothing is estimated.</p>
+          <p className="text-[11px]">Every figure comes from your live data — nothing is estimated.</p>
         </div>
       ) : null}
     </div>
@@ -286,7 +286,7 @@ function GuideCard({ guide }: { guide: AssistantGuide }) {
           <Footprints className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a6f2a]">On-screen guide</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--gold)]">On-screen guide</p>
           <p className="mt-0.5 text-[14.5px] font-bold leading-snug text-[var(--sk-ink)]">{tour.title}</p>
           <p className="mt-0.5 text-[12px] text-[var(--sk-ink-2)]">
             {tour.steps.length} steps · ≈ {tour.minutes} min{done ? " · done before" : ""}

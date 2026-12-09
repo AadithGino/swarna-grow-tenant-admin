@@ -165,7 +165,7 @@ function BlockerHints({
           {b.code && CHECKOUT_BLOCKER_TAX_LINK.has(b.code) ? (
             <>
               {" "}
-              <Link href="/ecommerce/tax" className="font-semibold text-[#730321] underline">
+              <Link href="/ecommerce/tax" className="font-semibold text-[var(--wine)] underline">
                 Tax settings
               </Link>
             </>
@@ -217,7 +217,7 @@ function ComponentLinesEditor({
         </Button>
       </div>
       <BlockerHints blockers={blockers} fieldKey={fieldKey} />
-      <div className="hidden grid-cols-[100px_minmax(0,1fr)_88px_40px] gap-2 px-1 text-xs font-bold uppercase tracking-wide text-muted-foreground sm:grid">
+      <div className="hidden grid-cols-[100px_minmax(0,1fr)_88px_40px] gap-2 px-1 text-xs font-bold   text-muted-foreground sm:grid">
         <span>Key</span>
         <span>Label on receipt</span>
         <span>Rate %</span>
@@ -233,7 +233,7 @@ function ComponentLinesEditor({
             value={line.componentKey}
             disabled={disabled}
             onChange={(e) => updateLine(index, { componentKey: e.target.value })}
-            className="h-10 font-mono uppercase"
+            className="h-10 font-mono "
           />
           <Input
             placeholder="Central GST"
@@ -288,6 +288,14 @@ export function EcommerceCheckoutTaxPanel({
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-4 py-3 text-sm">
+        <p className="text-ink-muted">
+          Most shops set GST once in Business &amp; GST. Change the fields below only if your accountant gave you a custom setup.
+        </p>
+        <Link href="/settings/business-gst" className="shrink-0 font-semibold text-wine hover:underline">
+          Open Business &amp; GST
+        </Link>
+      </div>
       <div>
         <FieldLabel>How should tax appear at payment?</FieldLabel>
         <Select
@@ -331,7 +339,7 @@ export function EcommerceCheckoutTaxPanel({
                 value={form.sellerGstin}
                 disabled={disabled}
                 onChange={(e) => setForm({ ...form, sellerGstin: e.target.value })}
-                className="h-11 font-mono uppercase"
+                className="h-11 font-mono "
               />
               <BlockerHints blockers={blockers} fieldKey="sellerGstin" />
             </div>
@@ -366,33 +374,6 @@ export function EcommerceCheckoutTaxPanel({
                 className="h-11 font-mono"
               />
               <BlockerHints blockers={blockers} fieldKey="defaultItemTaxClassification" />
-            </div>
-          </div>
-
-          <div className="grid gap-4 rounded-xl border border-[#eaded9] bg-white p-4 sm:grid-cols-2">
-            <div>
-              <FieldLabel>Accountant sign-off reference</FieldLabel>
-              <Input
-                value={form.accountantSignOffReference}
-                disabled={disabled}
-                onChange={(e) =>
-                  setForm({ ...form, accountantSignOffReference: e.target.value })
-                }
-                placeholder="Email / memo / file ref"
-                className="h-11"
-              />
-              <BlockerHints blockers={blockers} fieldKey="accountantSignOffReference" />
-            </div>
-            <div>
-              <FieldLabel>Accountant approved on</FieldLabel>
-              <Input
-                type="datetime-local"
-                value={form.accountantApprovedAt}
-                disabled={disabled}
-                onChange={(e) => setForm({ ...form, accountantApprovedAt: e.target.value })}
-                className="h-11"
-              />
-              <BlockerHints blockers={blockers} fieldKey="accountantApprovedAt" />
             </div>
           </div>
 

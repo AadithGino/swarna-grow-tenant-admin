@@ -41,9 +41,9 @@ export function AlertsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Operations"
+        eyebrow="Overview"
         title="Alert centre"
-        description="Cash, quotas, webhooks, redemptions, and configuration items that need attention."
+        description="Things that need your attention today: the gold rate, cash, message quota and payments."
         actions={
           <Button variant="outline" asChild>
             <Link href="/">Back to dashboard</Link>

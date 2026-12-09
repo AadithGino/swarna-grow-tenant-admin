@@ -120,9 +120,9 @@ export function EcommerceOrderCancellationJourney({
       </Notice>
 
       <div className="rounded-xl border border-[#eaded9] bg-[#faf7f5] p-4 space-y-2">
-        <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">Refund consequence</p>
+        <p className="text-xs font-bold   text-[var(--gold)]">Refund consequence</p>
         <p className="text-[#28161a]">{reviewSummary.refund}</p>
-        <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a] pt-2">Stock consequence</p>
+        <p className="text-xs font-bold   text-[var(--gold)] pt-2">Stock consequence</p>
         <p className="text-[#28161a]">{reviewSummary.stock}</p>
       </div>
 

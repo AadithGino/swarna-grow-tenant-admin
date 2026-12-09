@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Coins,
   Download,
@@ -81,6 +81,10 @@ import {
 import { paymentHasGoldAccrual } from "@/src/lib/gold-payment-display";
 import { emptyPageMeta } from "@/src/lib/cursor-pagination";
 import { useCursorPagination } from "@/src/hooks/use-cursor-pagination";
+import { useUrlAction } from "@/src/hooks/use-url-action";
+import { recordRecentCustomer } from "@/src/lib/recent-customers";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Ban, MoreHorizontal, UserX } from "lucide-react";
 import {
   useCreatePaymentLinkMutation,
   useGetCustomerMessagesQuery,
@@ -102,6 +106,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
   const router = useRouter();
   const { schemesEnabled } = useSavingsSchemesEnabled();
   const [editOpen, setEditOpen] = useState(false);
+  const openCollect = useUrlAction("collect");
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [kycOpen, setKycOpen] = useState(false);
   const [nomineeOpen, setNomineeOpen] = useState(false);
@@ -183,6 +188,17 @@ export function CustomerDetailPage({ id }: { id: string }) {
     customerId: id,
     ...messagePager.queryParams,
   });
+  // Remember for the ⌘K "Recently opened" list.
+  const recentRow = customerQuery.data
+    ? { id, name: String((customerQuery.data as { name?: string }).name ?? ""), subtitle: (() => {
+        const c = customerQuery.data as { customerNumber?: string; customerCode?: string; mobile?: string; phone?: string; maskedMobile?: string };
+        return [c.customerNumber ?? c.customerCode, c.mobile ?? c.phone ?? c.maskedMobile].filter(Boolean).join(" · ");
+      })() }
+    : null;
+  useEffect(() => {
+    if (recentRow?.name) recordRecentCustomer(recentRow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per customer
+  }, [recentRow?.id, recentRow?.name]);
   if (customerQuery.isLoading || (schemesEnabled && schemesOverviewQuery.isLoading))
     return <PageSkeleton cards={5} />;
   if (customerQuery.isError || !customerQuery.data)
@@ -372,6 +388,7 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 customerId={id}
                 customer={customer.name}
                 disabled={payableEnrollments.length === 0}
+                defaultOpen={openCollect && payableEnrollments.length > 0}
               />
             ) : null}
           </>
@@ -572,41 +589,47 @@ export function CustomerDetailPage({ id }: { id: string }) {
                 </div>
               </ActionDialog>
             </PermissionGate>
-            <Button
-              variant="outline"
-              size="sm"
-              className="shrink-0 border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800"
-              onClick={() => {
-                if (
-                  customer.status === "BLOCKED" ||
-                  customer.status === "INACTIVE"
-                ) {
-                  setStatusMode("restore");
-                } else {
-                  setStatusMode("deactivate");
-                }
-                setStatusOpen(true);
-              }}
-            >
-              {customer.status === "BLOCKED"
-                ? "Unblock"
-                : customer.status === "INACTIVE"
-                  ? "Reactivate"
-                  : "Deactivate"}
-            </Button>
-            {customer.status === "ACTIVE" ? (
+            {customer.status === "BLOCKED" || customer.status === "INACTIVE" ? (
               <Button
                 variant="outline"
                 size="sm"
-                className="shrink-0 border-red-200 bg-white text-red-700 hover:bg-red-50 hover:text-red-800"
+                className="shrink-0"
                 onClick={() => {
-                  setStatusMode("block");
+                  setStatusMode("restore");
                   setStatusOpen(true);
                 }}
               >
-                Block customer
+                {customer.status === "BLOCKED" ? "Unblock" : "Reactivate"}
               </Button>
-            ) : null}
+            ) : (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="shrink-0 gap-1.5" aria-label="More customer actions">
+                    <MoreHorizontal className="size-4" /> More
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuItem
+                    className="text-red-700 focus:text-red-800"
+                    onSelect={() => {
+                      setStatusMode("deactivate");
+                      setStatusOpen(true);
+                    }}
+                  >
+                    <UserX className="size-4" /> Deactivate customer
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className="text-red-700 focus:text-red-800"
+                    onSelect={() => {
+                      setStatusMode("block");
+                      setStatusOpen(true);
+                    }}
+                  >
+                    <Ban className="size-4" /> Block customer
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
       </Surface>

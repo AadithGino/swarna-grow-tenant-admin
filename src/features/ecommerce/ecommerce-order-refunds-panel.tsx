@@ -77,7 +77,7 @@ export function EcommerceOrderRefundsPanel({
     <div className="space-y-5" data-testid="ecommerce-order-refunds-panel">
       {captureObligation ? (
         <div className="rounded-xl border border-[#eaded9] bg-[#fffdf8] p-5 text-sm space-y-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">Capture obligation</p>
+          <p className="text-xs font-bold   text-[var(--gold)]">Capture obligation</p>
           <p className="font-medium text-[#28161a]">{captureObligation.label}</p>
           <p className="tabular-nums font-bold">{formatOrderInr(captureObligation.amountPaise)}</p>
           {captureObligation.refundCaseId ? (

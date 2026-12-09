@@ -17,6 +17,7 @@ import { StatusBadge } from "@/src/components/common/status-badge";
 import { toastApiError } from "@/src/lib/api-error";
 import { idempotencyKey, money } from "@/src/lib/format";
 import {
+  useGetGatewayAccountsQuery,
   useGetGatewaySettlementMismatchesQuery,
   useGetGatewaySettlementRunsQuery,
   useResolveGatewaySettlementMismatchMutation,
@@ -45,6 +46,12 @@ type UploadItem = {
 export function GatewaySettlementPanel() {
   const runs = useGetGatewaySettlementRunsQuery({ limit: 30 });
   const mismatches = useGetGatewaySettlementMismatchesQuery({ status: "OPEN", limit: 100 });
+  const accounts = useGetGatewayAccountsQuery();
+  const accountOptions = accounts.data ?? [];
+  const hasBranchAccounts = accountOptions.length > 1;
+  const [accountKey, setAccountKey] = useState("MAIN");
+  const accountLabel = (key: unknown) =>
+    accountOptions.find((row) => row.gatewayAccountKey === key)?.label ?? "Branch account";
   const [upload, uploadState] = useUploadGatewaySettlementMutation();
   const [resolve, resolveState] = useResolveGatewaySettlementMismatchMutation();
   const [businessDate, setBusinessDate] = useState(
@@ -69,6 +76,7 @@ export function GatewaySettlementPanel() {
         businessDate,
         contentType: "JSON",
         sourceFileName: fileName.trim() || undefined,
+        ...(accountKey !== "MAIN" ? { gatewayAccountKey: accountKey } : {}),
         items,
         idempotencyKey: idempotencyKey(),
       }).unwrap();
@@ -96,6 +104,22 @@ export function GatewaySettlementPanel() {
               <Input maxLength={200} value={fileName} onChange={(e) => setFileName(e.target.value)} />
             </div>
           </div>
+          {hasBranchAccounts && (
+            <div>
+              <FieldLabel>PhonePe account</FieldLabel>
+              <Select value={accountKey} onValueChange={setAccountKey}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {accountOptions.map((row) => (
+                    <SelectItem key={row.gatewayAccountKey} value={row.gatewayAccountKey}>{row.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Each PhonePe account sends its own statement. Upload each one against its account.
+              </p>
+            </div>
+          )}
           <div>
             <FieldLabel>Settlement rows (JSON)</FieldLabel>
             <Textarea
@@ -113,7 +137,14 @@ export function GatewaySettlementPanel() {
             {(runs.data ?? []).slice(0, 8).map((run) => (
               <div key={String(run._id ?? run.id)} className="flex items-center justify-between rounded-lg border p-3 text-sm">
                 <div>
-                  <p className="font-medium">{String(run.businessDate ?? "—")}</p>
+                  <p className="font-medium">
+                    {String(run.businessDate ?? "—")}
+                    {hasBranchAccounts && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {run.gatewayAccountKey && run.gatewayAccountKey !== "MAIN" ? accountLabel(run.gatewayAccountKey) : "Main account"}
+                      </span>
+                    )}
+                  </p>
                   <p className="text-xs text-muted-foreground">
                     Capture {money(Number(run.providerCapturePaise ?? 0) / 100)} · Refund {money(Number(run.providerRefundPaise ?? 0) / 100)}
                   </p>

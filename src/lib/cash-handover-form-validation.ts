@@ -1,3 +1,4 @@
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import { money } from "@/src/lib/format";
 
 export const HANDOVER_REMARKS_MAX = 500;
@@ -15,6 +16,7 @@ export function validateHandoverAmount(
   if (!Number.isFinite(amount) || amount <= 0) {
     return "Enter an amount greater than zero.";
   }
+  if (rupeesInputToPaiseExact(amount) == null) return "Enter the amount with at most 2 decimal places.";
   if (maxSubmit != null && maxSubmit >= 0 && amount - 1e-9 > maxSubmit) {
     return `Amount cannot exceed available to submit (${money(maxSubmit)}).`;
   }
@@ -68,6 +70,7 @@ export function validateHandoverAcceptedAmount(
   if (!Number.isFinite(amountRupee) || amountRupee <= 0) {
     return "Accepted amount must be greater than zero.";
   }
+  if (rupeesInputToPaiseExact(amountRupee) == null) return "Enter the amount with at most 2 decimal places.";
   return undefined;
 }
 

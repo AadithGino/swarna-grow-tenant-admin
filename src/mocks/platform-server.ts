@@ -1,3 +1,4 @@
+import { mockOnlinePaymentsSummary, mockOtpEvents, mockOtpUsage, mockPlatformOnlinePayments, mockPlatformOtpUsage } from "@/src/mocks/usage-report-mocks";
 import {
   auditLogs,
   chartData,
@@ -11,12 +12,35 @@ import {
   platformTenants,
   webhookFailures,
 } from "./platform-data";
+import type { BranchPaymentAccount } from "@/src/types/platform";
 
 export type PlatformMockRequest = { mockKey: string; params?: Record<string, unknown>; body?: Record<string, any> };
 const wait = () => new Promise((resolve) => setTimeout(resolve, 360));
 const byTenant = (id: unknown) => platformTenants.find((tenant) => tenant.id === String(id));
 const byDemoTemplate = (id: unknown) => platformDemoTemplates.find((row) => row.id === String(id));
 const byDemoInstance = (id: unknown) => platformDemoInstances.find((row) => row.id === String(id));
+
+function mockBranchAccount(branch: { id: string; name: string; code: string; status: string }): BranchPaymentAccount {
+  return {
+    branchId: branch.id,
+    branchName: branch.name,
+    branchCode: branch.code,
+    branchActive: branch.status !== "INACTIVE",
+    status: "USES_MAIN",
+    takesNewPayments: false,
+    accountId: null,
+    clientIdMasked: null,
+    clientVersion: null,
+    environment: null,
+    webhookConfigured: false,
+    verificationStatus: null,
+    lastVerifiedAt: null,
+    activatedAt: null,
+    pausedAt: null,
+    updatedAt: null,
+    previousAccounts: 0,
+  };
+}
 
 export async function platformMockRequest({ mockKey, params = {}, body = {} }: PlatformMockRequest) {
   await wait();
@@ -41,7 +65,38 @@ export async function platformMockRequest({ mockKey, params = {}, body = {} }: P
       const q = String(params.q ?? "").toLowerCase(); const status = String(params.status ?? "ALL"); const tier = String(params.tier ?? "ALL");
       return platformTenants.filter((row) => (!q || [row.businessName, row.ownerName, row.ownerMobile, row.city, row.tenantCode].some((v) => v.toLowerCase().includes(q))) && (status === "ALL" || row.status === status) && (tier === "ALL" || row.subscription.tier === tier));
     }
-    case "tenant": return tenant;
+    case "tenant":
+      if (tenant && !(tenant as { customBranding?: unknown }).customBranding) {
+        Object.assign(tenant, {
+          customBranding: { enabled: false, updatedAt: null, hasLogo: false, hasColours: true, displayName: tenant.businessName, primaryColor: "#1f4e79", accentColor: "#e0a526" },
+        });
+      }
+      return tenant;
+    case "setCustomBranding": {
+      const summary = (tenant as unknown as { customBranding: Record<string, unknown> }).customBranding;
+      summary.enabled = Boolean(params.enabled);
+      summary.updatedAt = new Date().toISOString();
+      return summary;
+    }
+    case "tenantLegalPages":
+      return mockLegalPages(String(params.tenantId), tenant?.tenantCode ?? "DEMO");
+    case "saveTenantLegalPages": {
+      const state = mockLegalPages(String(params.tenantId), tenant?.tenantCode ?? "DEMO");
+      for (const kind of ["terms", "privacy"] as const) {
+        const input = (body as Record<string, { customEnabled?: boolean; customHtml?: string } | undefined>)[kind];
+        if (!input) continue;
+        if (input.customHtml !== undefined) state[kind].customHtml = input.customHtml;
+        if (input.customEnabled !== undefined) state[kind].customEnabled = input.customEnabled;
+        state[kind].activeSource = state[kind].customEnabled && state[kind].customHtml.trim() ? "CUSTOM" : "TEMPLATE";
+      }
+      state.updatedAt = new Date().toISOString();
+      return state;
+    }
+    case "platformOnlinePayments": return mockPlatformOnlinePayments();
+    case "platformOtpUsage": return mockPlatformOtpUsage();
+    case "platformTenantOnlinePayments": return mockOnlinePaymentsSummary();
+    case "platformTenantOtpUsage": return mockOtpUsage();
+    case "platformTenantOtpEvents": return mockOtpEvents(params.mobile ? String(params.mobile) : undefined);
     case "createTenant": {
       const id = `tnt_${Date.now()}`; const code = String(body.businessName ?? "JEWELLER").replace(/[^a-z0-9]/gi, "").slice(0, 10).toUpperCase();
       return { tenant: { id, businessName: body.businessName, tenantCode: code, status: "PENDING_SETUP", subscription: { tier: "GROWTH", status: "TRIAL", trialEndsAt: "2026-09-30T00:00:00Z" } }, ownerUser: { id: `${id}_owner`, name: body.ownerName, mobile: body.ownerMobile, role: "TENANT_OWNER", temporaryPassword: "Gd7#kP2wQx", mustChangePassword: true }, defaultBranch: { id: `${id}_br1`, name: body.defaultBranchName || "Main Showroom", code: "MAIN" }, nextSteps: ["PAYMENT_GATEWAY", "GO_LIVE"].map((key) => ({ key, done: false })), welcomeMessageQueued: Boolean(body.sendWelcomeMessage) };
@@ -112,6 +167,46 @@ export async function platformMockRequest({ mockKey, params = {}, body = {} }: P
     }
     case "saveGateway": { if (!tenant) throw new Error("Tenant not found"); tenant.integrations.paymentGateway = { configured: true, clientCredentialsConfigured: Boolean(body.clientId && body.clientSecret), provider: "PHONEPE", clientIdMasked: body.clientId ? `${String(body.clientId).slice(0, 4)}••••SDK` : null, environment: body.environment || "SANDBOX", verificationStatus: "PENDING", lastVerifiedAt: null }; tenant.provisioning.paymentGatewayConfigured = true; tenant.provisioning.readyToGoLive = true; return tenant.integrations.paymentGateway; }
     case "verifyGateway": { if (!tenant) throw new Error("Tenant not found"); tenant.integrations.paymentGateway.verificationStatus = "VERIFIED"; tenant.provisioning.paymentGatewayConfigured = true; return { verified: true, verificationStatus: "VERIFIED", verifiedAt: new Date().toISOString() }; }
+    case "saveBranchGateway":
+    case "verifyBranchGateway":
+    case "setBranchGatewayActive": {
+      if (!tenant) throw new Error("Tenant not found");
+      const branch = tenant.branches.find((row) => row.id === params.branchId);
+      if (!branch) throw new Error("Branch not found");
+      const list = (tenant.integrations.branchPaymentAccounts ??= tenant.branches.map((row) => mockBranchAccount(row)));
+      let entry = list.find((row) => row.branchId === branch.id);
+      if (!entry) {
+        entry = mockBranchAccount(branch);
+        list.push(entry);
+      }
+      const now = new Date().toISOString();
+      if (mockKey === "saveBranchGateway") {
+        const newMerchant = entry.status === "USES_MAIN" || !String(entry.clientIdMasked ?? "").endsWith(String(body.clientId ?? "").slice(-4));
+        if (newMerchant && entry.status !== "USES_MAIN") entry.previousAccounts += 1;
+        Object.assign(entry, {
+          status: newMerchant ? "READY" : entry.status,
+          takesNewPayments: newMerchant ? false : entry.takesNewPayments,
+          accountId: newMerchant ? `gwa_mock_${Date.now()}` : entry.accountId,
+          clientIdMasked: `••••••••${String(body.clientId ?? "").slice(-4)}`,
+          clientVersion: Number(body.clientVersion ?? entry.clientVersion ?? 1),
+          environment: body.environment ?? entry.environment ?? "PRODUCTION",
+          webhookConfigured: true,
+          verificationStatus: "VERIFIED",
+          lastVerifiedAt: now,
+          updatedAt: now,
+        });
+        return { ...entry, verification: { verified: true } };
+      }
+      if (mockKey === "verifyBranchGateway") {
+        Object.assign(entry, { verificationStatus: "VERIFIED", lastVerifiedAt: now, status: entry.takesNewPayments ? "ACTIVE" : entry.pausedAt ? "PAUSED" : "READY" });
+        return { ...entry, verification: { verified: true } };
+      }
+      const active = Boolean(body.active);
+      Object.assign(entry, active
+        ? { status: "ACTIVE", takesNewPayments: true, activatedAt: now, pausedAt: null }
+        : { status: "PAUSED", takesNewPayments: false, pausedAt: now });
+      return entry;
+    }
     case "saveMessageCentral": {
       if (!tenant) throw new Error("Tenant not found");
       tenant.integrations.messageCentral = {
@@ -309,4 +404,27 @@ export async function platformMockRequest({ mockKey, params = {}, body = {} }: P
       throw new Error("Landing demo requests are not available in mock mode.");
     default: throw new Error(`Unknown platform mock request: ${mockKey}`);
   }
+}
+
+const mockLegalStore = new Map<string, import("@/src/types/legal-pages").PlatformLegalPages>();
+function mockLegalPages(tenantId: string, code: string): import("@/src/types/legal-pages").PlatformLegalPages {
+  const existing = mockLegalStore.get(tenantId);
+  if (existing) return existing;
+  const page = (kind: "terms" | "privacy", title: string) => ({
+    customEnabled: false,
+    customHtml: "",
+    activeSource: "TEMPLATE" as const,
+    templateHtml: `<h1>${title}</h1><p><em>Last updated: today</em></p><h2>Gold savings schemes</h2><ul><li>Sample template section.</li></ul>`,
+    publicPath: `/legal/${code}/${kind}`,
+  });
+  const state = {
+    tenantCode: code,
+    modules: { schemes: true, ecommerce: false, digitalMetals: false, goldLease: false, kycMandatory: true, kycForRedemption: true, onlinePayments: true },
+    terms: page("terms", "Terms and Conditions"),
+    privacy: page("privacy", "Privacy Policy"),
+    updatedAt: null,
+    updatedBy: null,
+  };
+  mockLegalStore.set(tenantId, state);
+  return state;
 }

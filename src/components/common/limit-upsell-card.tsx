@@ -21,10 +21,10 @@ export function LimitUpsellCard({
   if (!details?.code?.startsWith("LIMIT_")) return null;
   return (
     <div
-      className={`rounded-xl border border-[#eadbb5] bg-[#fff8e8] p-4 text-sm ${className ?? ""}`}
+      className={`rounded-xl border border-[#eadbb5] bg-[var(--gold-tint)] p-4 text-sm ${className ?? ""}`}
     >
       <div className="flex gap-3">
-        <ArrowUpCircle className="size-5 shrink-0 text-[#9a6f2a]" />
+        <ArrowUpCircle className="size-5 shrink-0 text-[var(--gold)]" />
         <div className="min-w-0 flex-1">
           <strong className="text-[#5c4a2a]">
             {details.message ?? "Plan limit reached"}

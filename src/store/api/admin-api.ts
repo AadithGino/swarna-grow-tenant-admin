@@ -1,4 +1,6 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import type { DataBackupOverview, DataBackupRun, DataBackupSettings } from "@/src/types/data-backup";
+import type { OnlinePaymentsSummary, OtpEventRow, OtpEventsPage, OtpUsage, StaffNotification, StaffNotificationsPage, TenantBrandingTheme } from "@/src/types/usage-reports";
 import type {
   GoldLeaseAdminSummary,
   GoldLeaseCloseQuote,
@@ -410,6 +412,7 @@ export const adminApi = createApi({
   refetchOnMountOrArgChange: STALE_TIER_B,
   refetchOnFocus: true,
   tagTypes: [
+    "StaffNotification",
     "Dashboard",
     "Alert",
     "Customer",
@@ -1475,6 +1478,7 @@ export const adminApi = createApi({
           q?: string;
           schemeId?: string;
           customerId?: string;
+          gatewayAccountKey?: string;
         })
       | void
     >({
@@ -1492,6 +1496,7 @@ export const adminApi = createApi({
             q: p.q,
             schemeId: p.schemeId,
             customerId: p.customerId,
+            gatewayAccountKey: p.gatewayAccountKey,
             cursor: p.cursor,
             limit: p.limit,
           },
@@ -2440,6 +2445,76 @@ export const adminApi = createApi({
       transformResponse: adaptSettingsOperations,
       providesTags: ["Settings"],
     }),
+    /** The admin bell: alerts this staff member may see, newest first, with the unread count. */
+    getStaffNotifications: builder.query<StaffNotificationsPage, { cursor?: string; limit?: number } | void>({
+      query: (params) => ({ url: "/admin/notifications", params: params ?? {}, mockKey: "staffNotifications" }),
+      transformResponse: (raw) => {
+        const items = contractPayload<StaffNotification[]>(raw as StaffNotification[]);
+        const meta = contractMeta(raw) as { unread?: number; nextCursor?: string | null } | undefined;
+        return { items: Array.isArray(items) ? items : [], unread: meta?.unread ?? 0, nextCursor: meta?.nextCursor ?? null };
+      },
+      providesTags: ["StaffNotification"],
+    }),
+    markStaffNotificationRead: builder.mutation<StaffNotification, string>({
+      query: (id) => ({ url: `/admin/notifications/${id}/read`, method: "POST", body: {}, mockKey: "markStaffNotificationRead", mockParams: { id } }),
+      invalidatesTags: ["StaffNotification"],
+    }),
+    markAllStaffNotificationsRead: builder.mutation<{ updated: number }, void>({
+      query: () => ({ url: "/admin/notifications/read-all", method: "POST", body: {}, mockKey: "markAllStaffNotificationsRead" }),
+      invalidatesTags: ["StaffNotification"],
+    }),
+    /** Custom branding theme for this jeweller's admin panel (`{ enabled: false }` when off). */
+    getBrandingTheme: builder.query<TenantBrandingTheme, void>({
+      query: () => ({ url: "/admin/branding/theme", mockKey: "brandingTheme" }),
+      transformResponse: (raw) => contractPayload<TenantBrandingTheme>(raw as TenantBrandingTheme),
+      providesTags: ["Settings"],
+    }),
+    getOnlinePaymentsSummary: builder.query<
+      OnlinePaymentsSummary,
+      { from?: string; to?: string; branchId?: string; gatewayAccountKey?: string } | void
+    >({
+      query: (params) => ({ url: "/admin/payments/online-summary", params: params ?? {}, mockKey: "onlinePaymentsSummary" }),
+      transformResponse: (raw) => contractPayload<OnlinePaymentsSummary>(raw as OnlinePaymentsSummary),
+      providesTags: ["Payment"],
+    }),
+    getOtpUsage: builder.query<OtpUsage, { from?: string; to?: string } | void>({
+      query: (params) => ({ url: "/admin/settings/otp-usage", params: params ?? {}, mockKey: "otpUsage" }),
+      transformResponse: (raw) => contractPayload<OtpUsage>(raw as OtpUsage),
+      providesTags: ["Settings"],
+    }),
+    getOtpEvents: builder.query<OtpEventsPage, { mobile?: string; cursor?: string; limit?: number } | void>({
+      query: (params) => ({ url: "/admin/settings/otp-usage/events", params: params ?? {}, mockKey: "otpEvents" }),
+      transformResponse: (raw) => {
+        const items = contractPayload<OtpEventRow[]>(raw as OtpEventRow[]);
+        const meta = contractMeta(raw) as { nextCursor?: string | null } | undefined;
+        return { items: Array.isArray(items) ? items : [], nextCursor: meta?.nextCursor ?? null };
+      },
+      providesTags: ["Settings"],
+    }),
+    getDataBackup: builder.query<DataBackupOverview, void>({
+      query: () => ({ url: "/admin/settings/data-backup", mockKey: "dataBackup" }),
+      transformResponse: (raw) => contractPayload<DataBackupOverview>(raw as DataBackupOverview),
+      providesTags: ["Settings"],
+    }),
+    saveDataBackup: builder.mutation<DataBackupOverview, Pick<DataBackupSettings, "enabled" | "recipients" | "frequency">>({
+      query: (body) => ({ url: "/admin/settings/data-backup", method: "PUT", body, mockKey: "saveDataBackup" }),
+      transformResponse: (raw) => contractPayload<DataBackupOverview>(raw as DataBackupOverview),
+      invalidatesTags: ["Settings"],
+    }),
+    runDataBackupNow: builder.mutation<{ runId: string; status: string }, void>({
+      query: () => ({ url: "/admin/settings/data-backup/run-now", method: "POST", body: {}, mockKey: "runDataBackupNow" }),
+      transformResponse: (raw) => contractPayload<{ runId: string; status: string }>(raw as { runId: string; status: string }),
+      invalidatesTags: ["Settings"],
+    }),
+    downloadDataBackup: builder.mutation<{ url: string; fileName: string }, string>({
+      query: (runId) => ({ url: `/admin/settings/data-backup/runs/${runId}/download`, method: "POST", body: {}, mockKey: "downloadDataBackup", mockParams: { runId } }),
+      transformResponse: (raw) => contractPayload<{ url: string; fileName: string }>(raw as { url: string; fileName: string }),
+    }),
+    revokeDataBackupLink: builder.mutation<DataBackupRun, string>({
+      query: (runId) => ({ url: `/admin/settings/data-backup/runs/${runId}/revoke-link`, method: "POST", body: {}, mockKey: "revokeDataBackupLink", mockParams: { runId } }),
+      transformResponse: (raw) => contractPayload<DataBackupRun>(raw as DataBackupRun),
+      invalidatesTags: ["Settings"],
+    }),
     getSubscription: builder.query<Record<string, any>, void>({
       query: () => ({
         url: "/admin/subscription",
@@ -3238,20 +3313,27 @@ export const adminApi = createApi({
       transformResponse: (raw) => (contractPayload(raw) as Record<string, any>) ?? {},
       providesTags: ["Ecommerce"],
     }),
-    billEcommerceBooking: builder.mutation<Record<string, any>, { bookingId: string }>({
-      query: ({ bookingId }) => ({
+    billEcommerceBooking: builder.mutation<
+      Record<string, any>,
+      { bookingId: string; actualGoldWeightMg?: number; weightReason?: string }
+    >({
+      query: ({ bookingId, actualGoldWeightMg, weightReason }) => ({
         url: `/admin/ecommerce/bookings/${encodeURIComponent(bookingId)}/bill`,
         method: "POST",
+        body: actualGoldWeightMg != null ? { actualGoldWeightMg, weightReason } : {},
         mockKey: "billEcommerceBooking",
       }),
       transformResponse: (raw) => (contractPayload(raw) as Record<string, any>) ?? {},
       invalidatesTags: ["Ecommerce"],
     }),
-    requoteEcommerceBooking: builder.mutation<Record<string, any>, { bookingId: string; reason: string }>({
-      query: ({ bookingId, reason }) => ({
+    requoteEcommerceBooking: builder.mutation<
+      Record<string, any>,
+      { bookingId: string; reason: string; actualGoldWeightMg?: number; weightReason?: string }
+    >({
+      query: ({ bookingId, reason, actualGoldWeightMg, weightReason }) => ({
         url: `/admin/ecommerce/bookings/${encodeURIComponent(bookingId)}/requote`,
         method: "POST",
-        body: { reason },
+        body: actualGoldWeightMg != null ? { reason, actualGoldWeightMg, weightReason } : { reason },
         mockKey: "requoteEcommerceBooking",
       }),
       transformResponse: (raw) => (contractPayload(raw) as Record<string, any>) ?? {},
@@ -6242,6 +6324,18 @@ export const adminApi = createApi({
       },
       providesTags: ["Payment"],
     }),
+    /** PhonePe accounts the jeweller can upload statements for: the main one plus any branch accounts. */
+    getGatewayAccounts: builder.query<
+      Array<{ gatewayAccountKey: string; label: string; branchId: string | null; branchName: string | null; current: boolean }>,
+      void
+    >({
+      query: () => ({ url: "/admin/gateway/accounts", mockKey: "getGatewayAccounts" }),
+      transformResponse: (raw) => {
+        const value = contractPayload<any>(raw) ?? [];
+        return Array.isArray(value) ? value : (value.data ?? value.items ?? []);
+      },
+      providesTags: ["Payment"],
+    }),
     getGatewaySettlementMismatches: builder.query<
       Record<string, any>[],
       { status?: string; limit?: number; cursor?: string } | void
@@ -6263,6 +6357,8 @@ export const adminApi = createApi({
         businessDate: string;
         contentType: "CSV" | "JSON";
         sourceFileName?: string;
+        /** Omit for the main PhonePe account. */
+        gatewayAccountKey?: string;
         items: Array<{
           providerTransactionId?: string;
           providerRefundId?: string;
@@ -7057,6 +7153,19 @@ export const {
   useReconcilePaymentRefundMutation,
   useReleasePaymentRefundReservationMutation,
   useGetGatewaySettlementRunsQuery,
+  useGetBrandingThemeQuery,
+  useGetStaffNotificationsQuery,
+  useMarkStaffNotificationReadMutation,
+  useMarkAllStaffNotificationsReadMutation,
+  useGetOnlinePaymentsSummaryQuery,
+  useGetOtpUsageQuery,
+  useGetOtpEventsQuery,
+  useGetDataBackupQuery,
+  useSaveDataBackupMutation,
+  useRunDataBackupNowMutation,
+  useDownloadDataBackupMutation,
+  useRevokeDataBackupLinkMutation,
+  useGetGatewayAccountsQuery,
   useGetGatewaySettlementMismatchesQuery,
   useUploadGatewaySettlementMutation,
   useResolveGatewaySettlementMismatchMutation,

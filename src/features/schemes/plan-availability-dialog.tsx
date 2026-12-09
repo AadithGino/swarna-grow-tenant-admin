@@ -129,10 +129,10 @@ export function PlanAvailabilityDialog({
         </DialogHeader>
         <DialogBody className="space-y-5">
           {publishBlocked ? (
-            <div className="rounded-xl border border-amber-200 bg-[#fff8e8] px-4 py-3 text-sm">
+            <div className="rounded-xl border border-amber-200 bg-[var(--gold-tint)] px-4 py-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <StatusBadge status={planStatus} />
-                <span className="font-semibold text-[#805817]">
+                <span className="font-semibold text-[var(--gold-ink)]">
                   Not published to customers
                 </span>
               </div>
@@ -159,7 +159,7 @@ export function PlanAvailabilityDialog({
             </div>
           ) : null}
           {outsideEnrolWindow ? (
-            <div className="rounded-xl border border-amber-200 bg-[#fff8e8] px-4 py-3 text-sm text-[#5c4a2a]">
+            <div className="rounded-xl border border-amber-200 bg-[var(--gold-tint)] px-4 py-3 text-sm text-[#5c4a2a]">
               Today ({todayYmd}) is outside the enrolment window
               {enrolFrom || enrolTo
                 ? ` (${enrolFrom ?? "open"} → ${enrolTo ?? "no end"})`

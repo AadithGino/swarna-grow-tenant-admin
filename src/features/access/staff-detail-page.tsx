@@ -267,7 +267,7 @@ export function StaffDetailPage({ staffId }: { staffId: string }) {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-5">
         <StatCard
           icon={IndianRupee}
           label="Collection this month"
@@ -585,7 +585,7 @@ export function StaffDetailPage({ staffId }: { staffId: string }) {
                     branch ? (
                       <Link
                         href={`/staff-branches/branches/${branch.id}`}
-                        className="text-[#730321] hover:underline"
+                        className="text-[var(--wine)] hover:underline"
                       >
                         {branch.name} · {branch.code}
                       </Link>

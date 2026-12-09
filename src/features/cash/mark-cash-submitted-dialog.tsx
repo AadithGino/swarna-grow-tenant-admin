@@ -46,6 +46,7 @@ import {
   useCreateAdminHandoverMutation,
   useGetStaffCashDetailQuery,
 } from "@/src/store/api/admin-api";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export type CashStaffRow = {
   id: string;
@@ -217,7 +218,7 @@ function MarkCashSubmittedDialogInner({
     try {
       const row = await createHandover({
         staffId,
-        amountPaise: Math.round(amount * 100),
+        amountPaise: rupeesInputToPaiseExact(amount) ?? 0,
         receiptCount,
         autoAccept,
         acceptanceRemarks: remarks.trim() || undefined,
@@ -360,7 +361,7 @@ function MarkCashSubmittedDialogInner({
                 ) : collections.length > 0 ? (
                   <div className="overflow-hidden rounded-xl border">
                     <table className="w-full text-sm">
-                      <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                      <thead className="bg-muted/50 text-left text-xs   text-muted-foreground">
                         <tr>
                           <th className="px-3 py-2">Receipt</th>
                           <th className="px-3 py-2">Customer</th>
@@ -432,7 +433,7 @@ function MarkCashSubmittedDialogInner({
                 </div>
                 <div className="overflow-hidden rounded-xl border">
                   <table className="w-full text-sm">
-                    <thead className="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    <thead className="bg-muted/50 text-left text-xs   text-muted-foreground">
                       <tr>
                         <th className="px-3 py-2">Receipt</th>
                         <th className="px-3 py-2">Customer</th>

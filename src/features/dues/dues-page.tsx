@@ -58,6 +58,9 @@ import {
   useGetOverduesQuery,
 } from "@/src/store/api/admin-api";
 import { useAppSelector } from "@/src/store/hooks";
+import { useSavedViews } from "@/src/hooks/use-saved-views";
+import { defaultListRangeFrom, defaultListRangeTo } from "@/src/lib/list-date-range";
+import { SavedViewsMenu } from "@/src/components/common/saved-views-menu";
 import {
   CustomerLink,
   EnrollmentLink,
@@ -71,6 +74,15 @@ const DUE_KIND_FILTERS: FilterOption[] = [
   { value: "OVERDUE", label: "Overdue" },
   { value: "DEFAULTED", label: "Defaulted" },
 ];
+
+const DUES_VIEW_DEFAULTS = {
+  q: "",
+  board: "dues" as "dues" | "overdues" | "defaulters",
+  kind: "ALL",
+  rangeMode: "CUSTOM" as WorkboardDatePreset,
+  collectionFilters: {} as CollectionBoardFilterValues,
+};
+const DUES_DEFAULT_RANGE = { from: defaultListRangeFrom(), to: defaultListRangeTo() };
 
 export function DuesPage() {
   const router = useRouter();
@@ -90,6 +102,28 @@ export function DuesPage() {
     useValidatedListDateRange();
   const branchId = useActingBranchId();
   const branchKey = useActingBranchKey();
+  const savedViews = useSavedViews({
+    pageKey: "dues",
+    value: useMemo(
+      () => ({ q, board, kind, rangeMode, from, to, collectionFilters }),
+      [q, board, kind, rangeMode, from, to, collectionFilters],
+    ),
+    defaults: useMemo(
+      () => ({ ...DUES_VIEW_DEFAULTS, from: DUES_DEFAULT_RANGE.from, to: DUES_DEFAULT_RANGE.to }),
+      [],
+    ),
+    // Old custom dates aren't brought back on their own; they stay inside named views.
+    noRestore: ["q", "from", "to"],
+    apply: (next) => {
+      if (next.q !== undefined) setQ(next.q);
+      if (next.board !== undefined) setBoard(next.board);
+      if (next.kind !== undefined) setKind(next.kind);
+      if (next.rangeMode !== undefined) setRangeMode(next.rangeMode);
+      if (next.from !== undefined) setFrom(next.from);
+      if (next.to !== undefined) setTo(next.to);
+      if (next.collectionFilters !== undefined) setCollectionFilters(next.collectionFilters);
+    },
+  });
   const pager = useCursorPagination(
     8,
     `${board}|${kind}|${rangeMode}|${debouncedQ}|${from}|${to}|${branchKey}|${collectionFilterKey}`,
@@ -156,7 +190,7 @@ export function DuesPage() {
       <>
         <SectionHero
           icon={CalendarClock}
-          eyebrow="Gold schemes"
+          eyebrow="Customers & schemes"
           title="Dues & overdue"
           description="Who owes an instalment, who is in grace, and who has slipped into default."
         />
@@ -184,7 +218,7 @@ export function DuesPage() {
     <>
       <SectionHero
         icon={CalendarClock}
-        eyebrow="Gold schemes"
+        eyebrow="Customers & schemes"
         title="Dues & overdue"
         description="Who owes an instalment, who is in grace, and who has slipped into default. Collect at the counter or copy a pay link from each row."
         actions={
@@ -275,12 +309,13 @@ export function DuesPage() {
         )}
       </SectionHero>
       <PageTabs
+        layout="embedded"
         value={board}
         onValueChange={(v) =>
           setBoard(v as "dues" | "overdues" | "defaulters")
         }
       >
-        <PageTabsBar sectionLabel="Workboard">
+        <PageTabsBar sectionLabel="Workboard" plain>
           <PageTab value="dues">Dues</PageTab>
           <PageTab value="overdues">Overdue</PageTab>
           <PageTab value="defaulters">Defaulters registry</PageTab>
@@ -309,7 +344,7 @@ export function DuesPage() {
             search={<FilterSearch value={q} onChange={setQ} placeholder="Customer, phone or enrollment" />}
             filters={
               board !== "defaulters" ? (
-                <div className="space-y-1">
+                <>
                   <CollectionBoardFilters filters={collectionFilters} onChange={setCollectionFilters} />
                   <WorkboardDateRangeFilter
                     label="Due"
@@ -320,9 +355,21 @@ export function DuesPage() {
                     onFromChange={setFrom}
                     onToChange={setTo}
                   />
-                  {rangeMode === "CUSTOM" ? <FormFieldError message={dateRangeError} /> : null}
-                </div>
+                  {rangeMode === "CUSTOM" && dateRangeError ? <div className="basis-full"><FormFieldError message={dateRangeError} /></div> : null}
+                </>
               ) : <CollectionBoardFilters filters={collectionFilters} onChange={setCollectionFilters} />
+            }
+            actions={
+              <SavedViewsMenu
+                    className="h-9"
+                    views={savedViews.views}
+                    activeView={savedViews.activeView}
+                    isDefault={savedViews.isDefault}
+                    onApply={savedViews.applyView}
+                    onSave={savedViews.saveView}
+                    onDelete={savedViews.deleteView}
+                    onReset={savedViews.reset}
+                  />
             }
             resultLabel={
               board === "defaulters"
@@ -372,7 +419,15 @@ export function DuesPage() {
                   </EnrollmentLink>
                 ),
               },
-              { key: "plan", header: "Scheme", render: (r: any) => r.collectionFrequency ? `${r.plan} · ${String(r.collectionFrequency).toLowerCase()}` : r.plan },
+              {
+                key: "plan",
+                header: "Scheme",
+                className: "max-w-[11rem]",
+                render: (r: any) => {
+                  const label = r.collectionFrequency ? `${r.plan} · ${String(r.collectionFrequency).toLowerCase()}` : r.plan;
+                  return <span className="block truncate" title={label}>{label}</span>;
+                },
+              },
               { key: "branch", header: "Branch", render: (r: any) => r.branch },
               {
                 key: "date",
@@ -411,12 +466,16 @@ export function DuesPage() {
               {
                 key: "status",
                 header: "Status",
+                className: "whitespace-nowrap pr-6",
                 render: (r: any) => <StatusBadge status={r.status} />,
               },
               {
                 key: "action",
                 header: "Actions",
-                className: "w-[1%] whitespace-nowrap text-right align-middle",
+                // Pinned to the right so Collect and Link stay visible on 1366px laptops.
+                headerClassName: "sticky right-0 z-[1] bg-[#fbf8f6] text-right",
+                className:
+                  "sticky right-0 z-[1] w-[1%] whitespace-nowrap bg-white text-right align-middle shadow-[-10px_0_12px_-12px_rgba(40,22,26,0.35)]",
                 render: (r: any) => (
                   <div
                     className="inline-flex max-w-none flex-nowrap items-center justify-end gap-1.5"

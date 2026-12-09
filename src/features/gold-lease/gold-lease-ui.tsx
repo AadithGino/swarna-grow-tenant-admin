@@ -53,7 +53,7 @@ export function LeaseScheduleTable({
     <div className="overflow-x-auto rounded-xl border border-[#eadfda]">
       <table className="w-full min-w-[36rem] text-sm">
         <caption className="sr-only">Bonus schedule</caption>
-        <thead className="bg-[#fbf8f6] text-left text-xs uppercase tracking-wide text-[#8b7d80]">
+        <thead className="bg-[#fbf8f6] text-left text-xs   text-[#8b7d80]">
           <tr>
             <th scope="col" className="px-3 py-2 font-semibold">#</th>
             <th scope="col" className="px-3 py-2 font-semibold">Due</th>

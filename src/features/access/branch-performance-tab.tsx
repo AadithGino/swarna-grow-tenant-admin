@@ -52,7 +52,7 @@ function rangeLabel(from?: string, to?: string) {
 }
 
 const recordLinkClass =
-  "font-medium text-[#2d191d] hover:text-[#730321] hover:underline";
+  "font-medium text-[#2d191d] hover:text-[var(--wine)] hover:underline";
 
 type PerformanceCollectionRow = {
   paidAt?: string;

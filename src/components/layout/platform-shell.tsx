@@ -152,7 +152,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
   if (!mounted || !sessionReady) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#fbf8f5]">
-        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[#730321]" />
+        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[var(--wine)]" />
       </div>
     );
   }
@@ -216,7 +216,7 @@ export function PlatformShell({ children }: { children: React.ReactNode }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-12 gap-3 px-2">
-                <span className="grid size-10 place-items-center rounded-full bg-[#730321] font-bold text-white">{initials}</span>
+                <span className="grid size-10 place-items-center rounded-full bg-[var(--wine)] font-bold text-white">{initials}</span>
                 <span className="hidden text-left xl:block">
                   <span className="block font-bold leading-4">{displayName}</span>
                   <span className="mt-1 block text-xs text-muted-foreground">{roleLabel}</span>

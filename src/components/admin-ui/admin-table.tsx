@@ -7,6 +7,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, Loader2 } from "lucide-r
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/src/components/common/query-state";
+import { isInternalId, shortRef } from "@/src/lib/short-ref";
 
 export type AdminColumn<T> = {
   key: string;
@@ -154,8 +155,8 @@ export function AdminTable<T>({
                         type="button"
                         onClick={() => toggleSort(col.key)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-md hover:text-[#28161a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/30",
-                          activeSort && "text-[#5e0a20]",
+                          "inline-flex items-center gap-1 rounded-md hover:text-[#28161a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/30",
+                          activeSort && "text-[var(--wine-strong)]",
                           col.align === "right" && "flex-row-reverse",
                         )}
                       >
@@ -200,7 +201,7 @@ export function AdminTable<T>({
                   className={cn(
                     "group transition-colors",
                     interactive
-                      ? "cursor-pointer hover:bg-[#fcf6f4] focus-visible:bg-[#fcf6f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b0a2b]/40"
+                      ? "cursor-pointer hover:bg-[#fcf6f4] focus-visible:bg-[#fcf6f4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wine-hover)]/40"
                       : "hover:bg-[#fdfaf9]",
                     rowClassName?.(row),
                   )}
@@ -226,12 +227,12 @@ export function AdminTable<T>({
                           onClick={(e) => e.stopPropagation()}
                           tabIndex={-1}
                           aria-hidden
-                          className="inline-grid size-7 place-items-center rounded-lg text-[#c4b2b5] group-hover:bg-white group-hover:text-[#7b0a2b]"
+                          className="inline-grid size-7 place-items-center rounded-lg text-[#c4b2b5] group-hover:bg-white group-hover:text-[var(--wine-hover)]"
                         >
                           <ChevronRight className="size-4" />
                         </Link>
                       ) : (
-                        <ChevronRight className="ml-auto size-4 text-[#c4b2b5] group-hover:text-[#7b0a2b]" aria-hidden />
+                        <ChevronRight className="ml-auto size-4 text-[#c4b2b5] group-hover:text-[var(--wine-hover)]" aria-hidden />
                       )}
                     </td>
                   ) : null}
@@ -399,9 +400,13 @@ export function InitialsAvatar({ name, className }: { name?: string | null; clas
 
 /** Monospace-free short id chip, e.g. order numbers. */
 export function IdChip({ children, className }: { children: ReactNode; className?: string }) {
+  const full = typeof children === "string" ? children : undefined;
   return (
-    <span className={cn("inline-flex max-w-full items-center truncate rounded-md bg-[#f6efec] px-1.5 py-0.5 text-[0.76rem] font-semibold tabular-nums text-[#5c4a4e]", className)}>
-      {children}
+    <span
+      title={full && isInternalId(full) ? full : undefined}
+      className={cn("inline-flex max-w-full items-center truncate rounded-md bg-[#f6efec] px-1.5 py-0.5 text-[0.76rem] font-semibold tabular-nums text-[#5c4a4e]", className)}
+    >
+      {full ? shortRef(full) : children}
     </span>
   );
 }

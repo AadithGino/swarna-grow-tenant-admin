@@ -30,6 +30,7 @@ import {
 } from "@/src/store/api/platform-api";
 import type { PlatformDashboardSummary, PlatformTenantRow } from "@/src/types/platform";
 import { useClientMounted } from "@/src/hooks/use-client-mounted";
+import { PlatformUsageOverview } from "@/src/features/platform/platform-usage-sections";
 
 function PlatformChart({ chartKey }: { chartKey: string }) {
   const { data, isLoading, isError, refetch } = useGetPlatformChartQuery(chartKey);
@@ -88,7 +89,7 @@ function DashboardSection({
   return (
     <section className="space-y-4">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">{title}</p>
+        <p className="text-xs font-bold uppercase tracking-[0.14em] text-[var(--gold)]">{title}</p>
         {description ? <p className="mt-1 text-sm text-[#776a6d]">{description}</p> : null}
       </div>
       {children}
@@ -264,7 +265,7 @@ export function PlatformDashboardPage() {
               <Link
                 key={row.tier}
                 href={`/platform/tenants?tier=${encodeURIComponent(row.tier ?? "UNKNOWN")}`}
-                className="block rounded-2xl transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]"
+                className="block rounded-2xl transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]"
               >
                 <StatCard
                   icon={Tags}
@@ -290,6 +291,8 @@ export function PlatformDashboardPage() {
         <PlatformChart chartKey="mrr-trend" />
         <PlatformChart chartKey="platform-collection-volume" />
       </div>
+
+      <PlatformUsageOverview />
 
       <div className="grid gap-5 xl:grid-cols-[1.35fr_1fr]">
         <Surface
@@ -326,7 +329,7 @@ export function PlatformDashboardPage() {
                   key={row.id}
                   className="flex items-center gap-4 px-5 py-4 hover:bg-[#fcf8f6]"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f7e9c9] font-bold text-[#730321]">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f7e9c9] font-bold text-[var(--wine)]">
                     {tenantInitials(row)}
                   </span>
                   <div className="min-w-0 flex-1">

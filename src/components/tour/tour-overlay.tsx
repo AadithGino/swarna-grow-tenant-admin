@@ -80,7 +80,7 @@ function ExampleChip({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-3 flex items-center gap-2 rounded-xl border border-dashed border-[var(--sk-gold)] bg-[var(--sk-gold-soft)] px-3 py-2">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9a6f2a]">Example</span>
+      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--gold)]">Example</span>
       <span className="min-w-0 flex-1 truncate font-mono text-[13px] font-semibold text-[var(--sk-maroon)]">{value}</span>
       <button
         type="button"

@@ -1,3 +1,4 @@
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import type { MoneyRef, SchemePlan } from "@/src/types/customer";
 import { mapRawPlanRules } from "@/src/lib/enrol-plan-rules";
 
@@ -221,7 +222,8 @@ export function suggestedEnrolAmountRupee(plan: SchemePlan): string {
 
 export function validateEnrolAmountRupee(plan: SchemePlan, amountRupee: number): string | null {
   if (!Number.isFinite(amountRupee) || amountRupee <= 0) return "Enter a valid amount";
-  const paise = Math.round(amountRupee * 100);
+  const paise = rupeesInputToPaiseExact(amountRupee);
+  if (paise == null) return "Enter the amount with at most 2 decimal places.";
   if (plan.amountMode === "JEWELLER_SLABS" && plan.slabsPaise?.length) {
     if (!plan.slabsPaise.includes(paise)) return "Choose one of the plan's installment slabs";
   }

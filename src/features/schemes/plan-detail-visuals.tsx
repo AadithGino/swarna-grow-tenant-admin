@@ -99,15 +99,15 @@ export function PlanDetailBanner({
       icon: IndianRupee,
       label: "Contributions",
       value: amountLabel,
-      tone: "text-[#730321]",
-      bg: "bg-[#f7ecee]",
+      tone: "text-[var(--wine)]",
+      bg: "bg-[var(--wine-tint-2)]",
     },
     {
       icon: Sparkles,
       label: "Benefit",
       value: benefitLabel,
-      tone: "text-[#9a6f2a]",
-      bg: "bg-[#fff8e8]",
+      tone: "text-[var(--gold)]",
+      bg: "bg-[var(--gold-tint)]",
     },
     {
       icon: CalendarClock,
@@ -128,7 +128,7 @@ export function PlanDetailBanner({
 
   return (
     <section className="overflow-hidden rounded-2xl border border-[#e4d7d2] bg-white shadow-[0_4px_24px_rgb(67_15_25/5%)]">
-      <div className="relative bg-gradient-to-br from-[#730321] via-[#7a0b26] to-[#4a0214] px-6 py-7 text-white sm:px-8">
+      <div className="relative bg-gradient-to-br from-[var(--wine)] via-[#7a0b26] to-[#4a0214] px-6 py-7 text-white sm:px-8">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.07]"
           style={{
@@ -204,7 +204,7 @@ export function PlanDetailBanner({
               <Icon className="size-4" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-bold   text-muted-foreground">
                 {label}
               </p>
               <p className={cn("mt-0.5 text-sm font-bold leading-snug text-[#2d191d]", !sub && "sm:text-base")}>
@@ -233,16 +233,16 @@ export function PlanStatusAlert({
   const styles = {
     locked: {
       border: "border-amber-200",
-      bg: "bg-gradient-to-r from-[#fff8e8] to-[#fffdf6]",
+      bg: "bg-gradient-to-r from-[var(--gold-tint)] to-[#fffdf6]",
       icon: "text-amber-800",
-      title: "text-[#805817]",
+      title: "text-[var(--gold-ink)]",
       body: "text-[#5c4a2a]",
     },
     draft: {
       border: "border-[#eadbb5]",
       bg: "bg-gradient-to-r from-[#fff7df] to-[#fffdf6]",
-      icon: "text-[#805817]",
-      title: "text-[#805817]",
+      icon: "text-[var(--gold-ink)]",
+      title: "text-[var(--gold-ink)]",
       body: "text-muted-foreground",
     },
     active: {
@@ -281,7 +281,7 @@ export function PlanStatusAlert({
               {onEditAvailability ? (
                 <button
                   type="button"
-                  className="font-semibold text-[#730321] underline-offset-2 hover:underline"
+                  className="font-semibold text-[var(--wine)] underline-offset-2 hover:underline"
                   onClick={onEditAvailability}
                 >
                   App & availability
@@ -349,7 +349,7 @@ export function PlanCustomerPreviewCard({
       <div className="p-6">
         <div className="overflow-hidden rounded-2xl border border-[#e4d7d2] bg-gradient-to-br from-[#faf7f5] to-white shadow-inner">
           <div className="border-b border-[#eaded9] bg-white px-5 py-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+            <p className="text-xs font-bold   text-[var(--gold)]">
               Customer app preview
             </p>
             <h3 className="mt-1 text-xl font-extrabold text-[#241316]">{displayName}</h3>
@@ -361,9 +361,9 @@ export function PlanCustomerPreviewCard({
               { icon: CalendarClock, label: "Duration", value: `${tenureMonths} months` },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="bg-white px-4 py-4">
-                <div className="flex items-center gap-2 text-[#9a6f2a]">
+                <div className="flex items-center gap-2 text-[var(--gold)]">
                   <Icon className="size-4" />
-                  <span className="text-xs font-bold uppercase tracking-wide">{label}</span>
+                  <span className="text-xs font-bold  ">{label}</span>
                 </div>
                 <p className="mt-2 text-sm font-bold leading-snug text-[#28161a]">{value}</p>
               </div>
@@ -423,8 +423,8 @@ export function PlanEnrolmentPulse({
 
   const breakdown = [
     { label: "Matured", value: enrolments.matured ?? 0, tone: "text-emerald-700" },
-    { label: "Redeemed", value: enrolments.redeemed ?? 0, tone: "text-[#730321]" },
-    { label: "Closed early", value: enrolments.closedPremature ?? 0, tone: "text-[#805817]" },
+    { label: "Redeemed", value: enrolments.redeemed ?? 0, tone: "text-[var(--wine)]" },
+    { label: "Closed early", value: enrolments.closedPremature ?? 0, tone: "text-[var(--gold-ink)]" },
     { label: "Defaulted", value: enrolments.defaulted ?? 0, tone: "text-red-700" },
   ];
 
@@ -433,7 +433,7 @@ export function PlanEnrolmentPulse({
       title="Portfolio pulse"
       description="Enrolment mix and collections on this template"
       action={
-        <Button variant="ghost" size="sm" className="h-8 text-[#730321]" asChild>
+        <Button variant="ghost" size="sm" className="h-8 text-[var(--wine)]" asChild>
           <Link href="/enrollments">
             View enrolments
             <ArrowRight className="size-3.5" />
@@ -451,7 +451,7 @@ export function PlanEnrolmentPulse({
           </div>
           <div className="text-right">
             <p className="text-sm text-muted-foreground">of {total.toLocaleString("en-IN")} total</p>
-            <p className="text-lg font-bold text-[#730321]">{pct}% active</p>
+            <p className="text-lg font-bold text-[var(--wine)]">{pct}% active</p>
           </div>
         </div>
         <Progress value={pct} className="h-2" />
@@ -468,10 +468,10 @@ export function PlanEnrolmentPulse({
           ))}
         </div>
 
-        <div className="rounded-xl bg-gradient-to-br from-[#f7ecee] to-white p-4 ring-1 ring-[#eaded9]">
+        <div className="rounded-xl bg-gradient-to-br from-[var(--wine-tint-2)] to-white p-4 ring-1 ring-[#eaded9]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">Total collected</span>
-            <span className="text-lg font-extrabold text-[#730321]">{collected}</span>
+            <span className="text-lg font-extrabold text-[var(--wine)]">{collected}</span>
           </div>
           {collectedThisMonth ? (
             <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#eaded9] pt-2">
@@ -543,7 +543,7 @@ export function PlanChannelPanel({
             <div
               className={cn(
                 "grid size-10 shrink-0 place-items-center rounded-xl",
-                ok ? "bg-[#f7ecee] text-[#7b0a2b]" : "bg-[#f3eef0] text-[#776a6d]",
+                ok ? "bg-[var(--wine-tint-2)] text-[var(--wine-hover)]" : "bg-[#f3eef0] text-[#776a6d]",
               )}
             >
               <Icon className="size-4" />
@@ -557,7 +557,7 @@ export function PlanChannelPanel({
       </ul>
       {redemptionModes.length ? (
         <div className="border-t border-[#eaded9] bg-[#faf7f5]/50 px-5 py-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs font-bold   text-muted-foreground">
             Settlement modes
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -586,7 +586,7 @@ export function PlanInternalMetaCard({
             key={label}
             className="rounded-xl border border-[#e4d7d2] bg-[#faf7f5]/60 px-4 py-3"
           >
-            <dt className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            <dt className="text-xs font-bold   text-muted-foreground">
               {label}
             </dt>
             <dd className="mt-1 font-semibold text-[#2d191d]">{value}</dd>
@@ -629,7 +629,7 @@ export function PlanFlexiblePhaseBar({
               </span>
             </div>
             <div className="relative flex flex-1 items-center justify-center bg-gradient-to-r from-amber-300/20 to-amber-400/15">
-              <span className="text-sm font-extrabold text-[#805817]">
+              <span className="text-sm font-extrabold text-[var(--gold-ink)]">
                 {cappedCycles} capped cycles
               </span>
             </div>
@@ -651,8 +651,8 @@ export function PlanFlexiblePhaseBar({
               capped phase.
             </p>
           </div>
-          <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-[#fff8e8] to-white p-5">
-            <div className="flex items-center gap-2 text-[#805817]">
+          <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-[var(--gold-tint)] to-white p-5">
+            <div className="flex items-center gap-2 text-[var(--gold-ink)]">
               <Scale className="size-4" />
               <p className="font-bold">Capped cycles</p>
             </div>
@@ -691,8 +691,8 @@ function ScheduleTimelineRow({
         className={cn(
           "relative z-10 grid size-9 shrink-0 place-items-center rounded-full border-2 text-sm font-bold",
           isFirst
-            ? "border-[#730321] bg-[#730321] text-white"
-            : "border-[#e4d7d2] bg-white text-[#730321]",
+            ? "border-[var(--wine)] bg-[var(--wine)] text-white"
+            : "border-[#e4d7d2] bg-white text-[var(--wine)]",
         )}
       >
         {number}
@@ -700,7 +700,7 @@ function ScheduleTimelineRow({
       <div className="min-w-0 flex-1 rounded-xl border border-[#e4d7d2] bg-white px-4 py-3 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-semibold text-[#2d191d]">{dueDate}</p>
-          <p className="text-lg font-extrabold text-[#730321]">{amount}</p>
+          <p className="text-lg font-extrabold text-[var(--wine)]">{amount}</p>
         </div>
         {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
       </div>
@@ -775,9 +775,9 @@ export function PlanScheduleSection({
                   {summaryTiles.map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-xl bg-gradient-to-br from-[#f7ecee]/80 to-white px-4 py-3 ring-1 ring-[#eaded9]"
+                      className="rounded-xl bg-gradient-to-br from-[var(--wine-tint-2)]/80 to-white px-4 py-3 ring-1 ring-[#eaded9]"
                     >
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+                      <p className="text-xs font-bold   text-[var(--gold)]">
                         {item.label}
                       </p>
                       <p className="mt-1 text-lg font-extrabold text-[#28161a]">{item.value}</p>
@@ -793,7 +793,7 @@ export function PlanScheduleSection({
                 />
               ) : schedule.length > 0 ? (
                 <div className="rounded-2xl border border-[#e4d7d2] bg-[#faf7f5]/40 p-5">
-                  <p className="mb-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-4 text-xs font-bold   text-muted-foreground">
                     Timeline
                   </p>
                   {schedule.map((row, index) => (
@@ -817,7 +817,7 @@ export function PlanScheduleSection({
 
               {!isFlexible && schedule.length > 6 ? (
                 <details className="rounded-xl border border-[#e4d7d2] bg-white">
-                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[#730321]">
+                  <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-[var(--wine)]">
                     View full table ({schedule.length} instalments)
                   </summary>
                   <div className="border-t border-[#eaded9] p-4">
@@ -945,14 +945,14 @@ export function PlanRuleCard({
     >
       <div className="border-b border-[#eaded9] bg-gradient-to-r from-[#faf7f5] to-white px-5 py-5 sm:px-6">
         <div className="flex items-start gap-4">
-          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#730321] to-[#9a1a3d] text-white shadow-sm">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[var(--wine)] to-[#9a1a3d] text-white shadow-sm">
             <Icon className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h3 className="text-xl font-bold tracking-tight text-[#2d191d]">{title}</h3>
               {sectionIndex != null && sectionTotal != null ? (
-                <span className="rounded-full bg-[#f3ecee] px-2.5 py-0.5 text-xs font-semibold text-[#730321]">
+                <span className="rounded-full bg-[#f3ecee] px-2.5 py-0.5 text-xs font-semibold text-[var(--wine)]">
                   {sectionIndex} of {sectionTotal}
                 </span>
               ) : null}
@@ -968,9 +968,9 @@ export function PlanRuleCard({
       </div>
       <div className="p-5 sm:p-6">
         {highlight ? (
-          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#eaded9] bg-gradient-to-r from-[#f7ecee] via-white to-[#faf7f5] px-4 py-3.5">
-            <Sparkles className="mt-0.5 size-4 shrink-0 text-[#730321]" />
-            <p className="text-sm font-semibold leading-relaxed text-[#730321]">{highlight}</p>
+          <div className="mb-5 flex items-start gap-3 rounded-2xl border border-[#eaded9] bg-gradient-to-r from-[var(--wine-tint-2)] via-white to-[#faf7f5] px-4 py-3.5">
+            <Sparkles className="mt-0.5 size-4 shrink-0 text-[var(--wine)]" />
+            <p className="text-sm font-semibold leading-relaxed text-[var(--wine)]">{highlight}</p>
           </div>
         ) : null}
         {entries?.length ? (
@@ -980,7 +980,7 @@ export function PlanRuleCard({
                 key={e.label}
                 className="group rounded-xl border border-[#e4d7d2]/90 bg-[#faf7f5]/60 px-4 py-3.5 transition hover:border-[#d4c4bf] hover:bg-white"
               >
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-[#9a8589]">
+                <dt className="text-[11px] font-bold   text-[#9a8589]">
                   {e.label}
                 </dt>
                 <dd className="mt-1.5 text-base font-semibold leading-snug text-[#2d191d]">
@@ -1017,8 +1017,8 @@ function PlanRulesNavItem({
         "flex w-full items-center gap-2.5 rounded-xl text-left text-sm font-medium transition",
         compact ? "shrink-0 px-3.5 py-2" : "px-3 py-2.5",
         active
-          ? "bg-[#730321] text-white shadow-sm"
-          : "text-[#5c4a4e] hover:bg-white hover:text-[#730321]",
+          ? "bg-[var(--wine)] text-white shadow-sm"
+          : "text-[#5c4a4e] hover:bg-white hover:text-[var(--wine)]",
       )}
     >
       <Icon className={cn("size-4 shrink-0", active ? "opacity-100" : "opacity-70")} />
@@ -1045,7 +1045,7 @@ export function PlanRulesNav({
         className,
       )}
     >
-      <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+      <p className="px-2 pb-2 text-xs font-bold   text-[var(--gold)]">
         Rule categories
       </p>
       <ul className="space-y-1">
@@ -1186,7 +1186,7 @@ export function PlanPerformanceDashboard({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-3">
         {ENROLMENT_STAT_KEYS.map(({ key, label, tone, icon: Icon }) => {
           const val = enrolments?.[key];
           if (val == null && key !== "active" && key !== "total") return null;
@@ -1212,7 +1212,7 @@ export function PlanPerformanceDashboard({
               key={key}
               className="rounded-2xl border border-[#e4d7d2] bg-gradient-to-br from-[#faf7f5] to-white px-4 py-4"
             >
-              <dt className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <dt className="flex items-center gap-2 text-xs font-bold   text-muted-foreground">
                 {kind === "weight" ? (
                   <Scale className="size-3.5 shrink-0" />
                 ) : (

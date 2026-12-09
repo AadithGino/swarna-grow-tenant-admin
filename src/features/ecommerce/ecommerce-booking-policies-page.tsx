@@ -35,6 +35,8 @@ import {
   useSetEcommerceBookingPolicyAssignmentMutation,
 } from "@/src/store/api/admin-api";
 import { bpsLabel, inr, RATE_PROTECTION_WARNING, rateProtectionEndsEarly, RATE_RULE_LABEL } from "@/src/features/ecommerce/ecommerce-booking-ui";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { MoneyInput, PercentInput } from "@/src/components/common/amount-inputs";
 
 const SCOPE_LABEL: Record<string, string> = {
   BRANCH: "Branch",
@@ -51,7 +53,7 @@ function hoursLabel(h: unknown): string {
 function PolicyTile({ label, value, detail, warn }: { label: string; value: string; detail?: string; warn?: boolean }) {
   return (
     <div className={cn("rounded-xl px-3 py-2.5", warn ? "bg-amber-50 ring-1 ring-amber-200" : "bg-[#faf6f4]")}>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-[#857a7d]">{label}</dt>
+      <dt className="text-[11px] font-medium   text-[#857a7d]">{label}</dt>
       <dd className="mt-0.5 text-base font-bold tabular-nums text-[#2a1f22]">{value}</dd>
       {detail ? <dd className="text-[11px] text-[#857a7d]">{detail}</dd> : null}
     </div>
@@ -143,7 +145,7 @@ function CatalogScopePicker({
         {nextCursor ? (
           <button
             type="button"
-            className="w-full border-t border-[#f3eae7] px-3 py-2 text-sm font-semibold text-[#7b0a2b]"
+            className="w-full border-t border-[#f3eae7] px-3 py-2 text-sm font-semibold text-[var(--wine-hover)]"
             disabled={query.isFetching}
             onClick={() => setPaging({ searchKey, cursor: nextCursor })}
           >
@@ -156,9 +158,40 @@ function CatalogScopePicker({
 }
 
 function percentToBps(input: string): number | null {
-  const n = Number(input);
-  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
-  return Math.round(n * 100);
+  // "2.5" % → 250 bps, exactly; more than 2 decimals or over 100% is rejected.
+  const bps = rupeesInputToPaiseExact(input);
+  return bps == null || bps > 10_000 ? null : bps;
+}
+
+/** "Standard booking" → "standard_booking". */
+function policyKeyFromName(name: string) {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 40);
+}
+
+/** Whole-number input with its unit inside the box. */
+function UnitField({ value, onChange, unit, label }: { value: string; onChange: (v: string) => void; unit: string; label: string }) {
+  return (
+    <div className="relative">
+      <Input
+        inputMode="numeric"
+        value={value}
+        aria-label={label}
+        onChange={(e) => {
+          const next = e.target.value.replace(/[^\d]/g, "").slice(0, 5);
+          onChange(next);
+        }}
+        className="pr-14 tabular-nums"
+      />
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-muted">
+        {unit}
+      </span>
+    </div>
+  );
 }
 
 export function EcommerceBookingPoliciesPage() {
@@ -172,7 +205,6 @@ export function EcommerceBookingPoliciesPage() {
   const [assign, assignState] = useSetEcommerceBookingPolicyAssignmentMutation();
 
   const [draftOpen, setDraftOpen] = useState(false);
-  const [policyKey, setPolicyKey] = useState("");
   const [name, setName] = useState("");
   const [advanceMode, setAdvanceMode] = useState<"PERCENT" | "FIXED">("PERCENT");
   const [percent, setPercent] = useState("25");
@@ -183,6 +215,10 @@ export function EcommerceBookingPoliciesPage() {
   const [advanceMinutes, setAdvanceMinutes] = useState("30");
   const [balanceHours, setBalanceHours] = useState("72");
   const [feePercent, setFeePercent] = useState("10");
+  // Empty = refund the whole advance when a booking lapses. New policies default to the cancel fee.
+  const [lapsePercent, setLapsePercent] = useState("10");
+  const [weightAdjustable, setWeightAdjustable] = useState(false);
+  const [weightTolerancePercent, setWeightTolerancePercent] = useState("2");
   const [reminders, setReminders] = useState("24, 6");
   const [terms, setTerms] = useState("");
 
@@ -214,6 +250,10 @@ export function EcommerceBookingPoliciesPage() {
     );
   }
 
+  // A name already in use makes a new version of that policy; a new name starts a new policy.
+  const policyKey =
+    (versions.find((v) => String(v.name ?? "").trim().toLowerCase() === name.trim().toLowerCase())?.policyKey as string | undefined) ?? "";
+
   function draftBody() {
     const feeBps = percentToBps(feePercent);
     const advance =
@@ -232,15 +272,22 @@ export function EcommerceBookingPoliciesPage() {
           })();
     if (typeof advance === "string") return advance;
     if (feeBps == null) return "Enter a cancellation fee between 0% and 100%.";
+    const lapseBps = lapsePercent.trim() === "" ? null : percentToBps(lapsePercent);
+    if (lapsePercent.trim() !== "" && lapseBps == null) return "Enter a lapse fee between 0% and 100%, or leave it empty.";
+    const toleranceBps = weightAdjustable ? percentToBps(weightTolerancePercent) : 0;
+    if (weightAdjustable && (toleranceBps == null || toleranceBps < 1 || toleranceBps > 2_000)) {
+      return "Enter a weight tolerance between 0.01% and 20%.";
+    }
     const reminderHours = reminders
       .split(",")
       .map((x) => x.trim())
       .filter(Boolean)
       .map(Number);
     if (reminderHours.some((n) => !Number.isInteger(n) || n < 1)) return "Reminder hours must be whole numbers, like 24, 6.";
-    if (!policyKey.trim() || !name.trim()) return "Give the policy a key and a name.";
+    const key = policyKey.trim() || policyKeyFromName(name);
+    if (!key || !name.trim()) return "Give the policy a name.";
     return {
-      policyKey: policyKey.trim(),
+      policyKey: key,
       name: name.trim(),
       advance,
       rateRule,
@@ -248,6 +295,9 @@ export function EcommerceBookingPoliciesPage() {
       advanceWindowMinutes: Number(advanceMinutes) || 30,
       balanceWindowHours: Number(balanceHours) || 72,
       cancellationFeeBps: feeBps,
+      lapseFeeBps: lapseBps,
+      allowWeightAdjustment: weightAdjustable,
+      weightToleranceBps: toleranceBps ?? 0,
       reminderHoursBeforeDue: reminderHours,
       terms: { text: terms },
     };
@@ -305,7 +355,7 @@ export function EcommerceBookingPoliciesPage() {
         eyebrow="Online store · Advance bookings"
         icon={ScrollText}
         title="Booking policies"
-        description="What customers agree to when they reserve an ornament: the advance, how long the gold rate is protected, the deadlines and the cancellation fee. A published policy never changes; make a new version instead."
+        description="What customers agree to when they reserve an ornament: the advance, how long the gold rate is protected, the deadlines and the cancellation fee. A published policy can't be edited; make a new version instead."
         actions={
           canPublish ? (
             <Button className="rounded-xl" onClick={() => setDraftOpen(true)}>
@@ -334,7 +384,7 @@ export function EcommerceBookingPoliciesPage() {
                       <article key={v.id} className={cn("flex flex-col rounded-2xl border bg-white p-4", v.status === "PUBLISHED" ? "border-[#e2cfc8]" : "border-dashed border-[#e2d6d2] bg-[#fdfbfa]")}>
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
-                            <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-[#a3979a]">{key}</p>
+                            <p className="mb-1 text-[11px] font-semibold   text-[#a3979a]">{key}</p>
                             <p className="flex items-center gap-2 font-semibold text-[#2a1f22]">
                               {v.name} <span className="text-sm font-normal text-[#857a7d]">v{v.version}</span>
                               <StatusBadge status={v.status} />
@@ -371,6 +421,8 @@ export function EcommerceBookingPoliciesPage() {
                           <PolicyTile label="Balance due in" value={hoursLabel(v.balanceWindowHours)} detail="after the advance" />
                           <PolicyTile label="Rate protected" value={v.rateRule === "BILLING_DAY" ? "No" : hoursLabel(v.rateProtectionHours)} detail={v.rateRule === "BILLING_DAY" ? "billing-day rate" : "from the advance"} warn={warn} />
                           <PolicyTile label="Cancel fee" value={bpsLabel(v.cancellationFeeBps)} detail="of the advance" />
+                          <PolicyTile label="Lapse fee" value={v.lapseFeeBps == null ? "None" : bpsLabel(v.lapseFeeBps)} detail={v.lapseFeeBps == null ? "advance refunded" : "if balance unpaid"} />
+                          <PolicyTile label="Weight at billing" value={v.allowWeightAdjustment ? `±${bpsLabel(v.weightToleranceBps)}` : "As booked"} detail={v.allowWeightAdjustment ? "with a reason" : "no change"} />
                           <PolicyTile label="Reminders" value={v.reminderHoursBeforeDue?.length ? v.reminderHoursBeforeDue.map((h: number) => `${h}h`).join(", ") : "None"} detail="before due" />
                         </dl>
                         <p className="mt-3 text-xs text-[#7a6d70]">Gold rate: {RATE_RULE_LABEL[v.rateRule] ?? v.rateRule}</p>
@@ -437,91 +489,132 @@ export function EcommerceBookingPoliciesPage() {
         submitDisabled={createState.isLoading}
         onSubmit={submitDraft}
       >
-        <div className="grid gap-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <FieldLabel>Policy key</FieldLabel>
-              <Input value={policyKey} onChange={(e) => setPolicyKey(e.target.value)} placeholder="standard" />
-            </div>
-            <div>
-              <FieldLabel>Name</FieldLabel>
-              <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Standard booking" />
-            </div>
+        <div className="grid gap-5">
+          <div>
+            <FieldLabel>Name</FieldLabel>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Standard booking" />
+            <p className="mt-1 text-xs text-ink-muted">
+              {policyKey.trim() ? `Saved as a new version of "${policyKey.trim()}".` : `Saved as "${policyKeyFromName(name) || "…"}". Use the same name later to make a new version.`}
+            </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+
+          <fieldset className="grid gap-4 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Advance</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel>Advance type</FieldLabel>
+                <Select value={advanceMode} onValueChange={(v) => setAdvanceMode(v as "PERCENT" | "FIXED")}>
+                  <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PERCENT">% of the estimated total</SelectItem>
+                    <SelectItem value="FIXED">Fixed amount</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {advanceMode === "PERCENT" ? (
+                <div>
+                  <FieldLabel>Advance (%)</FieldLabel>
+                  <PercentInput value={percent} onValueChange={setPercent} placeholder="25" aria-label="Advance percent" />
+                </div>
+              ) : (
+                <div>
+                  <FieldLabel>Advance</FieldLabel>
+                  <MoneyInput value={fixedRupees} onValueChange={setFixedRupees} placeholder="5,000" aria-label="Advance amount" />
+                </div>
+              )}
+              {advanceMode === "PERCENT" ? (
+                <div>
+                  <FieldLabel>Minimum advance (optional)</FieldLabel>
+                  <MoneyInput value={minRupees} onValueChange={setMinRupees} placeholder="1,000" aria-label="Minimum advance" />
+                </div>
+              ) : null}
+            </div>
+          </fieldset>
+
+          <fieldset className="grid gap-4 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Gold rate and timing</legend>
             <div>
-              <FieldLabel>Advance type</FieldLabel>
-              <Select value={advanceMode} onValueChange={(v) => setAdvanceMode(v as "PERCENT" | "FIXED")}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <FieldLabel>Gold rate on the final bill</FieldLabel>
+              <Select value={rateRule} onValueChange={setRateRule}>
+                <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PERCENT">Percentage of the estimated total</SelectItem>
-                  <SelectItem value="FIXED">Fixed amount</SelectItem>
+                  {Object.entries(RATE_RULE_LABEL).map(([value, label]) => (
+                    <SelectItem key={value} value={value}>{label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-            {advanceMode === "PERCENT" ? (
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <FieldLabel>Advance (%)</FieldLabel>
-                <Input inputMode="decimal" value={percent} onChange={(e) => setPercent(e.target.value)} />
+                <FieldLabel>Rate protected for</FieldLabel>
+                <UnitField value={protectionHours} onChange={setProtectionHours} unit="hours" label="Rate protected hours" />
               </div>
-            ) : (
               <div>
-                <FieldLabel>Advance (₹)</FieldLabel>
-                <Input inputMode="decimal" value={fixedRupees} onChange={(e) => setFixedRupees(e.target.value)} />
+                <FieldLabel>Advance to be paid within</FieldLabel>
+                <UnitField value={advanceMinutes} onChange={setAdvanceMinutes} unit="min" label="Advance payment window minutes" />
               </div>
-            )}
-          </div>
-          {advanceMode === "PERCENT" ? (
-            <div>
-              <FieldLabel>Minimum advance (₹, optional)</FieldLabel>
-              <Input inputMode="decimal" value={minRupees} onChange={(e) => setMinRupees(e.target.value)} />
+              <div>
+                <FieldLabel>Balance to be paid within</FieldLabel>
+                <UnitField value={balanceHours} onChange={setBalanceHours} unit="hours" label="Balance window hours" />
+              </div>
             </div>
-          ) : null}
-          <div>
-            <FieldLabel>Gold rate on the final bill</FieldLabel>
-            <Select value={rateRule} onValueChange={setRateRule}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {Object.entries(RATE_RULE_LABEL).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <FieldLabel>Rate protected (hours)</FieldLabel>
-              <Input inputMode="numeric" value={protectionHours} onChange={(e) => setProtectionHours(e.target.value)} />
+            {rateProtectionEndsEarly({ rateRule, rateProtectionHours: protectionHours, balanceWindowHours: balanceHours }) ? (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
+                {RATE_PROTECTION_WARNING} Raise &ldquo;Rate protected for&rdquo; to at least the balance hours to keep the promise for the whole balance window.
+              </p>
+            ) : null}
+            <div className="max-w-xs">
+              <FieldLabel>Remind customers before the balance is due</FieldLabel>
+              <Input value={reminders} onChange={(e) => setReminders(e.target.value)} placeholder="24, 6" aria-describedby="reminder-help" />
+              <p id="reminder-help" className="mt-1 text-xs text-ink-muted">Hours before, separated by commas.</p>
             </div>
-            <div>
-              <FieldLabel>Pay advance within (min)</FieldLabel>
-              <Input inputMode="numeric" value={advanceMinutes} onChange={(e) => setAdvanceMinutes(e.target.value)} />
+          </fieldset>
+
+          <fieldset className="grid gap-4 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Fees</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <FieldLabel>Cancellation fee (% of advance)</FieldLabel>
+                <PercentInput value={feePercent} onValueChange={setFeePercent} placeholder="0" aria-label="Cancellation fee percent" />
+              </div>
+              <div>
+                <FieldLabel>Lapse fee (% of advance)</FieldLabel>
+                <PercentInput
+                  value={lapsePercent}
+                  onValueChange={setLapsePercent}
+                  placeholder="Empty = refund it all"
+                  aria-label="Lapse fee percent"
+                  aria-describedby="lapse-fee-help"
+                />
+                <p id="lapse-fee-help" className="mt-1 text-xs text-ink-muted">
+                  Kept when the customer doesn&apos;t pay the balance in time. Leave empty to refund the whole advance.
+                </p>
+              </div>
             </div>
-            <div>
-              <FieldLabel>Balance within (hours)</FieldLabel>
-              <Input inputMode="numeric" value={balanceHours} onChange={(e) => setBalanceHours(e.target.value)} />
+          </fieldset>
+
+          <fieldset className="grid gap-3 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Weight at billing</legend>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-ink">Allow billing at the actual weight</p>
+                <p className="text-xs text-ink-muted">Staff can bill a by-weight piece at its weighed weight, within the tolerance, with a reason.</p>
+              </div>
+              <Switch checked={weightAdjustable} onCheckedChange={setWeightAdjustable} aria-label="Allow billing at the actual weight" />
             </div>
-          </div>
-          {rateProtectionEndsEarly({ rateRule, rateProtectionHours: protectionHours, balanceWindowHours: balanceHours }) ? (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">
-              {RATE_PROTECTION_WARNING} Raise “Rate protected” to at least the balance hours to keep the promise for the whole balance window.
-            </p>
-          ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <FieldLabel>Cancellation fee (% of advance)</FieldLabel>
-              <Input inputMode="decimal" value={feePercent} onChange={(e) => setFeePercent(e.target.value)} />
-            </div>
-            <div>
-              <FieldLabel>Balance reminders (hours before)</FieldLabel>
-              <Input value={reminders} onChange={(e) => setReminders(e.target.value)} placeholder="24, 6" />
-            </div>
-          </div>
-          <p className="text-xs text-[#857a7d]">Pickup branches: the policy applies to every branch it is assigned to.</p>
-          <div>
-            <FieldLabel>Terms shown to the customer</FieldLabel>
-            <Textarea rows={6} value={terms} onChange={(e) => setTerms(e.target.value)} />
-          </div>
+            {weightAdjustable ? (
+              <div className="max-w-xs">
+                <FieldLabel>Tolerance (% of booked weight)</FieldLabel>
+                <PercentInput value={weightTolerancePercent} onValueChange={setWeightTolerancePercent} max={20} placeholder="2" aria-label="Weight tolerance percent" />
+              </div>
+            ) : null}
+          </fieldset>
+
+          <fieldset className="grid gap-2 rounded-xl border border-line p-4">
+            <legend className="px-1 text-sm font-semibold text-ink">Customer terms</legend>
+            <Textarea rows={6} value={terms} onChange={(e) => setTerms(e.target.value)} aria-label="Terms shown to the customer" />
+            <p className="text-xs text-ink-muted">Shown to the customer before they pay the advance. The policy applies at every branch it&apos;s assigned to.</p>
+          </fieldset>
         </div>
       </ActionDialog>
 

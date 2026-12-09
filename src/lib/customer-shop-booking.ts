@@ -16,10 +16,12 @@ export type CustomerBooking = {
   rateProtectedUntil?: string | null;
   advanceDueAt?: string | null;
   balanceDueAt?: string | null;
-  policy?: { termsText?: string; cancellationFeeBps?: number; rateRule?: string };
+  policy?: { termsText?: string; cancellationFeeBps?: number; lapseFeeBps?: number | null; rateRule?: string };
   order?: { id: string; orderNumber?: string; status?: string; totalPaise?: number } | null;
   cancelledAt?: string | null;
   cancellationFeePaise?: number | null;
+  /** Kept from the advance when the booking lapsed (balance not paid in time). */
+  lapseFeePaise?: number | null;
   refunds?: BookingRefund[];
   createdAt?: string | null;
 };

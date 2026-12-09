@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlatformTenantActivity } from "@/src/features/platform/platform-usage-sections";
 import { ActionDialog } from "@/src/components/common/action-dialog";
 import { FormFieldError } from "@/src/components/common/form-field-error";
 import { DataTable, type DataColumn } from "@/src/components/common/data-table";
@@ -60,7 +61,10 @@ import type { PlatformTenantDetail } from "@/src/types/platform";
 import { PlatformTenantDigitalMetalsSection } from "@/src/features/platform/platform-tenant-digital-metals-section";
 import { PlatformTenantPlayStoreReviewOtpCard } from "@/src/features/platform/platform-tenant-playstore-review-otp-card";
 import { PlatformTenantProductModulesCard } from "@/src/features/platform/platform-tenant-product-modules-card";
+import { PlatformTenantCustomBrandingCard } from "@/src/features/platform/platform-tenant-custom-branding-card";
+import { PlatformTenantLegalPagesCard } from "@/src/features/platform/platform-tenant-legal-pages-card";
 import { PlatformTenantGoldLeaseCard } from "@/src/features/platform/platform-tenant-gold-lease-card";
+import { PlatformBranchPaymentAccountsCard } from "@/src/features/platform/platform-branch-payment-accounts-card";
 
 const label = fieldLabel;
 
@@ -80,7 +84,7 @@ export function PlatformTenantDetailPage({ tenantId, initialTab = "overview" }: 
   return <><div><Button variant="ghost" asChild className="-ml-3 mb-3"><Link href="/platform/tenants"><ArrowLeft/>Back to jewellers</Link></Button><PageHeader eyebrow={`${tenant.tenantCode} · Platform tenant`} title={tenant.businessName} description={`${tenant.city} · ${tenant.owner.name} · ${tenant.owner.mobile}`} actions={<><StatusBadge status={tenant.status}/><EditTenantDialog tenant={tenant}/><ActionDialog trigger={<Button variant="outline"><KeyRound/>Owner credentials</Button>} title="Reset owner credentials" description="A new one-time password invalidates the previous temporary credential." actionLabel="Generate password" onSubmit={async () => { const data = await resetCredentials(tenant.id).unwrap(); setCredentials(data); toast.success("New owner password generated"); }}><p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Only generate credentials when the owner cannot complete password setup.</p></ActionDialog>{tenant.status === "SUSPENDED" ? <Button onClick={() => perform(() => reactivate(tenant.id).unwrap(), "Jeweller reactivated")}><Power/>Reactivate</Button> : <ActionDialog trigger={<Button variant="outline" className="text-red-700"><Power/>Suspend</Button>} title="Suspend jeweller" description="Writes and outbound reminder jobs stop. Read-only access remains available." actionLabel="Suspend jeweller" onSubmit={() => perform(() => suspend({ tenantId: tenant.id, reason, notifyOwner: true }).unwrap(), "Jeweller suspended")}><FieldLabel>Reason</FieldLabel><Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Subscription or compliance reason"/></ActionDialog>}{tenant.status === "PENDING_SETUP" && <Button disabled={!tenant.provisioning.readyToGoLive} onClick={() => perform(() => goLive(tenant.id).unwrap(), "Jeweller is now live")}><Play/>Go live</Button>}</>}/></div>
     {credentials && <Surface className="border-amber-300 bg-amber-50"><div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center"><KeyRound className="size-7 text-amber-700"/><div className="flex-1"><p className="font-bold">New one-time password</p><p className="mt-1 font-mono text-lg">{credentials.temporaryPassword}</p><p className="text-sm text-amber-800">This value is shown once and must be shared securely.</p></div><Button variant="outline" onClick={() => { navigator.clipboard.writeText(credentials.temporaryPassword); toast.success("Password copied"); }}><ClipboardCopy/>Copy</Button><Button variant="ghost" onClick={() => setCredentials(null)}>Dismiss</Button></div></Surface>}
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard icon={CreditCard} label="Subscription" value={tenant.subscription.tier} detail={`${tenant.subscription.status} · ${tenant.subscription.billingCycle}`}/><StatCard icon={Gauge} label="Active customers" value={tenant.usage.activeCustomers.toLocaleString("en-IN")} detail={`${(tenant.usageDetail?.activeCustomers?.percentage ?? 0).toFixed(1)}% of limit`} tone="gold"/><StatCard icon={Building2} label="Branches" value={tenant.usage.branches} detail={`${tenant.usageDetail?.branches?.limit ?? "Unlimited"} allowed`} tone="cream"/><StatCard icon={ShieldCheck} label="Provisioning" value={tenant.provisioning.readyToGoLive ? "Ready" : "Incomplete"} detail={tenant.goLiveAt ? `Live since ${new Date(tenant.goLiveAt).toLocaleDateString("en-IN")}` : "Not live yet"} tone={tenant.provisioning.readyToGoLive ? "green" : "red"}/></div>
-    <Tabs defaultValue={initialTab}><TabsList variant="detail"><TabsTrigger value="overview"><Building2/>Overview</TabsTrigger><TabsTrigger value="setup"><Settings2/>Provisioning</TabsTrigger><TabsTrigger value="subscription"><CreditCard/>Subscription & invoices</TabsTrigger><TabsTrigger value="usage"><Gauge/>Usage & flags</TabsTrigger><TabsTrigger value="digital-metals">Digital metals</TabsTrigger></TabsList><TabsContent value="overview"><TenantOverview tenant={tenant}/></TabsContent><TabsContent value="setup"><TenantSetup tenant={tenant}/></TabsContent><TabsContent value="subscription"><TenantSubscription tenant={tenant}/></TabsContent><TabsContent value="usage"><TenantUsage tenant={tenant}/></TabsContent><TabsContent value="digital-metals"><PlatformTenantDigitalMetalsSection tenantId={tenant.id}/></TabsContent></Tabs>
+    <Tabs defaultValue={initialTab}><TabsList variant="detail"><TabsTrigger value="overview"><Building2/>Overview</TabsTrigger><TabsTrigger value="setup"><Settings2/>Provisioning</TabsTrigger><TabsTrigger value="subscription"><CreditCard/>Subscription & invoices</TabsTrigger><TabsTrigger value="usage"><Gauge/>Usage & flags</TabsTrigger><TabsTrigger value="digital-metals">Digital metals</TabsTrigger><TabsTrigger value="activity"><Activity/>OTP & online payments</TabsTrigger></TabsList><TabsContent value="overview"><TenantOverview tenant={tenant}/></TabsContent><TabsContent value="setup"><TenantSetup tenant={tenant}/></TabsContent><TabsContent value="subscription"><TenantSubscription tenant={tenant}/></TabsContent><TabsContent value="usage"><TenantUsage tenant={tenant}/></TabsContent><TabsContent value="digital-metals"><PlatformTenantDigitalMetalsSection tenantId={tenant.id}/></TabsContent><TabsContent value="activity"><PlatformTenantActivity tenantId={tenant.id}/></TabsContent></Tabs>
   </>;
 }
 
@@ -425,6 +429,9 @@ function TenantSetup({ tenant }: { tenant: PlatformTenantDetail }) {
         <PhonePeCard tenant={tenant} />
         <MessageCentralCard tenant={tenant} />
       </div>
+      <PlatformBranchPaymentAccountsCard tenant={tenant} />
+      <PlatformTenantCustomBrandingCard tenant={tenant} />
+      <PlatformTenantLegalPagesCard tenant={tenant} />
       <PlatformTenantProductModulesCard tenant={tenant} />
       <PlatformTenantGoldLeaseCard tenant={tenant} />
       <PlatformTenantPlayStoreReviewOtpCard tenant={tenant} />

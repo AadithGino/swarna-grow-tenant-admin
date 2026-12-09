@@ -135,7 +135,7 @@ export function PlanBuilderStepper({
       </div>
       <div className="relative mb-5 h-1.5 overflow-hidden rounded-full bg-[#f0e6e2]">
         <div
-          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#730321] to-[#9a1a3a] transition-all duration-300"
+          className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[var(--wine)] to-[#9a1a3a] transition-all duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -153,7 +153,7 @@ export function PlanBuilderStepper({
                 className={cn(
                   "flex items-center gap-2 rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition-colors",
                   active &&
-                    "border-[#730321] bg-[#730321] text-white shadow-sm",
+                    "border-[var(--wine)] bg-[var(--wine)] text-white shadow-sm",
                   done &&
                     !active &&
                     "border-emerald-200 bg-emerald-50 text-emerald-900",
@@ -191,7 +191,7 @@ export function StepIntro({ stepId }: { stepId: StepId }) {
   const Icon = copy.icon;
   return (
     <div className="flex gap-4 rounded-xl border border-[#eaded9] bg-gradient-to-br from-[#faf7f5] to-white p-4">
-      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#f7ecee] text-[#7b0a2b]">
+      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--wine-tint-2)] text-[var(--wine-hover)]">
         <Icon className="size-5" />
       </div>
       <div className="min-w-0">
@@ -215,7 +215,7 @@ export function FormSection({
   const tones = {
     neutral: "border-[#e4d7d2] bg-white",
     free: "border-emerald-200/90 bg-emerald-50/30",
-    capped: "border-amber-200/90 bg-[#fff8e8]/40",
+    capped: "border-amber-200/90 bg-[var(--gold-tint)]/40",
     wine: "border-[#eaded9] bg-[#faf7f5]",
   };
   return (
@@ -361,7 +361,7 @@ export function ChoiceCard({
       className={cn(
         "rounded-xl border p-4 text-left transition-all",
         selected
-          ? "border-[#730321] bg-[#fdf5f7] ring-2 ring-[#730321]/20"
+          ? "border-[var(--wine)] bg-[#fdf5f7] ring-2 ring-[var(--wine)]/20"
           : "border-[#e4d7d2] bg-white hover:border-[#c9b8b3]",
         disabled && "cursor-not-allowed opacity-50",
       )}
@@ -401,15 +401,15 @@ export function FlexiblePhaseTimeline({
           <span className="text-lg font-extrabold text-emerald-900">
             {flexibleCycles}
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">
+          <span className="text-[10px] font-bold   text-emerald-800">
             Free months
           </span>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center bg-amber-500/15 px-2 text-center">
-          <span className="text-lg font-extrabold text-[#805817]">
+          <span className="text-lg font-extrabold text-[var(--gold-ink)]">
             {cappedCycles}
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-wide text-[#805817]">
+          <span className="text-[10px] font-bold   text-[var(--gold-ink)]">
             Capped months
           </span>
         </div>
@@ -440,8 +440,8 @@ export function FlexiblePhaseTimeline({
 
 export function AmountSummaryStrip({ label }: { label: string }) {
   return (
-    <div className="rounded-xl border border-[#bb6200]/30 bg-gradient-to-r from-[#fff8e8] to-white px-4 py-3">
-      <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+    <div className="rounded-xl border border-[#bb6200]/30 bg-gradient-to-r from-[var(--gold-tint)] to-white px-4 py-3">
+      <p className="text-xs font-bold   text-[var(--gold)]">
         Customer sees
       </p>
       <p className="mt-1 text-sm font-semibold leading-snug text-[#28161a]">
@@ -539,7 +539,7 @@ export function PlanBuilderCustomerPreview({
         description="Sample enrolment view for staff and app"
       >
         <div className="space-y-4 p-6 text-center">
-          <div className="mx-auto grid size-12 place-items-center rounded-full bg-[#f7ecee] text-[#7b0a2b]">
+          <div className="mx-auto grid size-12 place-items-center rounded-full bg-[var(--wine-tint-2)] text-[var(--wine-hover)]">
             <Eye className="size-5" />
           </div>
           <p className="text-sm leading-relaxed text-muted-foreground">
@@ -619,7 +619,7 @@ export function PlanBuilderCustomerPreview({
                         key={item.label}
                         className="rounded-lg bg-[#faf7f5] px-3 py-2 ring-1 ring-[#e4d7d2]"
                       >
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                        <p className="text-[10px] font-bold   text-muted-foreground">
                           {item.label}
                         </p>
                         <p className="mt-0.5 text-sm font-bold text-[#28161a]">
@@ -639,7 +639,7 @@ export function PlanBuilderCustomerPreview({
                 />
               ) : schedule.length > 0 ? (
                 <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs font-semibold   text-muted-foreground">
                     Due dates
                   </p>
                   <CompactScheduleList rows={schedule} />

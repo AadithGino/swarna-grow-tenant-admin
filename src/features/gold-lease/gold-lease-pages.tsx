@@ -195,7 +195,7 @@ function GoldLeaseOverviewInner() {
           </Button>
         }
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
         <StatCard icon={Scale} label="Active leases" value={String(s?.activeCount ?? 0)} detail={s ? `${s.activeValue.amountDisplay} lease value` : undefined} tone="wine" />
         <StatCard icon={Lock} label="Gold locked" value={formatLeaseGrams(s?.lockedUg ?? 0)} detail="Across active leases" tone="gold" />
         <StatCard
@@ -302,7 +302,7 @@ function GoldLeaseSettingsForm({ settings, canEdit }: { settings: GoldLeaseSetti
   return (
     <Surface className="space-y-5 p-5" data-testid="gold-lease-settings">
       <div className="flex items-center gap-2">
-        <Settings2 className="size-5 text-[#7b0a2b]" aria-hidden />
+        <Settings2 className="size-5 text-[var(--wine-hover)]" aria-hidden />
         <h2 className="text-lg font-bold text-[#241316]">Lease settings</h2>
       </div>
       <p className="text-sm text-[#776a6d]">
@@ -391,7 +391,7 @@ function GoldLeaseDetailInner({ leaseId }: { leaseId: string }) {
           <>
             <LeaseStatusBadge status={l.status} />
             {l.customer ? (
-              <Link href={`/customers/${l.customerId}`} className="font-semibold text-[#7b0a2b] hover:underline">
+              <Link href={`/customers/${l.customerId}`} className="font-semibold text-[var(--wine-hover)] hover:underline">
                 {l.customer.name}
               </Link>
             ) : null}
@@ -428,7 +428,7 @@ function GoldLeaseDetailInner({ leaseId }: { leaseId: string }) {
 
       <Surface className="space-y-3 p-5">
         <div className="flex items-center gap-2">
-          <Coins className="size-5 text-[#7b0a2b]" aria-hidden />
+          <Coins className="size-5 text-[var(--wine-hover)]" aria-hidden />
           <h2 className="text-lg font-bold text-[#241316]">Bonus schedule</h2>
         </div>
         <LeaseScheduleTable
@@ -498,7 +498,7 @@ function GoldLeaseReturnsDueInner() {
       header: "Lease",
       cell: (r) =>
         r.lease ? (
-          <Link href={`/digital-metals/leases/${r.lease.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-[#7b0a2b] hover:underline">
+          <Link href={`/digital-metals/leases/${r.lease.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-[var(--wine-hover)] hover:underline">
             {r.lease.leaseNumber}
           </Link>
         ) : (
@@ -559,7 +559,7 @@ function GoldLeaseReturnsDueInner() {
         title="Lease returns due"
         description="Credit each bonus on or after its due date. It is added to the customer's wallet as gold at today's buy rate — no payment, invoice or cash entry."
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-3">
         <StatCard icon={HandCoins} label="Bonuses listed" value={String(meta?.totalCount ?? 0)} detail={`Up to ${formatLeaseDate(upTo)}`} tone="wine" />
         <StatCard icon={Coins} label="Total to credit" value={meta?.totalAmount.amountDisplay ?? "—"} tone="gold" />
         <StatCard
@@ -598,7 +598,7 @@ function GoldLeaseReturnsDueInner() {
           <div className="space-y-6">
             {grouped.map(([date, items]) => (
               <section key={date} className="space-y-2">
-                <h3 className="px-1 text-sm font-bold text-[#5e0a20]">
+                <h3 className="px-1 text-sm font-bold text-[var(--wine-strong)]">
                   Due {formatLeaseDate(date)} · {items.length}
                 </h3>
                 <AdminTable columns={columns} rows={items} getRowId={dueRowId} caption={`Bonuses due ${date}`} />

@@ -195,7 +195,7 @@ export function StaffPerformanceTab({ staffId }: { staffId: string }) {
             <Link
               key="c"
               href={`/customers/${row.customer.id}`}
-              className="text-[#730321] hover:underline"
+              className="text-[var(--wine)] hover:underline"
             >
               {row.customer.name}
             </Link>
@@ -206,7 +206,7 @@ export function StaffPerformanceTab({ staffId }: { staffId: string }) {
             <Link
               key="e"
               href={`/enrollments/${row.scheme.id}`}
-              className="font-mono text-xs text-[#730321] hover:underline"
+              className="font-mono text-xs text-[var(--wine)] hover:underline"
             >
               {row.scheme.enrollmentNumber ?? row.scheme.id}
             </Link>
@@ -245,7 +245,7 @@ export function StaffPerformanceTab({ staffId }: { staffId: string }) {
             <Link
               key="e"
               href={`/enrollments/${row.id}`}
-              className="font-mono text-xs text-[#730321] hover:underline"
+              className="font-mono text-xs text-[var(--wine)] hover:underline"
             >
               {row.enrollmentNumber}
             </Link>
@@ -258,7 +258,7 @@ export function StaffPerformanceTab({ staffId }: { staffId: string }) {
             <Link
               key="c"
               href={`/customers/${row.customer.id}`}
-              className="text-[#730321] hover:underline"
+              className="text-[var(--wine)] hover:underline"
             >
               {row.customer.name}
             </Link>

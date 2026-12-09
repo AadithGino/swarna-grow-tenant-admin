@@ -1,11 +1,12 @@
 /** UI rupees/grams ↔ API paise/micrograms (integer storage unchanged). */
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const UG_PER_G = 1_000_000;
 
 export function rupeesToPaise(rupees: number | string): number {
-  const n = typeof rupees === "number" ? rupees : Number(String(rupees).trim().replace(/,/g, ""));
-  if (!Number.isFinite(n)) throw new Error("amountRupees must be finite");
-  return Math.round(n * 100);
+  const paise = rupeesInputToPaiseExact(rupees);
+  if (paise == null) throw new Error("Enter a rupee amount with at most 2 decimal places");
+  return paise;
 }
 
 export function paiseToRupeesNumber(paise: number): number {

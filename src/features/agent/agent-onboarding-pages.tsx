@@ -33,6 +33,7 @@ import { EnrolFrequencyControl } from "@/src/components/common/enrol-frequency-c
 import type { CollectionFrequency } from "@/src/types/collection";
 import type { AgentPlan } from "@/src/types/agent";
 import { useAgentCapabilities } from "./use-agent-capabilities";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 function agentEnrolActionPath(actionPath: string) {
   const match = actionPath.match(/^\/customers\/([^/?#]+)\/kyc\/?$/);
@@ -341,7 +342,7 @@ function EnrolForm({
   const choices = planAmountChoices(plan);
   const fallbackAmount = defaultAmountPaise(plan);
   const amountText = amountByPlan[plan.id] ?? (fallbackAmount != null ? String(fallbackAmount / 100) : "");
-  const amountPaise = amountText.trim() ? Math.round(Number(amountText) * 100) : undefined;
+  const amountPaise = amountText.trim() ? (rupeesInputToPaiseExact(amountText) ?? undefined) : undefined;
   const firstInstallmentMode = plan.firstInstallmentModeEditable
     ? modeByPlan[plan.id] ?? plan.firstInstallmentModeDefault
     : plan.firstInstallmentModeDefault;
@@ -396,7 +397,7 @@ function EnrolForm({
                   onClick={() => setPlanId(row.id)}
                   className={cn(
                     "flex items-center gap-3 rounded-xl border p-3 text-left transition",
-                    row.id === plan.id ? "border-[#730321] bg-[#fbf1f3]" : "border-[#eaded7] bg-white hover:border-[#d7bb7b]",
+                    row.id === plan.id ? "border-[var(--wine)] bg-[var(--wine-tint)]" : "border-[#eaded7] bg-white hover:border-[#d7bb7b]",
                   )}
                 >
                   <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#fff3d7] text-[#9a690b]">
@@ -408,7 +409,7 @@ function EnrolForm({
                       {row.durationMonths} months · {row.valueBasis === "GOLD_WEIGHT" ? "Gold weight" : "Cash"} · {row.paymentPattern === "FLEXIBLE" ? "Flexible" : "Fixed"}
                     </span>
                   </span>
-                  {row.id === plan.id ? <CheckCircle2 className="size-5 text-[#730321]" /> : null}
+                  {row.id === plan.id ? <CheckCircle2 className="size-5 text-[var(--wine)]" /> : null}
                 </button>
               ))}
             </div>
@@ -446,7 +447,11 @@ function EnrolForm({
               <Input
                 inputMode="numeric"
                 value={amountText}
-                onChange={(e) => setAmountByPlan({ ...amountByPlan, [plan.id]: e.target.value.replace(/[^\d.]/g, "") })}
+                onChange={(e) => {
+                  const next = e.target.value.replace(/[^\d.]/g, "");
+                  // Only plain rupee amounts with up to 2 decimals can be typed.
+                  if (next === "" || rupeesInputToPaiseExact(next) != null) setAmountByPlan({ ...amountByPlan, [plan.id]: next });
+                }}
                 className="h-12 rounded-xl"
               />
               {plan.minInstallmentPaise || plan.maxInstallmentPaise ? (
@@ -476,7 +481,7 @@ function EnrolForm({
                     onClick={() => setModeByPlan({ ...modeByPlan, [plan.id]: value })}
                     className={cn(
                       "rounded-xl border px-3 py-2.5 text-sm font-bold",
-                      firstInstallmentMode === value ? "border-[#730321] bg-[#fbf1f3] text-[#730321]" : "border-[#eaded7] text-[#6f6568]",
+                      firstInstallmentMode === value ? "border-[var(--wine)] bg-[var(--wine-tint)] text-[var(--wine)]" : "border-[#eaded7] text-[#6f6568]",
                     )}
                   >
                     {label}

@@ -147,7 +147,7 @@ export const customerGrievances: CustomerGrievance[] = [
   {
     id: "grv_kyc",
     ticketNumber: "SG-1819",
-    category: "PROFILE",
+    category: "KYC",
     status: "AWAITING_CUSTOMER",
     statusLabel: "Awaiting your reply",
     subject: "KYC document rejected",
@@ -170,7 +170,7 @@ export const customerGrievances: CustomerGrievance[] = [
   {
     id: "grv_maturity",
     ticketNumber: "SG-1760",
-    category: "SCHEME",
+    category: "SCHEME_RULE",
     status: "RESOLVED",
     statusLabel: "Resolved",
     subject: "Scheme maturity clarification",
@@ -222,7 +222,7 @@ export const customerGrievances: CustomerGrievance[] = [
   {
     id: "grv_nominee",
     ticketNumber: "SG-2608-052",
-    category: "PROFILE",
+    category: "OTHER",
     status: "RESOLVED",
     statusLabel: "Resolved",
     subject: "Update nominee mobile",

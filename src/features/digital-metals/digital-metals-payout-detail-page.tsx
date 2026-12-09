@@ -52,7 +52,7 @@ function ActionBlock({
   return (
     <div className={`rounded-2xl border p-4 ${tone === "danger" ? "border-red-100 bg-red-50/40" : "border-[#efe5e1] bg-[#fcf9f8]"}`}>
       <div className="mb-3 flex items-start gap-2.5">
-        <Icon className={`mt-0.5 size-4 shrink-0 ${tone === "danger" ? "text-red-600" : "text-[#7b0a2b]"}`} aria-hidden />
+        <Icon className={`mt-0.5 size-4 shrink-0 ${tone === "danger" ? "text-red-600" : "text-[var(--wine-hover)]"}`} aria-hidden />
         <div>
           <p className="font-semibold text-[#28161a]">{title}</p>
           {description ? <p className="text-xs leading-5 text-[#857a7d]">{description}</p> : null}

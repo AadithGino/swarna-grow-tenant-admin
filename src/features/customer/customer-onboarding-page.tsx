@@ -37,11 +37,12 @@ export function CustomerOnboardingPage() {
 
   const saveProfile = async () => {
     if (name.trim().length < 2) return toast.error("Enter your full name");
+    if (address.trim().length < 3) return toast.error("Address needs at least 3 characters");
     try {
       await completeProfile({
         name: name.trim(),
         ...(email.trim() ? { email: email.trim() } : {}),
-        ...(address.trim() ? { address: address.trim() } : {}),
+        address: address.trim(),
       }).unwrap();
       dispatch(customerProfileCompleted());
       toast.success("Profile saved");
@@ -103,7 +104,7 @@ export function CustomerOnboardingPage() {
                   <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2" />
                 </div>
                 <div>
-                  <Label htmlFor="address">Address</Label>
+                  <Label htmlFor="address">Address *</Label>
                   <Input id="address" value={address} onChange={(e) => setAddress(e.target.value)} className="mt-2" />
                 </div>
               </div>

@@ -51,8 +51,11 @@ function mergeFieldMessage(
 
 export function CreateCustomerDialog({
   branches,
+  defaultOpen = false,
 }: {
   branches: BranchOption[];
+  /** Start open (⌘K "Create customer"). */
+  defaultOpen?: boolean;
 }) {
   const [createCustomer] = useCreateCustomerMutation();
   const [form, setForm] = useState<CustomerFormFields>(emptyForm);
@@ -91,6 +94,7 @@ export function CreateCustomerDialog({
 
   return (
     <ActionDialog
+      defaultOpen={defaultOpen}
       trigger={
         <Button data-tour="customers-create">
           <Plus />

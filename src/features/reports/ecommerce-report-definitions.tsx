@@ -33,7 +33,7 @@ export function EcommerceReportDefinitions({ reportKey }: { reportKey: Ecommerce
   const block = DEFINITIONS[reportKey];
   return (
     <details className="group rounded-xl border border-[#e4d7d2] bg-[#faf7f5] px-4 py-3 text-sm text-[#5c4a50]">
-      <summary className="cursor-pointer font-semibold text-[#28161a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#730321]">
+      <summary className="cursor-pointer font-semibold text-[#28161a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wine)]">
         How {block.title.toLowerCase()} is calculated
       </summary>
       <ul className="mt-3 list-disc space-y-1.5 border-t border-[#eaded9] pt-3 pl-5 leading-6">

@@ -82,7 +82,7 @@ export function AgentSchemeCard({ scheme, href }: { scheme: AgentSchemeSummary; 
         <span
           className={cn(
             "grid size-11 shrink-0 place-items-center rounded-2xl",
-            gold ? "bg-[#fff3cd] text-[#9a6800]" : flexible ? "bg-[#f8ecef] text-[#730321]" : "bg-[#f4efeb] text-[#730321]",
+            gold ? "bg-[#fff3cd] text-[#9a6800]" : flexible ? "bg-[#f8ecef] text-[var(--wine)]" : "bg-[#f4efeb] text-[var(--wine)]",
           )}
         >
           {gold ? <Gem className="size-5" /> : flexible ? <WalletCards className="size-5" /> : <Coins className="size-5" />}
@@ -102,7 +102,7 @@ export function AgentSchemeCard({ scheme, href }: { scheme: AgentSchemeSummary; 
             </div>
             <div>
               <p className="text-[.68rem] font-bold uppercase tracking-wide text-[#978d8f]">{dueLabel}</p>
-              <p className="mt-1 text-sm font-black text-[#730321]">{dueValue}</p>
+              <p className="mt-1 text-sm font-black text-[var(--wine)]">{dueValue}</p>
             </div>
           </div>
           {scheme.progressLabel ? (
@@ -113,7 +113,7 @@ export function AgentSchemeCard({ scheme, href }: { scheme: AgentSchemeSummary; 
               <CalendarDays className="size-3.5 text-[#a27318]" />
               Matures {formatAgentDate(scheme.maturityDate)}
             </span>
-            <span className="inline-flex items-center gap-1 font-black text-[#730321]">
+            <span className="inline-flex items-center gap-1 font-black text-[var(--wine)]">
               Collect <ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
             </span>
           </div>

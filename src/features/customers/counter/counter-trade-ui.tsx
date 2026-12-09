@@ -23,11 +23,11 @@ export function CounterDialogBand({
   return (
     <div className="border-b border-[#eadfdb] bg-[#fcfaf8] px-6 pb-4 pt-5">
       <div className="flex items-center gap-3 pr-8">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#730321] text-[#f3d9a4]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--wine)] text-[#f3d9a4]">
           <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-[0.8rem] font-medium text-[#9a6f2a]">At the counter for {customerName}</p>
+          <p className="truncate text-[0.8rem] font-medium text-[var(--gold)]">At the counter for {customerName}</p>
           <h2 className="truncate text-lg font-extrabold tracking-tight text-[#28161a]">{title}</h2>
         </div>
       </div>
@@ -41,7 +41,7 @@ export function CounterDialogBand({
                 aria-current={active ? "step" : undefined}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1",
-                  active && "bg-[#730321] text-white",
+                  active && "bg-[var(--wine)] text-white",
                   done && "bg-[#eadfdb] text-[#28161a]",
                   !active && !done && "text-[#9a8d90]",
                 )}
@@ -85,9 +85,9 @@ export function Segmented<T extends string>({
             disabled={opt.disabled}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "flex min-w-0 flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/40 disabled:cursor-not-allowed disabled:opacity-50",
+              "flex min-w-0 flex-col items-start gap-0.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/40 disabled:cursor-not-allowed disabled:opacity-50",
               selected
-                ? "border-[#7b0a2b] bg-[#fbf3f5] text-[#4a0e1c] shadow-[inset_0_0_0_1px_#7b0a2b]"
+                ? "border-[var(--wine-hover)] bg-[#fbf3f5] text-[#4a0e1c] shadow-[inset_0_0_0_1px_var(--wine-hover)]"
                 : "border-[#eadfe2] bg-white text-[#3a2a2f] hover:border-[#c9a3ad]",
             )}
           >
@@ -165,7 +165,7 @@ export function ConsentCheck({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="mt-0.5 size-4 shrink-0 accent-[#7b0a2b]"
+        className="mt-0.5 size-4 shrink-0 accent-[var(--wine-hover)]"
       />
       <span className="leading-5">{children}</span>
     </label>

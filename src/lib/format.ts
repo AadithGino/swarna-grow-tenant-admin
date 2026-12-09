@@ -49,3 +49,21 @@ export const preciseMoney = (value: number) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   }).format(value);
+
+/** ISO timestamp → "14 Sep 2026, 10:30 am" in shop time (IST). */
+export const formatDateTime = (iso?: string | null) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+};
+
+/** "2026-09-01" + "2026-09-15" → "1 Sep – 15 Sep 2026" (year shown once when shared). */
+export const formatIsoRange = (from?: string | null, to?: string | null) => {
+  if (!from && !to) return "";
+  if (!from || !to) return formatIsoDate(from || to);
+  const a = formatIsoDate(from);
+  const b = formatIsoDate(to);
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${a.replace(/ \d{4}$/, "")} – ${b}`;
+  return `${a} – ${b}`;
+};

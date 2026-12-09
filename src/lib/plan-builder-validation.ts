@@ -1,6 +1,18 @@
 import { validGoldBonusPercent, type PlanBuilderFormState } from "@/src/features/schemes/plan-builder-form";
 import { validatePlanCashSettlementFields } from "@/src/lib/cash-settlement-basis";
 import type { StepId } from "@/src/features/schemes/plan-builder-wizard-types";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+
+const TWO_DP_MSG = "Use at most 2 decimal places (whole paise).";
+
+/** Adds an error for each rupee field that has more than 2 decimals (keeps any earlier error). */
+function addRupeePrecisionErrors(errors: Record<string, string>, fields: Record<string, number | undefined>) {
+  for (const [key, value] of Object.entries(fields)) {
+    if (value == null || !Number.isFinite(value) || value === 0 || errors[key]) continue;
+    if (rupeesInputToPaiseExact(Math.abs(value)) == null) errors[key] = TWO_DP_MSG;
+  }
+  return errors;
+}
 
 export const PLAN_CODE_PATTERN = /^[A-Z0-9_-]{2,20}$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -92,7 +104,15 @@ export function validatePlanAmountRules(
       }
     }
   }
-  return errors;
+  if (form.amountMode === "JEWELLER_SLABS" && !errors.slabsCsv && parseSlabAmounts(form.slabsCsv).some((n) => rupeesInputToPaiseExact(n) == null)) {
+    errors.slabsCsv = TWO_DP_MSG;
+  }
+  addRupeePrecisionErrors(errors, { minPaymentPerTxn: form.minPaymentPerTxn, maxPaymentPerTxn: form.maxPaymentPerTxn });
+  return addRupeePrecisionErrors(errors, form.amountMode === "JEWELLER_FIXED"
+    ? { fixedAmount: form.fixedAmount }
+    : form.amountMode === "JEWELLER_SLABS"
+      ? {}
+      : { minAmount: form.minAmount, maxAmount: form.maxAmount, multipleOf: form.multipleOf });
 }
 
 export function validatePlanSchedule(
@@ -151,7 +171,7 @@ export function validatePlanFlexible(
     errors.cappedMinPayment =
       "Capped minimum cannot exceed the minimum cycle cap unless final remainder is allowed.";
   }
-  return errors;
+  return addRupeePrecisionErrors(errors, { flexMinPayment: form.flexMinPayment, flexMaxPayment: form.flexMaxPayment, flexPaymentIncrement: form.flexPaymentIncrement, cappedMinPayment: form.cappedMinPayment, capMinCycle: form.capMinCycle, capMaxCycle: form.capMaxCycle });
 }
 
 export function validatePlanBenefit(
@@ -193,7 +213,7 @@ export function validatePlanBenefit(
   if (form.benefitType === "TEXT_ONLY" && !form.textBenefit.trim()) {
     errors.textBenefit = "Enter benefit text or switch benefit type.";
   }
-  return errors;
+  return addRupeePrecisionErrors(errors, form.benefitType === "FIXED_BONUS_AMOUNT" && form.bonusBasis === "FLAT" ? { bonusValue: form.bonusValue, maxBonus: form.maxBonus } : { maxBonus: form.maxBonus });
 }
 
 export function validatePlanRedemption(

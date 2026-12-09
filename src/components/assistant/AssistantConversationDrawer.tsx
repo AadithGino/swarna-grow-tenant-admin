@@ -97,7 +97,7 @@ export function AssistantConversationDrawer({
             onClose();
           }}
         >
-          <MessageSquarePlus className="size-4 text-[#730321]" />
+          <MessageSquarePlus className="size-4 text-[var(--wine)]" />
           New chat
         </Button>
       </div>
@@ -108,7 +108,7 @@ export function AssistantConversationDrawer({
             className={cn(
               "group mb-1 flex items-start gap-1 rounded-xl border px-2 py-2",
               activeId === conv._id
-                ? "border-[#730321]/30 bg-white"
+                ? "border-[var(--wine)]/30 bg-white"
                 : "border-transparent bg-transparent hover:bg-white",
             )}
           >

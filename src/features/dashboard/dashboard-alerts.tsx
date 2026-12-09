@@ -25,9 +25,9 @@ const severityStyles: Record<
     badge: "bg-red-600 text-white",
   },
   MEDIUM: {
-    ring: "border-amber-300 bg-[#fff8e8]",
-    icon: "text-[#805817]",
-    badge: "bg-[#9a6f2a] text-white",
+    ring: "border-amber-300 bg-[var(--gold-tint)]",
+    icon: "text-[var(--gold-ink)]",
+    badge: "bg-[var(--gold)] text-white",
   },
   LOW: {
     ring: "border-[#e4d7d2] bg-[#fbf7f4]",
@@ -138,7 +138,7 @@ export function DashboardAlertList({
               asChild
               variant="link"
               size="sm"
-              className="mt-1 h-auto px-0 text-[#730321]"
+              className="mt-1 h-auto px-0 text-[var(--wine)]"
             >
               <Link href={portalPathFromContract(alert.actionPath)}>
                 {alert.actionLabel ?? "Open"}
@@ -218,7 +218,7 @@ export function AlertCentreMenu({ alerts }: { alerts: PortalAlert[] }) {
           )}
         </div>
         <DropdownMenuSeparator className="m-0" />
-        <DropdownMenuItem asChild className="justify-center py-3 font-semibold text-[#730321]">
+        <DropdownMenuItem asChild className="justify-center py-3 font-semibold text-[var(--wine)]">
           <Link href="/alerts">View all alerts</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

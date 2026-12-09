@@ -144,7 +144,7 @@ export function LoginPage() {
   ) {
     return (
       <div className="grid min-h-screen place-items-center bg-[#fbf7f3]">
-        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[#730321]" />
+        <div className="size-10 animate-spin rounded-full border-4 border-[#ecd8dd] border-t-[var(--wine)]" />
       </div>
     );
   }
@@ -197,7 +197,7 @@ export function LoginPage() {
 
   return (
     <main className="grid min-h-screen bg-[#fbf7f3] lg:grid-cols-[minmax(360px,44%)_1fr]">
-      <section className="relative hidden overflow-hidden bg-[#490b17] p-12 text-white lg:flex lg:flex-col lg:justify-between">
+      <section className="relative hidden overflow-hidden bg-[var(--sidebar)] p-12 text-white lg:flex lg:flex-col lg:justify-between">
         <BrandMark />
         <div className="relative z-10 max-w-xl">
           <div className="mb-6 h-1 w-20 rounded-full bg-[#dfb546]" />
@@ -217,11 +217,11 @@ export function LoginPage() {
       <section className="grid place-items-center p-6">
         <div className="w-full max-w-md">
           <div className="mb-8 lg:hidden">
-            <div className="inline-flex rounded-2xl bg-[#490b17] p-3">
+            <div className="inline-flex rounded-2xl bg-[var(--sidebar)] p-3">
               <BrandMark />
             </div>
           </div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--gold)]">
             Jewellery portal
           </p>
           <h2 className="mt-2 text-4xl font-extrabold tracking-[-0.04em] text-[#26151a]">
@@ -338,7 +338,7 @@ export function LoginPage() {
                 <FieldLabel>Password</FieldLabel>
                 <button
                   type="button"
-                  className="mb-1.5 text-sm font-semibold text-[#730321]"
+                  className="mb-1.5 text-sm font-semibold text-[var(--wine)]"
                   onClick={() => {
                     setForgotTenant(tenantCode);
                     setForgotMobile(mobile);
@@ -445,7 +445,7 @@ export function LoginPage() {
               {busy || loginState.isLoading ? "Signing in…" : "Sign in"}
             </Button>
           </form>
-          <div className="mt-6 rounded-xl border border-[#eadbb5] bg-[#fff8e8] p-4 text-sm text-[#725a28]">
+          <div className="mt-6 rounded-xl border border-[#eadbb5] bg-[var(--gold-tint)] p-4 text-sm text-[#725a28]">
             {env.useMocks ? (
               <>
                 <strong>Mock mode is active.</strong> Prefilled credentials open

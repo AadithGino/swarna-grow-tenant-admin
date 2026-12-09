@@ -51,11 +51,14 @@ import { EMPTY_ENROLMENT_CREATE_FORM } from "@/src/lib/dialog-form-reset";
 
 export function EnrollmentsCreateDialog({
   trigger,
+  defaultOpen = false,
 }: {
   trigger: React.ReactNode;
+  /** Start open (⌘K "New enrollment"). */
+  defaultOpen?: boolean;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [customerSearch, setCustomerSearch] = useState("");
   const debouncedCustomerSearch = useDebouncedValue(customerSearch, 350);
   const customerSearchError = validateListSearchQuery(customerSearch);

@@ -60,7 +60,7 @@ export function SetupChecklist() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="text-[#730321]"
+                      className="text-[var(--wine)]"
                       onClick={() => start(guide.id, "checklist")}
                     >
                       <PlayCircle />

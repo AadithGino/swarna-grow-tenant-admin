@@ -21,6 +21,7 @@ import {
 } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
 import { DM_SECTION, DmCustomerCell, DmGate, dmInr, dmInrShort, shortDateTime } from "./digital-metals-admin-ui";
+import { shortRef } from "@/src/lib/short-ref";
 
 type Customer = { id?: string; name?: string; mobile?: string; customerNumber?: string } | null;
 
@@ -105,7 +106,7 @@ export function DigitalMetalsPayoutsPage() {
       key: "customer",
       header: "Customer",
       primary: true,
-      cell: (r) => <DmCustomerCell customer={r.customer} fallbackId={`Sell ${r.sellOrderId}`} />,
+      cell: (r) => <DmCustomerCell customer={r.customer} fallbackId={`Sell ${shortRef(r.sellOrderId)}`} />,
       sortValue: (r) => r.customer?.name ?? r.sellOrderId,
     },
     {
@@ -159,7 +160,7 @@ export function DigitalMetalsPayoutsPage() {
         <Link
           href={`/digital-metals/sells/${r.sellOrderId}`}
           onClick={(e) => e.stopPropagation()}
-          className="font-semibold text-[#7b0a2b] hover:underline"
+          className="font-semibold text-[var(--wine-hover)] hover:underline"
         >
           {r.sellOrderId}
         </Link>
@@ -192,9 +193,9 @@ export function DigitalMetalsPayoutsPage() {
           eyebrow={DM_SECTION}
           icon={Banknote}
           title="Payouts & payables"
-          description="Bank payouts are separate from executing a sale. Settling needs approver attestation and bank evidence — a reference alone isn't proof of credit."
+          description="Money you owe customers for metal they sold back. Approve each payout, send it from your bank, then record the bank reference."
         />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
           <StatCard icon={Banknote} label="Owed to customers" value={dmInrShort(outstanding)} loading={payables.isLoading} detail={`${openPayables.length} open payables`} tone="gold" />
           <StatCard icon={Clock3} label="To approve" value={String(counts.PENDING_APPROVAL ?? 0)} loading={payouts.isLoading} detail="Instructions waiting for an approver" tone={counts.PENDING_APPROVAL ? "red" : "wine"} />
           <StatCard icon={Send} label="In flight" value={dmInrShort(inFlight)} loading={payouts.isLoading} detail="Approved or sent to the bank" tone="blue" />
@@ -218,7 +219,7 @@ export function DigitalMetalsPayoutsPage() {
                         role="tab"
                         aria-selected={tab === key}
                         onClick={() => setTab(key)}
-                        className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${tab === key ? "bg-white text-[#5e0a20] shadow-sm" : "text-[#7a6d70] hover:text-[#28161a]"}`}
+                        className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${tab === key ? "bg-white text-[var(--wine-strong)] shadow-sm" : "text-[#7a6d70] hover:text-[#28161a]"}`}
                       >
                         {label}
                       </button>

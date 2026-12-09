@@ -751,7 +751,7 @@ export function PlanBuilderWizard({
                     set({ firstInstallmentModeEditable: v })
                   }
                 />
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-semibold   text-muted-foreground">
                   Payment rules (fixed plans)
                 </p>
                 <ToggleRow
@@ -816,7 +816,7 @@ export function PlanBuilderWizard({
             {current.id === "flexible" && (
               <div className="space-y-5">
                 <div className="rounded-xl border border-[#eaded9] bg-linear-to-r from-[#faf7f5] to-white p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#7b0a2b]">
+                  <p className="text-xs font-bold   text-[var(--wine-hover)]">
                     Flexible plan designer
                   </p>
                   <p className="mt-1 text-sm text-[#4c3a3f]">
@@ -1094,7 +1094,7 @@ export function PlanBuilderWizard({
                   </Tabs>
                   <div className="space-y-3">
                     <div className="rounded-xl border border-[#eaded9] bg-white p-3">
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-bold   text-muted-foreground">
                         Live outcome
                       </p>
                       <p className="mt-1 text-sm text-[#5c4a4e]">
@@ -1105,7 +1105,7 @@ export function PlanBuilderWizard({
                       </p>
                     </div>
                     <div className="rounded-xl border border-[#eaded9] bg-[#faf7f5] p-3">
-                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                      <p className="text-xs font-bold   text-muted-foreground">
                         Configuration health
                       </p>
                       <ul className="mt-2 space-y-1.5 text-sm">
@@ -1123,8 +1123,8 @@ export function PlanBuilderWizard({
                         </li>
                       </ul>
                     </div>
-                    <div className="rounded-xl border border-[#eaded9] bg-[#fff8e8] p-3">
-                      <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+                    <div className="rounded-xl border border-[#eaded9] bg-[var(--gold-tint)] p-3">
+                      <p className="text-xs font-bold   text-[var(--gold)]">
                         Quick presets
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -1491,7 +1491,7 @@ export function PlanBuilderWizard({
                           className={cn(
                             "flex cursor-pointer gap-3 rounded-lg border p-3 text-sm",
                             form.cashSettlementBasis === opt.value &&
-                              "border-[#730321] bg-white",
+                              "border-[var(--wine)] bg-white",
                           )}
                         >
                           <input

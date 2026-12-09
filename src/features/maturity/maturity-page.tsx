@@ -256,7 +256,7 @@ export function MaturityPage() {
       ) : null}
       <SectionHero
         icon={Gift}
-        eyebrow="Gold schemes"
+        eyebrow="Customers & schemes"
         title="Maturity & redemption"
         description="Schemes reaching the end of their term, what the shop owes on them, and the redemptions waiting to be handed over."
       >
@@ -358,7 +358,7 @@ export function MaturityPage() {
                     <span
                       className={
                         isToday
-                          ? "grid size-7 place-items-center rounded-full bg-[#730321] text-xs font-bold text-white"
+                          ? "grid size-7 place-items-center rounded-full bg-[var(--wine)] text-xs font-bold text-white"
                           : "inline-grid size-7 place-items-center text-xs font-medium text-[#5c4a4e]"
                       }
                     >
@@ -369,7 +369,7 @@ export function MaturityPage() {
                         <Link
                           key={r.id}
                           href={`/enrollments/${r.id}`}
-                          className="block rounded-lg border border-[#ead5ad] bg-gradient-to-br from-[#fff8e8] to-[#fbefd2] p-1.5 text-[0.68rem] transition-colors hover:border-[#c9a227] sm:p-2"
+                          className="block rounded-lg border border-[#ead5ad] bg-gradient-to-br from-[var(--gold-tint)] to-[#fbefd2] p-1.5 text-[0.68rem] transition-colors hover:border-[var(--gold-bright)] sm:p-2"
                         >
                           <strong className="block truncate">
                             {r.customer}
@@ -387,7 +387,7 @@ export function MaturityPage() {
                       {dayEvents.length > 2 ? (
                         <button
                           type="button"
-                          className="w-full rounded-lg border border-dashed border-[#c9a227] bg-white/80 px-2 py-1.5 text-[0.68rem] font-semibold text-[#730321] hover:bg-[#fff8e8]"
+                          className="w-full rounded-lg border border-dashed border-[var(--gold-bright)] bg-white/80 px-2 py-1.5 text-[0.68rem] font-semibold text-[var(--wine)] hover:bg-[var(--gold-tint)]"
                           onClick={() =>
                             openListForMaturityDate(
                               dateKey,

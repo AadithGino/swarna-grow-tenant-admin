@@ -113,7 +113,7 @@ export const START_TOURS: Tour[] = [
     startRoute: "/",
     keywords: ["sidekick", "ai", "assistant", "ask question", "chat", "analytics", "how to use sidekick"],
     steps: [
-      { id: "open", target: "shell-sidekick", title: "Open Sidekick", body: "Sidekick opens beside the page so you can keep working.", advance: "click" },
+      { id: "open", target: "shell-sidekick", title: "Open Sidekick", body: "Sidekick opens over the page. Close it with ✕, Esc or a click outside, and your chat is kept.", advance: "click" },
       { id: "ask", selector: "textarea[aria-label^='Message']", target: "@sidekick", title: "Ask anything", body: "English, Hindi, Hinglish or Malayalam. Ask for totals, lists, comparisons or who owes what. Answers come from your live data.", example: "Compare cash and UPI collection for the last 30 days", optional: true },
       { id: "done", title: "Export and history", body: "Tables in answers have an Export button for Excel/CSV, and every chat is saved under the history icon. Sidekick can also walk you through any task: ask \"how do I…\"." },
     ],

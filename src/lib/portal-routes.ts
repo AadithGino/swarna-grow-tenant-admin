@@ -9,6 +9,7 @@ export const PORTAL_SECTIONS = new Set([
   "payments",
   "maturity",
   "gold-rates",
+  "rates",
   "reports",
   "schemes",
   "staff-branches",

@@ -15,6 +15,8 @@ import {
   useGetDigitalMetalsSellOrdersQuery,
 } from "@/src/store/api/admin-api";
 import { DmCustomerCell, MetalPill, dmInr, dmInrShort, dmWeight, timeAgo } from "./digital-metals-admin-ui";
+import { SetupFlow } from "@/src/components/admin-ui/setup-flow";
+import { digitalGoldSetupSteps } from "@/src/lib/setup-steps";
 
 type ActivityRow = {
   id: string;
@@ -61,6 +63,16 @@ export function DigitalMetalsWorkspaceOverview({ workspaceVisible }: { workspace
   const openPayables = (payables.data?.items ?? []) as { outstandingPaise?: number }[];
   const payableOutstandingPaise = openPayables.reduce((sum, p) => sum + Number(p.outstandingPaise ?? 0), 0);
   const blockers = capability.data?.blockers ?? [];
+  const cap = capability.data as
+    | { tenantEnabled?: boolean; enabled?: boolean; assets?: unknown[]; taxProfileApproved?: boolean; termsVersion?: string | number | null }
+    | undefined;
+  // If every setup step is done but the server still reports blockers, list them as they are.
+  const setupLooksDone = digitalGoldSetupSteps({
+    tenantEnabled: Boolean(cap?.tenantEnabled ?? cap?.enabled),
+    assets: (cap?.assets ?? []) as never,
+    taxProfileApproved: cap?.taxProfileApproved === true,
+    termsVersion: (cap?.termsVersion ?? null) as string | null,
+  }).every((step) => step.done);
 
   const activity: ActivityRow[] = [
     ...((recentBuys.data?.items ?? []) as Record<string, unknown>[]).map((o) => ({
@@ -109,7 +121,9 @@ export function DigitalMetalsWorkspaceOverview({ workspaceVisible }: { workspace
 
   return (
     <div className="space-y-6" data-testid="digital-metals-workspace-overview">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-labelledby="dm-needs-you" className="space-y-3">
+      <h2 id="dm-needs-you" className="text-[0.95rem] font-semibold text-ink">Needs you</h2>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
         <StatCard
           href="/digital-metals/sells"
           label="Sell payments pending"
@@ -147,9 +161,23 @@ export function DigitalMetalsWorkspaceOverview({ workspaceVisible }: { workspace
           tone="green"
         />
       </div>
+      </section>
 
       {blockers.length > 0 ? (
-        <Notice tone="amber" icon={AlertTriangle} title="Customers can't trade yet">
+        <SetupFlow
+          tour="dm-setup"
+          title="Customers can't trade yet"
+          description="Four steps before customers can buy and sell. Each saves on its own."
+          steps={digitalGoldSetupSteps({
+            tenantEnabled: Boolean(cap?.tenantEnabled ?? cap?.enabled),
+            assets: (cap?.assets ?? []) as never,
+            taxProfileApproved: cap?.taxProfileApproved === true,
+            termsVersion: (cap?.termsVersion ?? null) as string | null,
+          })}
+        />
+      ) : null}
+      {blockers.length > 0 && setupLooksDone ? (
+        <Notice tone="amber" icon={AlertTriangle} title="Still blocked">
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {blockers.slice(0, 6).map((b) => (
               <li key={`${b.code}-${b.message}`}>{b.message}</li>
@@ -162,7 +190,7 @@ export function DigitalMetalsWorkspaceOverview({ workspaceVisible }: { workspace
         title="Latest activity"
         description="Newest buys, sells, and physical redemptions"
         action={
-          <Link href="/digital-metals/purchases" className="inline-flex items-center gap-1 text-sm font-semibold text-[#7b0a2b] hover:underline">
+          <Link href="/digital-metals/purchases" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--wine-hover)] hover:underline">
             All purchases <ArrowRight className="size-3.5" />
           </Link>
         }
@@ -195,7 +223,7 @@ export function DigitalMetalsWorkspaceOverview({ workspaceVisible }: { workspace
                   </span>
                   <span className="flex flex-col items-end gap-1">
                     <span className="text-sm font-bold tabular-nums text-[#28161a]">{dmInr(row.amountPaise)}</span>
-                    <span className="flex items-center gap-2 text-xs text-[#9a8d90]">
+                    <span className="flex items-center gap-2 whitespace-nowrap text-xs text-ink-faint">
                       <StatusBadge status={row.status} className="py-0 text-[0.68rem]" />
                       {timeAgo(row.createdAt)}
                     </span>

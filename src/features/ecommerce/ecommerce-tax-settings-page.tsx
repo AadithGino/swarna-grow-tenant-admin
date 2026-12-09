@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Plus, Receipt, Tags, Trash2, Percent } from "lucide-react";
 import { useExternalValueSync } from "@/src/hooks/use-external-value-sync";
 import { toast } from "sonner";
@@ -159,7 +160,7 @@ export function EcommerceTaxSettingsPage() {
         eyebrow="Online store · Store settings"
         icon={Percent}
         title="GST & HSN"
-        description="GST buckets on products and the HSN/SAC codes used on quotes and invoices."
+        description="GST rates for your products and the HSN codes printed on bills."
         actions={
           <Button type="button" className="rounded-xl" disabled={!entitled} onClick={save}>
             Save tax settings
@@ -167,6 +168,14 @@ export function EcommerceTaxSettingsPage() {
         }
       />
       <EcommerceSetupSteps active="tax" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-soft px-4 py-3 text-sm">
+        <p className="text-ink-muted">
+          The standard jeweller setup (3% with HSN 7113, 7108 and 7106) is one click in Business &amp; GST. Edit here only for a custom setup.
+        </p>
+        <Link href="/settings/business-gst" className="shrink-0 font-semibold text-wine hover:underline">
+          Open Business &amp; GST
+        </Link>
+      </div>
       {!entitled ? <p className="text-sm text-amber-800">{disabledMessage}</p> : null}
 
       <EcommerceReadinessPanel
@@ -244,7 +253,7 @@ export function EcommerceTaxSettingsPage() {
                           disabled={!entitled}
                           placeholder="JEWellery_3"
                           onChange={(e) => updateRate(index, { code: e.target.value.toUpperCase() })}
-                          className="h-10 font-mono uppercase"
+                          className="h-10 font-mono "
                         />
                       </div>
                       <div>
@@ -342,7 +351,7 @@ export function EcommerceTaxSettingsPage() {
                         onChange={(e) =>
                           updateHsn(index, { classification: e.target.value.toUpperCase() })
                         }
-                        className="h-10 font-mono uppercase"
+                        className="h-10 font-mono "
                       />
                       {activeCodes.length ? (
                         <datalist id={`hsn-classifications-${index}`}>
@@ -359,7 +368,7 @@ export function EcommerceTaxSettingsPage() {
                         disabled={!entitled}
                         placeholder="7113"
                         onChange={(e) => updateHsn(index, { hsnSacCode: e.target.value })}
-                        className="h-10 font-mono uppercase"
+                        className="h-10 font-mono "
                       />
                     </div>
                     <div>

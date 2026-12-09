@@ -50,6 +50,7 @@ import { cn } from "@/lib/utils";
 import { CUSTOMER_MOBILE_NAV_DOCK } from "@/src/features/customer/customer-scheme-detail-views";
 import { toast } from "sonner";
 import { parseApiError, toastApiError } from "@/src/lib/api-error";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 type ExpandSection = "benefit" | "rules" | "terms" | null;
 
@@ -271,7 +272,7 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
     if ((collection && !frequency) || !hasValidAmount || amountValue == null) return;
     setPreviewKey(currentPreviewKey);
     try {
-      await validateSchedule({ planId: plan.id, installmentAmountPaise: Math.round(amountValue * 100),
+      await validateSchedule({ planId: plan.id, installmentAmountPaise: rupeesInputToPaiseExact(amountValue) ?? 0,
         payNow: effectivePayNow, ...(collection ? { collectionFrequency: frequency } : {}) }).unwrap();
     } catch (err) {
       setPreviewKey("");
@@ -290,7 +291,8 @@ export function CustomerPlanDetailPage({ id }: { id: string }) {
     if (!hasValidAmount || amountValue == null) {
       return toast.error(amountError ?? "Enter a valid amount");
     }
-    const amountPaise = Math.round(amountValue * 100);
+    const amountPaise = rupeesInputToPaiseExact(amountValue);
+    if (amountPaise == null) return toast.error("Enter the amount with at most 2 decimal places.");
     const attemptSignature = JSON.stringify([
       plan.id,
       amountPaise,

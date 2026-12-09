@@ -14,7 +14,7 @@ const toneClasses: Record<Tone, { pill: string; dot: string }> = {
   indigo: { pill: "border-indigo-200/80 bg-indigo-50 text-indigo-800", dot: "bg-indigo-500" },
   purple: { pill: "border-purple-200/80 bg-purple-50 text-purple-800", dot: "bg-purple-500" },
   orange: { pill: "border-orange-200/80 bg-orange-50 text-orange-800", dot: "bg-orange-500" },
-  wine: { pill: "border-[#ecd3d9] bg-[#fbf1f3] text-[#7b0a2b]", dot: "bg-[#7b0a2b]" },
+  wine: { pill: "border-[#ecd3d9] bg-[var(--wine-tint)] text-[var(--wine-hover)]", dot: "bg-[var(--wine-hover)]" },
 };
 
 const statusTone: Record<string, Tone> = {

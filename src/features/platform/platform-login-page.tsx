@@ -151,7 +151,7 @@ export function PlatformLoginPage() {
                 <LockKeyhole className="text-white" />
               </div>
             </div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--gold)]">
               Super admin
             </p>
             <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-[#28161a]">

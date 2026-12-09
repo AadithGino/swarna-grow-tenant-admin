@@ -52,7 +52,7 @@ export function EnrolValidationPanel({
           className,
         )}
       >
-        <Loader2 className="size-5 animate-spin text-[#730321]" />
+        <Loader2 className="size-5 animate-spin text-[var(--wine)]" />
         Validating enrolment…
       </div>
     );
@@ -118,7 +118,7 @@ export function EnrolValidationPanel({
             ) : (
               <AlertTriangle className="size-4 text-amber-700" />
             )}
-            <span className="text-sm font-semibold text-[#490b17]">
+            <span className="text-sm font-semibold text-[var(--sidebar)]">
               {canEnrol ? "Ready to enrol" : "Preview"}
             </span>
           </div>
@@ -184,7 +184,7 @@ export function EnrolValidationPanel({
 
           {p!.schedulePreview?.length ? (
             <div className="overflow-hidden rounded-xl border border-[#e8dcd8] bg-white">
-              <div className="grid grid-cols-[2.5rem_1fr_5.5rem] gap-2 border-b bg-[#faf7f5] px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <div className="grid grid-cols-[2.5rem_1fr_5.5rem] gap-2 border-b bg-[#faf7f5] px-3 py-2 text-[10px] font-semibold   text-muted-foreground">
                 <span>#</span>
                 <span>Due date</span>
                 <span className="text-right">Amount</span>

@@ -40,6 +40,7 @@ import type {
   MoneyRef,
   PaymentListItem,
 } from "@/src/types/customer";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const PRIMARY = "var(--customer-primary, #5e1622)";
 
@@ -351,7 +352,7 @@ function FreeWindowMonthCard({
   const pct = max && max.amountPaise + paidPaise > 0 ? (paidPaise / (paidPaise + max.amountPaise)) * 100 : 0;
   const pickDisplay = quick.find((q) => q.amountPaise === pick)?.amountDisplay;
   const payPaise = customReady
-    ? Math.round(Number(customRupee) * 100)
+    ? (rupeesInputToPaiseExact(customRupee) ?? undefined)
     : pick ?? undefined;
   const payLabel = customReady
     ? money(Number(customRupee))

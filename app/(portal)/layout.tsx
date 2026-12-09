@@ -67,6 +67,10 @@ export default function PortalLayout({
   // Public payment deep links (no tenant/admin session required).
   if (pathname === "/pay" || pathname.startsWith("/pay/")) return children;
   if (pathname === "/payment-return" || pathname.startsWith("/payment-return/")) return children;
+  // Public backup download page linked from backup emails (the link code is the key).
+  if (pathname.startsWith("/backup/")) return children;
+  // Public Terms / Privacy pages per jeweller (no login, no admin chrome).
+  if (pathname.startsWith("/legal/")) return children;
   if (pathname === "/agent" || pathname.startsWith("/agent/")) {
     return <AgentShell>{children}</AgentShell>;
   }

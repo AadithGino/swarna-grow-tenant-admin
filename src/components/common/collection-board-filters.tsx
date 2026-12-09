@@ -39,7 +39,7 @@ export function CollectionBoardFilters({
   ];
 
   return (
-    <div className="flex min-w-0 flex-wrap gap-2">
+    <div className="contents">
       <FilterSelect
         label="Plan"
         value={filters.planId ?? "ALL"}

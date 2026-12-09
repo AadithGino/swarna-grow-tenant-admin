@@ -9,7 +9,7 @@ import {
 } from "@/src/components/common/page-tabs";
 import { Layers3, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   filterLabelFor,
   type FilterOption,
@@ -46,6 +46,9 @@ import {
 } from "@/src/lib/list-date-range";
 import { EnrollmentsCreateDialog } from "@/src/features/enrollments/enrollments-create-dialog";
 import { EnrollmentsAnalyticsTab } from "@/src/features/enrollments/enrollments-analytics-tab";
+import { useSavedViews } from "@/src/hooks/use-saved-views";
+import { SavedViewsMenu } from "@/src/components/common/saved-views-menu";
+import { useUrlAction } from "@/src/hooks/use-url-action";
 import {
   useGetEnrollmentAnalyticsQuery,
   useGetEnrollmentsQuery,
@@ -71,6 +74,12 @@ const ENROLLMENT_STATUS_FILTERS: FilterOption[] = [
   { value: "PAST", label: "Completed" },
 ];
 
+const ENROLLMENT_VIEW_DEFAULTS: { q: string; status: string; collectionFilters: CollectionBoardFilterValues } = {
+  q: "",
+  status: "ACTIVE",
+  collectionFilters: {},
+};
+
 export function EnrollmentsPage() {
   const router = useRouter();
   const [collectionFilters, setCollectionFilters] = useState<CollectionBoardFilterValues>({});
@@ -79,6 +88,17 @@ export function EnrollmentsPage() {
   const branchId = useActingBranchId();
   const [status, setStatus] = useState("ACTIVE");
   const [q, setQ] = useState("");
+  const openCreate = useUrlAction("create");
+  const savedViews = useSavedViews({
+    pageKey: "enrollments",
+    value: useMemo(() => ({ q, status, collectionFilters }), [q, status, collectionFilters]),
+    defaults: ENROLLMENT_VIEW_DEFAULTS,
+    apply: (next) => {
+      if (next.q !== undefined) setQ(next.q);
+      if (next.status !== undefined) setStatus(next.status);
+      if (next.collectionFilters !== undefined) setCollectionFilters(next.collectionFilters);
+    },
+  });
   const debouncedQ = useDebouncedValue(q, 350);
   const pager = useCursorPagination(8, `${debouncedQ}|${status}|${branchKey}|${collectionFilterKey}`);
   const query = useGetEnrollmentsQuery(
@@ -213,11 +233,12 @@ export function EnrollmentsPage() {
     <>
       <SectionHero
         icon={Layers3}
-        eyebrow="Gold schemes"
+        eyebrow="Customers & schemes"
         title="Enrollments"
-        description="Every customer's scheme account — instalments paid, what's due next and when it matures. Tap a summary stat to filter the directory."
+        description="Every customer's scheme account — instalments paid, what's due next and when it matures. Tap a number to filter the list."
         actions={
           <EnrollmentsCreateDialog
+            defaultOpen={openCreate}
             trigger={
               <button type="button" className={heroPrimaryButtonClass}>
                 <Plus className="size-4" aria-hidden />
@@ -274,6 +295,18 @@ export function EnrollmentsPage() {
                   />
                 }
                 filters={<CollectionBoardFilters filters={collectionFilters} onChange={setCollectionFilters} showBonus />}
+                actions={
+                  <SavedViewsMenu
+                    className="h-9"
+                    views={savedViews.views}
+                    activeView={savedViews.activeView}
+                    isDefault={savedViews.isDefault}
+                    onApply={savedViews.applyView}
+                    onSave={savedViews.saveView}
+                    onDelete={savedViews.deleteView}
+                    onReset={savedViews.reset}
+                  />
+                }
                 activeFilters={
                   q.trim()
                     ? [

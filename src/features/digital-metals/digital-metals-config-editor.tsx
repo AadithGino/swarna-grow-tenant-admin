@@ -31,6 +31,8 @@ import {
   rupeeInputToPaise,
 } from "@/src/lib/digital-metals-display";
 import { DigitalMetalsQuoteBreakdown } from "@/src/lib/digital-metals-quote-preview";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { PercentInput } from "@/src/components/common/amount-inputs";
 
 type FeeForm = {
   type: "NONE" | "FLAT_INR" | "PERCENT";
@@ -55,6 +57,21 @@ const defaultFee = (): FeeForm => ({
   minPaise: "",
   maxPaise: "",
 });
+
+/** One active GST line at 3% on the metal value. */
+function standardDmTaxLines(): TaxLineForm[] {
+  return [{ code: "GST", label: "GST", base: "METAL_SUBTOTAL", ratePercent: "3", active: true }];
+}
+
+function isStandardDmTax(lines: TaxLineForm[]) {
+  const active = lines.filter((l) => l.active);
+  return (
+    active.length === 1 &&
+    active[0].base === "METAL_SUBTOTAL" &&
+    Number(active[0].ratePercent) === 3 &&
+    /gst/i.test(`${active[0].code} ${active[0].label}`)
+  );
+}
 
 function feeFromApi(rule: Record<string, unknown> | undefined): FeeForm {
   if (!rule || rule.type === "NONE") return defaultFee();
@@ -312,16 +329,36 @@ export function DigitalMetalsSettingsEditor({ canWrite }: { canWrite: boolean })
           <p className="text-sm text-amber-800">No published settings for this asset yet — configure and publish v1.</p>
         ) : null}
         <p className="text-sm text-muted-foreground">
-          Version {currentMatchesAsset ? version || "—" : "—"}. Tax approval:{" "}
-          {taxApproved ? "current fingerprint" : "required before customer trading"}.
-          Platform must approve tax after material settings/tax changes.
+          Version {currentMatchesAsset ? version || "—" : "—"}.{" "}
+          {taxApproved
+            ? "Tax is approved, so customers can trade."
+            : "Swarna Grow needs to approve the tax setup before customers can trade. This happens after you publish a change to fees or tax."}
         </p>
 
         <FeeEditor label="Buy fee" value={buyFee} onChange={markDirty(setBuyFee)} disabled={!canWrite || !settingsReady} />
         <FeeEditor label="Sell fee" value={sellFee} onChange={markDirty(setSellFee)} disabled={!canWrite || !settingsReady} />
 
-        <div className="space-y-2">
-          <FieldLabel>Tax lines (explicit — empty list clears only when you remove all rows and save)</FieldLabel>
+        <div className="space-y-3 rounded-xl border border-line p-4" data-tour="dm-tax">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-semibold text-ink">GST</p>
+              <p className="text-sm text-ink-muted">
+                {isStandardDmTax(taxLines)
+                  ? "Standard: 3% GST on the metal value of each purchase."
+                  : taxLines.length
+                    ? "Custom tax lines, set by hand below."
+                    : "No tax set. Most jewellers use 3% GST on the metal value."}
+              </p>
+            </div>
+            {canWrite && !isStandardDmTax(taxLines) ? (
+              <Button type="button" size="sm" className="rounded-lg" onClick={() => markDirty(setTaxLines)(standardDmTaxLines())}>
+                Use standard 3% GST
+              </Button>
+            ) : null}
+          </div>
+          <details className="group" open={!isStandardDmTax(taxLines) && taxLines.length > 0}>
+            <summary className="cursor-pointer text-sm font-semibold text-wine">Set tax lines by hand</summary>
+            <div className="mt-3 space-y-2">
           {taxLines.map((line, idx) => (
             <div key={idx} className="flex flex-wrap items-end gap-2 rounded-xl border border-[#efe5e1] bg-[#fcf9f8] p-3">
               <Input
@@ -346,17 +383,19 @@ export function DigitalMetalsSettingsEditor({ canWrite }: { canWrite: boolean })
                 }}
                 className="max-w-[160px]"
               />
-              <Input
-                placeholder="Rate %"
-                value={line.ratePercent}
-                disabled={!canWrite}
-                onChange={(e) => {
-                  const next = [...taxLines];
-                  next[idx] = { ...line, ratePercent: e.target.value };
-                  markDirty(setTaxLines)(next);
-                }}
-                className="max-w-[100px]"
-              />
+              <div className="w-[110px]">
+                <PercentInput
+                  placeholder="3"
+                  value={line.ratePercent}
+                  disabled={!canWrite}
+                  onValueChange={(v) => {
+                    const next = [...taxLines];
+                    next[idx] = { ...line, ratePercent: v };
+                    markDirty(setTaxLines)(next);
+                  }}
+                  aria-label="Tax rate"
+                />
+              </div>
               <label className="flex items-center gap-1 text-xs">
                 <Checkbox
                   checked={line.active}
@@ -396,6 +435,8 @@ export function DigitalMetalsSettingsEditor({ canWrite }: { canWrite: boolean })
               Add tax line
             </Button>
           ) : null}
+            </div>
+          </details>
         </div>
 
         <FieldLabel>Holding period (days)</FieldLabel>
@@ -424,7 +465,11 @@ export function DigitalMetalsSettingsEditor({ canWrite }: { canWrite: boolean })
               type="button"
               variant="secondary"
               onClick={() => {
-                const budgetPaise = Math.round(Number(previewBudget) * 100);
+                const budgetPaise = rupeesInputToPaiseExact(previewBudget);
+                if (budgetPaise == null || budgetPaise <= 0) {
+                  toast.error("Enter a budget in rupees with at most 2 decimal places.");
+                  return;
+                }
                 void previewQuote({
                   side: "BUY",
                   metal: parsed.metal,

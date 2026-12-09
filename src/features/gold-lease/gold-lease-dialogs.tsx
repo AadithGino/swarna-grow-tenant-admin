@@ -242,7 +242,7 @@ export function StartLeaseDialog({
           </div>
           <button
             type="button"
-            className="h-9 rounded-lg border border-[#e6dad6] px-3 text-sm font-semibold text-[#5e0a20] hover:bg-[#fbf8f6]"
+            className="h-9 rounded-lg border border-[#e6dad6] px-3 text-sm font-semibold text-[var(--wine-strong)] hover:bg-[#fbf8f6]"
             onClick={() => setGrams(ugToGramsInput(available))}
             disabled={available < minimum}
           >
@@ -271,7 +271,7 @@ export function StartLeaseDialog({
               <Row label="Matures" value={formatLeaseDate(quote.maturityDate)} />
             </dl>
             <details className="rounded-xl border border-[#eadfda] p-3">
-              <summary className="cursor-pointer text-sm font-semibold text-[#5e0a20]">
+              <summary className="cursor-pointer text-sm font-semibold text-[var(--wine-strong)]">
                 See bonus schedule ({quote.schedule.length} payments)
               </summary>
               <div className="mt-3">

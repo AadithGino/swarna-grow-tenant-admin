@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -40,7 +40,6 @@ import {
 import { cn } from "@/lib/utils";
 import { PricingPreviewPanel, type EcommercePricingBlock } from "@/src/features/ecommerce/ecommerce-shared";
 import { ShopPriceLabel, useEcommerceCatalogWrite } from "@/src/features/ecommerce/ecommerce-admin-shared";
-import { EcommerceProductDialog } from "@/src/features/ecommerce/ecommerce-product-dialog";
 import { EcommerceCatalogImage } from "@/src/features/ecommerce/ecommerce-catalog-image";
 import { EcommercePromotionComposerDialog } from "@/src/features/ecommerce/ecommerce-promotion-composer-dialog";
 
@@ -102,17 +101,15 @@ export function EcommerceCatalogPage() {
   const { entitled, disabledMessage } = useEcommerceCatalogWrite();
   const operations = useGetSettingsOperationsQuery();
   const storeActive = operations.data?.ecommerce?.active === true;
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<Record<string, unknown> | null>(null);
   const [breakdown, setBreakdown] = useState<Product | null>(null);
   const [notifyTarget, setNotifyTarget] = useState<{ kind: "product"; productId: string; label: string } | null>(null);
 
-  // "Add product" links from the store overview land here with ?new=1 and open a blank dialog.
+  // Older "Add product" links land here with ?new=1; the form is its own page now.
   const openedFromLink = searchParams.get("new") === "1" && entitled;
-  function onDialogOpenChange(open: boolean) {
-    setDialogOpen(open);
-    if (!open && openedFromLink) router.replace("/ecommerce/catalog", { scroll: false });
-  }
+  useEffect(() => {
+    if (openedFromLink) router.replace("/ecommerce/products/new");
+  }, [openedFromLink, router]);
+  const addProduct = () => router.push("/ecommerce/products/new");
 
   function changeView(next: "grid" | "table") {
     setView(next);
@@ -144,8 +141,7 @@ export function EcommerceCatalogPage() {
   };
 
   function openEdit(p: Product) {
-    setEditing(p);
-    setDialogOpen(true);
+    router.push(`/ecommerce/products/${String(p.id)}`);
   }
 
   const columns: AdminColumn<Product>[] = [
@@ -201,10 +197,7 @@ export function EcommerceCatalogPage() {
             className="rounded-xl"
             data-tour="products-add"
             disabled={!entitled}
-            onClick={() => {
-              setEditing(null);
-              setDialogOpen(true);
-            }}
+            onClick={addProduct}
           >
             <Plus /> Add product
           </Button>
@@ -216,7 +209,7 @@ export function EcommerceCatalogPage() {
           icon={Store}
           title="Your store isn't live yet"
           action={
-            <Link href="/settings/subscription" className="text-sm font-semibold text-[#7b0a2b] hover:underline">
+            <Link href="/settings/subscription" className="text-sm font-semibold text-[var(--wine-hover)] hover:underline">
               Turn it on
             </Link>
           }
@@ -271,7 +264,7 @@ export function EcommerceCatalogPage() {
                     onClick={() => changeView(key)}
                     className={cn(
                       "grid size-8 place-items-center rounded-lg transition-colors",
-                      view === key ? "bg-[#5e0a20] text-white" : "text-[#7a6d70] hover:text-[#28161a]",
+                      view === key ? "bg-[var(--wine-strong)] text-white" : "text-[#7a6d70] hover:text-[#28161a]",
                     )}
                   >
                     <Icon className="size-4" />
@@ -306,10 +299,7 @@ export function EcommerceCatalogPage() {
               !items.length ? (
                 <Button
                   disabled={!entitled}
-                  onClick={() => {
-                    setEditing(null);
-                    setDialogOpen(true);
-                  }}
+                  onClick={addProduct}
                 >
                   Add your first product
                 </Button>
@@ -347,12 +337,12 @@ export function EcommerceCatalogPage() {
                     ) : null}
                   </span>
                   {p.offer ? (
-                    <span className="absolute bottom-3 left-3 rounded-full bg-[#7b0a2b] px-2 py-0.5 text-xs font-bold text-white">Offer on</span>
+                    <span className="absolute bottom-3 left-3 rounded-full bg-[var(--wine-hover)] px-2 py-0.5 text-xs font-bold text-white">Offer on</span>
                   ) : null}
                 </button>
                 <div className="flex flex-1 flex-col gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-[#9a6f2a]">{categoryName(p.categoryId) ?? "Uncategorised"}</p>
+                    <p className="text-xs font-medium text-[var(--gold)]">{categoryName(p.categoryId) ?? "Uncategorised"}</p>
                     <h3 className="mt-0.5 line-clamp-2 font-semibold leading-snug text-[#28161a]">{p.name}</h3>
                     <p className="mt-1 truncate text-xs text-[#857a7d]">
                       {p.sku ? `${p.sku} · ` : ""}
@@ -362,12 +352,12 @@ export function EcommerceCatalogPage() {
                   <div className="mt-auto flex items-end justify-between gap-2">
                     <div>
                       <p className="text-[0.72rem] text-[#9a8d90]">Price today</p>
-                      <ShopPriceLabel pricing={p.pricing} className="text-lg font-extrabold tabular-nums text-[#5e0a20]" />
+                      <ShopPriceLabel pricing={p.pricing} className="text-lg font-extrabold tabular-nums text-[var(--wine-strong)]" />
                     </div>
                     <button
                       type="button"
                       onClick={() => setBreakdown(p)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[#7b0a2b] hover:bg-[#fbf1f3]"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-[var(--wine-hover)] hover:bg-[var(--wine-tint)]"
                     >
                       <ReceiptText className="size-3.5" /> Breakdown
                     </button>
@@ -413,12 +403,6 @@ export function EcommerceCatalogPage() {
           <PricingPreviewPanel pricing={breakdown?.pricing as EcommercePricingBlock | undefined} />
         </DialogContent>
       </Dialog>
-      <EcommerceProductDialog
-        open={dialogOpen || openedFromLink}
-        onOpenChange={onDialogOpenChange}
-        product={openedFromLink && !dialogOpen ? null : editing}
-        onSaved={() => query.refetch()}
-      />
       <EcommercePromotionComposerDialog
         target={notifyTarget}
         open={Boolean(notifyTarget)}

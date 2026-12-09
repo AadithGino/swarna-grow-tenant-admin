@@ -113,6 +113,11 @@ writeFileSync(
     "  Cache-Control: no-cache",
     "/",
     "  Cache-Control: no-cache",
+    // The service worker and manifest must never be cached, or staff keep an old app after a release.
+    "/sw.js",
+    "  Cache-Control: no-cache",
+    "/manifest.webmanifest",
+    "  Cache-Control: no-cache",
     "",
   ].join("\n"),
 );

@@ -206,7 +206,7 @@ export function PaymentSuccessSheet({
                 <button
                   type="button"
                   onClick={() => void copyReceiptNo()}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[#730321] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--wine)] hover:underline"
                 >
                   {result.receiptNo}
                   <Copy className="size-3.5 opacity-70" />
@@ -222,7 +222,7 @@ export function PaymentSuccessSheet({
               {result.goldWeightDisplay ? (
                 <p className="mt-2 text-sm">
                   Gold booked:{" "}
-                  <strong className="text-[#8b5f08]">{result.goldWeightDisplay}</strong>
+                  <strong className="text-[var(--gold-deep)]">{result.goldWeightDisplay}</strong>
                   {result.goldRateDisplay ? (
                     <>
                       {" "}
@@ -253,7 +253,7 @@ export function PaymentSuccessSheet({
 
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <section className="rounded-xl border p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-bold   text-muted-foreground">
                 Passbook preview
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
@@ -292,7 +292,7 @@ export function PaymentSuccessSheet({
             </section>
 
             <section className="rounded-xl border p-4">
-              <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-bold   text-muted-foreground">
                 Counter receipt (PDF)
               </p>
               <p className="mt-1 text-xs text-muted-foreground">

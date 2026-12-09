@@ -56,6 +56,7 @@ import {
   dmAssetName,
   DmCoinArt,
 } from "@/src/features/customer/customer-digital-metals-shared";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 function dmOrderPath(tenantSlug: string | null, orderId: string) {
   return customerPath(tenantSlug, "digital-metals", "order", orderId);
@@ -103,8 +104,12 @@ export function CustomerDigitalMetalsBuyPage() {
       toast.error("Choose gold or silver to buy.");
       return;
     }
-    const budgetPaise = Math.round(Number(budgetRupees) * 100);
-    if (!Number.isFinite(budgetPaise) || budgetPaise < 100_00) {
+    const budgetPaise = rupeesInputToPaiseExact(budgetRupees);
+    if (budgetPaise == null) {
+      toast.error(budgetRupees.trim() ? "Enter the amount with at most 2 decimal places." : "Enter at least ₹100.");
+      return;
+    }
+    if (budgetPaise < 100_00) {
       toast.error("Enter at least ₹100.");
       return;
     }

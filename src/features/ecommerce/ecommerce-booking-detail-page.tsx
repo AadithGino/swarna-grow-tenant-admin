@@ -17,6 +17,7 @@ import { InfoList, InfoRow, Notice } from "@/src/components/admin-ui/detail-part
 import { toastApiError } from "@/src/lib/api-error";
 import { hasPermission } from "@/src/lib/permissions";
 import { useAppSelector } from "@/src/store/hooks";
+import { bpsFeePaise } from "@/src/lib/exact-money";
 import {
   useBillEcommerceBookingMutation,
   useCancelEcommerceBookingMutation,
@@ -61,9 +62,9 @@ function BookingTracker({ booking: b }: { booking: Record<string, any> }) {
           const reached = stopped ? happened : i <= (at ?? -1);
           return (
             <li key={stage.key} className="relative">
-              {i > 0 ? <span aria-hidden className={cn("absolute right-full top-3.5 h-0.5 w-full", reached ? "bg-[#7b0a2b]" : "bg-[#eadfdb]")} /> : null}
+              {i > 0 ? <span aria-hidden className={cn("absolute right-full top-3.5 h-0.5 w-full", reached ? "bg-[var(--wine-hover)]" : "bg-[#eadfdb]")} /> : null}
               <div className="relative flex flex-col items-start">
-                <span className={cn("relative z-10 grid size-7 place-items-center rounded-full ring-4 ring-white", reached ? "bg-[#7b0a2b] text-white" : "bg-[#f1e7e3] text-[#a3979a]")}>
+                <span className={cn("relative z-10 grid size-7 place-items-center rounded-full ring-4 ring-white", reached ? "bg-[var(--wine-hover)] text-white" : "bg-[#f1e7e3] text-[#a3979a]")}>
                   {reached ? <Check width={16} height={16} strokeWidth={3} aria-hidden /> : <span className="text-xs font-bold">{i + 1}</span>}
                 </span>
                 <span className={cn("mt-2 text-sm font-semibold", reached ? "text-[#2a1f22]" : "text-[#a3979a]")}>{stage.label}</span>
@@ -108,6 +109,11 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
   const [waiveFee, setWaiveFee] = useState(false);
   const [requoteOpen, setRequoteOpen] = useState(false);
   const [requoteReason, setRequoteReason] = useState("");
+  const [requoteGrams, setRequoteGrams] = useState("");
+  const [requoteWeightReason, setRequoteWeightReason] = useState("");
+  const [billOpen, setBillOpen] = useState(false);
+  const [billGrams, setBillGrams] = useState("");
+  const [billWeightReason, setBillWeightReason] = useState("");
   const [manualFor, setManualFor] = useState<Refund | null>(null);
   const [manualRef, setManualRef] = useState("");
   const [manualReason, setManualReason] = useState("");
@@ -127,11 +133,20 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
   const isOpen = OPEN_BOOKING.has(b.status);
   const feeBps = Number(b.policy?.cancellationFeeBps ?? 0);
   const capturedPaise = Number(b.advance?.capturedPaise ?? 0);
-  const feePaise = Math.floor((capturedPaise * feeBps) / 10_000);
+  const feePaise = bpsFeePaise(capturedPaise, feeBps); // half-up, same as the server
   const next = bookingNextStep(b);
   const totalPaise = Number(b.finalBilling?.totalPaise ?? b.estimateTotalPaise ?? 0);
   const paidPaise = capturedPaise + Number(b.balance?.capturedPaise ?? 0);
   const paidPct = totalPaise > 0 ? Math.min(100, Math.round((paidPaise / totalPaise) * 100)) : 0;
+  // The policy may let staff bill a gold piece at its weighed weight, within a tolerance.
+  const bookedMg = Number(b.bookedGoldWeightMg ?? 0);
+  const weightAllowed = b.policy?.allowWeightAdjustment === true && bookedMg > 0;
+  const toleranceBps = Number(b.policy?.weightToleranceBps ?? 0);
+  const lapseFeeBps = b.policy?.lapseFeeBps == null ? null : Number(b.policy.lapseFeeBps);
+  const lapseFeePaise = lapseFeeBps == null ? 0 : Math.round((capturedPaise * lapseFeeBps) / 10_000);
+  const weightAdjustments: Record<string, any>[] = (b.finalBilling?.adjustments ?? []).filter(
+    (row: Record<string, any>) => row.field === "goldWeightMg",
+  );
 
   async function run(action: () => Promise<unknown>, success: string, done?: () => void) {
     try {
@@ -202,25 +217,36 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
       <Surface bodyClassName="p-0">
         <div className="grid gap-0 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="px-6 py-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#857a7d]">Progress</p>
+            <p className="text-xs font-semibold   text-[#857a7d]">Progress</p>
             <BookingTracker booking={b} />
           </div>
           <div className={cn("flex flex-col justify-center gap-2 border-t px-6 py-5 lg:border-l lg:border-t-0", NEXT_TONE[next.tone])}>
-            <p className="text-xs font-semibold uppercase tracking-wide opacity-75">{next.owner === "STAFF" ? "Your next step" : next.owner === "CUSTOMER" ? "Waiting on the customer" : "Status"}</p>
+            <p className="text-xs font-semibold   opacity-75">{next.owner === "STAFF" ? "Your next step" : next.owner === "CUSTOMER" ? "Waiting on the customer" : "Status"}</p>
             <p className="text-lg font-bold leading-snug">{next.label}</p>
             {next.detail ? <p className="text-sm opacity-80">{next.detail}</p> : null}
             {b.status === "BALANCE_PENDING" ? (
               <p className="text-sm opacity-80">
-                {inr(b.finalBilling?.balancePaise)} due by {dateTime(b.balanceDueAt)}. After that the booking expires and the advance is refunded.
+                {inr(b.finalBilling?.balancePaise)} due by {dateTime(b.balanceDueAt)}.{" "}
+                {lapseFeeBps == null || lapseFeePaise <= 0
+                  ? "After that the booking expires and the advance is refunded."
+                  : lapseFeePaise >= capturedPaise
+                    ? "After that the booking expires and the advance is kept under the booking terms."
+                    : `After that the booking expires: ${inr(lapseFeePaise)} of the advance is kept and ${inr(capturedPaise - lapseFeePaise)} refunded.`}
               </p>
             ) : null}
             {b.status === "CONFIRMED" ? (
               <Button
                 className="mt-1 w-fit rounded-xl"
                 disabled={billState.isLoading}
-                onClick={() =>
-                  run(() => bill({ bookingId }).unwrap(), "Final bill prepared. The customer can now pay the balance.").catch(() => undefined)
-                }
+                onClick={() => {
+                  if (weightAllowed) {
+                    setBillGrams("");
+                    setBillWeightReason("");
+                    setBillOpen(true);
+                    return;
+                  }
+                  run(() => bill({ bookingId }).unwrap(), "Final bill prepared. The customer can now pay the balance.").catch(() => undefined);
+                }}
               >
                 <FileText /> Prepare final bill
               </Button>
@@ -257,6 +283,11 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
               <InfoRow label="Subtotal">{inr(b.finalBilling.subtotalPaise)}</InfoRow>
               <InfoRow label="Tax">{inr(b.finalBilling.taxPaise)}</InfoRow>
               <InfoRow label="Gold rate used">{b.finalBilling.rateSource === "BOOKED" ? "Booked rate" : "Rate on the billing day"}</InfoRow>
+              {weightAdjustments.map((row, i) => (
+                <InfoRow key={i} label="Billed at actual weight" hint={row.reason}>
+                  {gramsLabel(row.actual)} (booked {gramsLabel(row.booked)})
+                </InfoRow>
+              ))}
               {Number(b.finalBilling.excessAdvancePaise) > 0 ? (
                 <InfoRow label="Advance above the final total" hint="Refunded to the customer when the order is created">
                   {inr(b.finalBilling.excessAdvancePaise)}
@@ -284,7 +315,7 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
         {b.customer ? (
           <Surface title="Customer">
             <div className="flex items-center gap-3 px-5 pb-5">
-              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f6ece8] text-sm font-bold text-[#7b0a2b]">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#f6ece8] text-sm font-bold text-[var(--wine-hover)]">
                 {String(b.customer.name ?? "").split(/\s+/).filter(Boolean).slice(0, 2).map((p: string) => p[0]?.toUpperCase()).join("")}
               </span>
               <div className="min-w-0 flex-1">
@@ -312,8 +343,20 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
             ) : null}
             <InfoRow label="Gold rate rule">{RATE_RULE_LABEL[b.policy?.rateRule] ?? b.policy?.rateRule ?? "—"}</InfoRow>
             <InfoRow label="Cancellation fee">{bpsLabel(feeBps)} of the advance</InfoRow>
+            <InfoRow label="If the balance is not paid">
+              {lapseFeeBps == null ? "Advance refunded in full" : `${bpsLabel(lapseFeeBps)} of the advance kept`}
+            </InfoRow>
+            {weightAllowed ? (
+              <InfoRow label="Weight at billing">Actual weight allowed, within ±{bpsLabel(toleranceBps)} of {gramsLabel(bookedMg)}</InfoRow>
+            ) : null}
             <InfoRow label="Terms accepted">{dateTime(b.policy?.termsAcceptedAt)}</InfoRow>
             <InfoRow label="Order">{b.order ? `${b.order.orderNumber} (${b.order.status})` : "—"}</InfoRow>
+            {b.status === "EXPIRED" && capturedPaise > 0 ? (
+              <>
+                <InfoRow label="Expired">{dateTime(b.expiredAt)}</InfoRow>
+                <InfoRow label="Lapse fee kept">{inr(b.lapseFeePaise ?? 0)}</InfoRow>
+              </>
+            ) : null}
             {b.status === "CANCELLED" ? (
               <>
                 <InfoRow label="Cancelled">{dateTime(b.cancelledAt)}</InfoRow>
@@ -344,7 +387,7 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-sm">
               <thead>
-                <tr className="border-b border-[#f3eae7] text-left text-xs uppercase tracking-wide text-[#857a7d]">
+                <tr className="border-b border-[#f3eae7] text-left text-xs   text-[#857a7d]">
                   <th className="px-5 py-3 font-semibold">Reason</th>
                   <th className="px-3 py-3 text-right font-semibold">Amount</th>
                   <th className="px-3 py-3 font-semibold">Status</th>
@@ -409,7 +452,7 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
-              <tr className="border-b border-[#f3eae7] text-left text-xs uppercase tracking-wide text-[#857a7d]">
+              <tr className="border-b border-[#f3eae7] text-left text-xs   text-[#857a7d]">
                 <th className="px-5 py-3 font-semibold">For</th>
                 <th className="px-3 py-3 text-right font-semibold">Amount</th>
                 <th className="px-3 py-3 font-semibold">Status</th>
@@ -497,21 +540,77 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
         description="Prices the bill again, for example after correcting a wrong gold rate. Only possible while the customer has not started paying the balance."
         actionLabel="Re-quote"
         submitDisabled={requoteReason.trim().length < 8 || requoteState.isLoading}
-        onSubmit={() =>
-          run(
-            () => requote({ bookingId, reason: requoteReason.trim() }).unwrap(),
+        onSubmit={() => {
+          const weight = weightAllowed ? parseWeight(requoteGrams, requoteWeightReason) : { ok: true as const };
+          if (!weight.ok) {
+            toast.error(weight.error);
+            return false;
+          }
+          return run(
+            () => requote({
+              bookingId,
+              reason: requoteReason.trim(),
+              ...(weight.actualGoldWeightMg != null ? { actualGoldWeightMg: weight.actualGoldWeightMg, weightReason: weight.weightReason } : {}),
+            }).unwrap(),
             "Bill re-quoted",
             () => {
               setRequoteOpen(false);
               setRequoteReason("");
+              setRequoteGrams("");
+              setRequoteWeightReason("");
             },
-          )
-        }
+          );
+        }}
       >
         <div>
           <FieldLabel>Why is the bill being re-quoted?</FieldLabel>
           <Textarea value={requoteReason} onChange={(e) => setRequoteReason(e.target.value)} placeholder="At least 8 characters" />
         </div>
+        {weightAllowed ? (
+          <WeightFields
+            bookedMg={bookedMg}
+            toleranceBps={toleranceBps}
+            grams={requoteGrams}
+            onGrams={setRequoteGrams}
+            reason={requoteWeightReason}
+            onReason={setRequoteWeightReason}
+            note={weightAdjustments.length ? `Currently billed at ${gramsLabel(weightAdjustments[0].actual)}. Leave empty to keep it.` : "Leave empty to bill at the booked weight."}
+          />
+        ) : null}
+      </ActionDialog>
+
+      <ActionDialog
+        open={billOpen}
+        onOpenChange={setBillOpen}
+        title="Prepare the final bill"
+        description="The bill uses the prices frozen when the customer booked. You may bill at the piece's actual weight, within the policy's tolerance."
+        actionLabel="Prepare bill"
+        submitDisabled={billState.isLoading}
+        onSubmit={() => {
+          const weight = parseWeight(billGrams, billWeightReason);
+          if (!weight.ok) {
+            toast.error(weight.error);
+            return false;
+          }
+          return run(
+            () => bill({
+              bookingId,
+              ...(weight.actualGoldWeightMg != null ? { actualGoldWeightMg: weight.actualGoldWeightMg, weightReason: weight.weightReason } : {}),
+            }).unwrap(),
+            "Final bill prepared. The customer can now pay the balance.",
+            () => setBillOpen(false),
+          );
+        }}
+      >
+        <WeightFields
+          bookedMg={bookedMg}
+          toleranceBps={toleranceBps}
+          grams={billGrams}
+          onGrams={setBillGrams}
+          reason={billWeightReason}
+          onReason={setBillWeightReason}
+          note="Leave empty to bill at the booked weight."
+        />
       </ActionDialog>
 
       <ActionDialog
@@ -572,4 +671,60 @@ function refundSourceLabel(source: string): string {
     default:
       return source || "Refund";
   }
+}
+
+function gramsLabel(mg: unknown): string {
+  const n = Number(mg);
+  return Number.isFinite(n) ? `${(n / 1000).toFixed(3)} g` : "—";
+}
+
+/** Empty grams = keep the booked weight. Otherwise whole milligrams with a reason of 8+ characters. */
+function parseWeight(
+  grams: string,
+  reason: string,
+): { ok: true; actualGoldWeightMg?: number; weightReason?: string } | { ok: false; error: string } {
+  const text = grams.trim();
+  if (!text) return { ok: true };
+  if (!/^\d+(\.\d{1,3})?$/.test(text)) return { ok: false, error: "Enter the weight in grams, up to 3 decimals." };
+  const mg = Math.round(Number(text) * 1000);
+  if (!Number.isSafeInteger(mg) || mg < 1) return { ok: false, error: "Enter a weight above zero." };
+  if (reason.trim().length < 8) return { ok: false, error: "Give a reason of at least 8 characters for the weight change." };
+  return { ok: true, actualGoldWeightMg: mg, weightReason: reason.trim() };
+}
+
+function WeightFields({
+  bookedMg,
+  toleranceBps,
+  grams,
+  onGrams,
+  reason,
+  onReason,
+  note,
+}: {
+  bookedMg: number;
+  toleranceBps: number;
+  grams: string;
+  onGrams: (value: string) => void;
+  reason: string;
+  onReason: (value: string) => void;
+  note: string;
+}) {
+  const spread = Math.floor((bookedMg * toleranceBps) / 10_000);
+  return (
+    <div className="grid gap-3">
+      <div>
+        <FieldLabel>Actual weight (g)</FieldLabel>
+        <Input inputMode="decimal" value={grams} onChange={(e) => onGrams(e.target.value)} placeholder={(bookedMg / 1000).toFixed(3)} />
+        <p className="mt-1 text-xs text-[#857a7d]">
+          Booked at {gramsLabel(bookedMg)}. Allowed: {gramsLabel(bookedMg - spread)} to {gramsLabel(bookedMg + spread)}. {note}
+        </p>
+      </div>
+      {grams.trim() ? (
+        <div>
+          <FieldLabel>Reason for the weight change</FieldLabel>
+          <Textarea value={reason} onChange={(e) => onReason(e.target.value)} placeholder="For example: weighed at the counter with the customer" />
+        </div>
+      ) : null}
+    </div>
+  );
 }

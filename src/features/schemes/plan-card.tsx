@@ -57,18 +57,18 @@ export function PlanCard({
         plan.status === "ACTIVE" ? "border-[#ebe1dc]" : "border-dashed border-[#e2d4d0]",
       )}
     >
-      <Link href={`/schemes/${plan.id}`} className="flex flex-1 flex-col gap-4 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b0a2b]/30">
+      <Link href={`/schemes/${plan.id}`} className="flex flex-1 flex-col gap-4 p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wine-hover)]/30">
         <div className="flex items-start gap-3">
           <span
             className={cn(
               "grid size-10 shrink-0 place-items-center rounded-xl",
-              gold ? "bg-gradient-to-br from-[#fbf1dc] to-[#f1dfb4] text-[#8a5a10]" : "bg-[#f7ecee] text-[#7b0a2b]",
+              gold ? "bg-gradient-to-br from-[#fbf1dc] to-[#f1dfb4] text-[#8a5a10]" : "bg-[var(--wine-tint-2)] text-[var(--wine-hover)]",
             )}
           >
             {gold ? <Scale className="size-[1.1rem]" aria-hidden /> : <IndianRupee className="size-[1.1rem]" aria-hidden />}
           </span>
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-[1.02rem] font-bold leading-snug text-[#28161a] group-hover:text-[#5e0a20]">{plan.name}</h3>
+            <h3 className="truncate text-[1.02rem] font-bold leading-snug text-[#28161a] group-hover:text-[var(--wine-strong)]">{plan.name}</h3>
             <p className="mt-0.5 flex items-center gap-1.5 truncate text-xs text-[#857a7d]">
               <span className="font-mono tracking-wide">{plan.code}</span>
               {plan.editLocked ? (
@@ -115,7 +115,7 @@ export function PlanCard({
           </div>
           <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#f4ece9]">
             <span
-              className="block h-full rounded-full bg-gradient-to-r from-[#7b0a2b] to-[#b0485f]"
+              className="block h-full rounded-full bg-gradient-to-r from-[var(--wine-hover)] to-[#b0485f]"
               style={{ width: `${Math.max(enrollments > 0 ? 4 : 0, Math.round(share * 100))}%` }}
             />
           </div>

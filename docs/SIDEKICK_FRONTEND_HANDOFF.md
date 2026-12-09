@@ -24,3 +24,12 @@ Verified for this full frontend handoff:
 - Existing focused Digital Metals portal tests: 31/31 passed in the preceding review.
 - Export completeness: all 640 original entries retained; 7 modified source files and 4 added files; 644 entries total.
 - Export manifest: OK; denied paths: 0. Browser visual checks and full backend release remain open.
+
+## Dec 2026: Sidekick opens as a modal
+
+- `AssistantPanel` renders a right-side modal (`role="dialog"`, `aria-modal`, `aria-label="Sidekick assistant"`)
+  over a dimmed page instead of a docked column. 27.5 rem wide, 45 rem when widened, full screen on phones.
+- Closes on the ✕ button, Esc, or a click on the dimmed page; the conversation is kept. Focus moves to the
+  message box on open, Tab stays inside the panel, and focus returns to the opener on close.
+- The admin shell no longer collapses the menu or narrows the page while Sidekick is open.
+- Starting a guided tour (including *Show me step by step* from an answer) closes Sidekick first.

@@ -13,12 +13,14 @@ import { TrendChart } from "@/src/components/admin-ui/trend-chart";
 import { hasPermission } from "@/src/lib/permissions";
 import { useAppSelector } from "@/src/store/hooks";
 import { newIdempotencyKey } from "@/src/lib/idempotency";
+import { useDmAdvancedTools } from "@/src/lib/dm-advanced-tools";
+import { Switch } from "@/components/ui/switch";
 import {
   datetimeLocalValueToUtcIso,
   utcIsoToDatetimeLocalValue,
-  DATETIME_LOCAL_TIMEZONE_LABEL,
 } from "@/src/lib/datetime-local";
 import { formatAssetLabel, parseAssetKey, type CapabilityAsset } from "@/src/lib/digital-metals-asset-ui";
+import { MoneyInput } from "@/src/components/common/amount-inputs";
 import { DigitalMetalsQuoteBreakdown } from "@/src/lib/digital-metals-quote-preview";
 import {
   useGetDigitalMetalsCapabilityQuery,
@@ -31,6 +33,7 @@ import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared
 import { DigitalMetalsAssetPicker, DigitalMetalsSettingsEditor, useConfigAssetSelection } from "./digital-metals-config-editor";
 import { DM_SECTION, DmGate, dmInr, shortDateTime } from "./digital-metals-admin-ui";
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const TABS = [
   { href: "/digital-metals/rates", label: "Rates", icon: TrendingUp },
@@ -75,8 +78,11 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
   const historyRows = ((history.data?.items ?? []) as RateRow[])
     .slice()
     .sort((a, b) => String(a.effectiveAt ?? "").localeCompare(String(b.effectiveAt ?? "")));
-  const buyNum = Number(buyRateRupee);
-  const sellNum = Number(sellRateRupee);
+  const buyPaise = rupeesInputToPaiseExact(buyRateRupee);
+  const sellPaise = rupeesInputToPaiseExact(sellRateRupee);
+  // Rates with more than 2 decimals read as invalid (0), which keeps Publish disabled.
+  const buyNum = buyPaise != null ? buyPaise / 100 : 0;
+  const sellNum = sellPaise != null ? sellPaise / 100 : 0;
   const spreadPct = buyNum > 0 && sellNum > 0 ? ((buyNum - sellNum) / buyNum) * 100 : null;
   const assetLabel = formatAssetLabel(parsed.metal, parsed.finenessPpm);
 
@@ -87,9 +93,9 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
           eyebrow={DM_SECTION}
           icon={Settings2}
           title="Rates & settings"
-          description={`Publish the buy and sell rates customers trade at, and set fees and tax per metal. Times are in ${DATETIME_LOCAL_TIMEZONE_LABEL}.`}
+          description="Publish the buy and sell rates customers trade at, and set fees and tax for each metal."
+          actions={<AdvancedToolsSwitch />}
         />
-        <RatesWorkspaceHub />
         <SectionTabs tabs={TABS} ariaLabel="Rates and settings" />
 
         {section !== "settings" ? (
@@ -102,6 +108,8 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
         ) : null}
 
         {section === "settings" && <DigitalMetalsSettingsEditor canWrite={canSettings} />}
+
+
 
         {section === "rates" && (
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -133,7 +141,8 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
                   </div>
                 )}
               </Surface>
-              <Surface icon={Megaphone} title="Publish a new rate" description="Customers see it from the effective time. Quotes already locked keep their old rate.">
+              <div id="publish" className="scroll-mt-24">
+              <Surface icon={Megaphone} title="Publish a new rate" description="Customers see it from the time below. Quotes already locked keep their old rate.">
                 {!canRates ? (
                   <div className="px-5 py-4">
                     <Notice tone="amber">You need the “publish digital metal rates” permission to change rates.</Notice>
@@ -142,31 +151,31 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
                   <div className="space-y-4 px-5 py-4">
                     <div className="grid gap-3 sm:grid-cols-2">
                       <label className="block space-y-1.5">
-                        <span className="text-sm font-medium text-[#4f3d41]">Customer buy rate (₹/g)</span>
-                        <Input inputMode="decimal" value={buyRateRupee} onChange={(e) => setBuyRateRupee(e.target.value)} placeholder={current?.customerBuyRatePerGramPaise ? String(current.customerBuyRatePerGramPaise / 100) : "e.g. 7840.50"} className="h-11 rounded-xl text-base tabular-nums" />
+                        <span className="text-sm font-medium text-[#4f3d41]">Customers buy at (per gram)</span>
+                        <MoneyInput value={buyRateRupee} onValueChange={setBuyRateRupee} placeholder={current?.customerBuyRatePerGramPaise ? String(current.customerBuyRatePerGramPaise / 100) : "7,840.50"} className="h-11 rounded-xl text-base" />
                       </label>
                       <label className="block space-y-1.5">
-                        <span className="text-sm font-medium text-[#4f3d41]">Customer sell rate (₹/g)</span>
-                        <Input inputMode="decimal" value={sellRateRupee} onChange={(e) => setSellRateRupee(e.target.value)} placeholder={current?.customerSellRatePerGramPaise ? String(current.customerSellRatePerGramPaise / 100) : "e.g. 7610"} className="h-11 rounded-xl text-base tabular-nums" />
+                        <span className="text-sm font-medium text-[#4f3d41]">Customers sell at (per gram)</span>
+                        <MoneyInput value={sellRateRupee} onValueChange={setSellRateRupee} placeholder={current?.customerSellRatePerGramPaise ? String(current.customerSellRatePerGramPaise / 100) : "7,610.00"} className="h-11 rounded-xl text-base" />
                       </label>
                     </div>
                     {spreadPct != null ? (
                       <p className={`text-sm ${spreadPct < 0 ? "font-semibold text-red-700" : "text-[#6f6265]"}`}>
                         {spreadPct < 0
-                          ? "Sell rate is higher than buy rate — customers could profit instantly. Check the numbers."
-                          : `Spread ${spreadPct.toFixed(2)}% (₹${(buyNum - sellNum).toLocaleString("en-IN", { maximumFractionDigits: 2 })}/g)`}
+                          ? "The sell rate is higher than the buy rate, so customers could buy and sell back at a profit. Check the numbers."
+                          : `Your margin: ₹${(buyNum - sellNum).toLocaleString("en-IN", { maximumFractionDigits: 2 })}/g (${spreadPct.toFixed(2)}%)`}
                       </p>
                     ) : null}
                     <label className="block space-y-1.5">
-                      <span className="block text-sm font-medium text-[#4f3d41]">Effective from</span>
+                      <span className="block text-sm font-medium text-[#4f3d41]">Goes live at</span>
                       <Input type="datetime-local" value={effectiveLocal} onChange={(e) => setEffectiveLocal(e.target.value)} className="h-10 rounded-xl sm:max-w-xs" />
                     </label>
                     <Button
                       className="h-11 rounded-xl px-6"
                       disabled={publishState.isLoading || !(buyNum > 0) || !(sellNum > 0)}
                       onClick={() => {
-                        const buy = Math.round(buyNum * 100);
-                        const sell = Math.round(sellNum * 100);
+                        const buy = buyPaise ?? 0;
+                        const sell = sellPaise ?? 0;
                         const effectiveAt = datetimeLocalValueToUtcIso(effectiveLocal);
                         void publishRate({
                           metal: parsed.metal,
@@ -193,12 +202,13 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
                       </p>
                     ) : stale ? (
                       <p className="text-sm text-[#8a7579]">
-                        Current rate is stale (older than 24h). Publishing refreshes it so this metal becomes quote-ready.
+                        The current rate is more than 24 hours old, so customers can&apos;t trade this metal. Publish a fresh rate.
                       </p>
                     ) : null}
                   </div>
                 )}
               </Surface>
+              </div>
             </div>
             <Surface title="Rate history" description="Buy rate per gram, newest on the right">
               <div className="px-5 pb-2 pt-3">
@@ -247,6 +257,8 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
           </div>
         )}
 
+        {section === "rates" ? <RatesWorkspaceHub /> : null}
+
         {section === "quote" && (
           <Surface icon={Calculator} title="Quote calculator" description="See exactly what a customer would get for a budget, using today's rate, fees and tax.">
             <div className="grid gap-6 p-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
@@ -261,7 +273,7 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
                       key={v}
                       type="button"
                       onClick={() => setBudgetRupee(String(v))}
-                      className="rounded-full border border-[#e6dad6] px-3 py-1 text-xs font-semibold text-[#5c4a4e] hover:border-[#d7b2bc] hover:bg-[#fbf1f3]"
+                      className="rounded-full border border-[#e6dad6] px-3 py-1 text-xs font-semibold text-[#5c4a4e] hover:border-[#d7b2bc] hover:bg-[var(--wine-tint)]"
                     >
                       ₹{v.toLocaleString("en-IN")}
                     </button>
@@ -271,7 +283,11 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
                   className="h-11 w-full rounded-xl"
                   disabled={previewState.isLoading}
                   onClick={() => {
-                    const budgetPaise = Math.round(Number(budgetRupee) * 100);
+                    const budgetPaise = rupeesInputToPaiseExact(budgetRupee);
+                    if (budgetPaise == null || budgetPaise <= 0) {
+                      toast.error("Enter a budget in rupees with at most 2 decimal places.");
+                      return;
+                    }
                     void previewQuote({
                       side: "BUY",
                       metal: parsed.metal,
@@ -302,5 +318,17 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
         )}
       </div>
     </DmGate>
+  );
+}
+
+/** Shows Daily hedge book and Procurement in the menu. Remembered on this device. */
+function AdvancedToolsSwitch() {
+  const [on, setOn] = useDmAdvancedTools();
+  return (
+    <label className="flex h-10 cursor-pointer items-center gap-2.5 rounded-xl border border-line bg-white px-3 text-sm text-ink">
+      <Switch checked={on} onCheckedChange={setOn} aria-label="Show advanced tools in the menu" />
+      Show advanced tools
+      <span className="text-xs text-ink-faint">(hedge book, procurement)</span>
+    </label>
   );
 }

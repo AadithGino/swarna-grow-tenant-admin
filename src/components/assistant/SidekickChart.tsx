@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { formatCompact, formatStatValue } from "@/src/components/assistant/sidekick-primitives";
 import type { AssistantChart } from "@/src/types/assistant";
 
-const SERIES_COLORS = ["#730321", "#c3a264", "#a44a61", "#27845a", "#d59a16", "#5b6b8c"];
+const SERIES_COLORS = ["var(--wine)", "#c3a264", "var(--wine-mid)", "#27845a", "#d59a16", "#5b6b8c"];
 
 function prettyX(x: string) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(x)) {
@@ -97,7 +97,7 @@ function BarChart({ chart }: { chart: AssistantChart }) {
                         : isPeak
                           ? "linear-gradient(180deg,#e2c88f,#c3a264)"
                           : hover === i
-                            ? "#a44a61"
+                            ? "var(--wine-mid)"
                             : "#e7d1d6",
                       boxShadow: isPeak && !multi ? "0 6px 14px -8px rgba(154,119,54,0.8)" : undefined,
                     }}
@@ -204,8 +204,8 @@ function LineChart({ chart }: { chart: AssistantChart }) {
         })}
         <defs>
           <linearGradient id="skArea" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#730321" stopOpacity="0.16" />
-            <stop offset="100%" stopColor="#730321" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--wine)" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="var(--wine)" stopOpacity="0" />
           </linearGradient>
         </defs>
         {xs.map((x, i) => (
@@ -314,7 +314,7 @@ function RankChart({ chart }: { chart: AssistantChart }) {
               style={{
                 width: `${(d.y / max) * 100}%`,
                 animationDelay: `${i * 60}ms`,
-                background: i === 0 ? "linear-gradient(90deg,#c3a264,#e2c88f)" : "linear-gradient(90deg,#730321,#a3485a)",
+                background: i === 0 ? "linear-gradient(90deg,#c3a264,#e2c88f)" : "linear-gradient(90deg,var(--wine),var(--wine-mid))",
               }}
             />
           </div>

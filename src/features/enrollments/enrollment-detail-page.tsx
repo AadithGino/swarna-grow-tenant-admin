@@ -332,11 +332,11 @@ export function EnrollmentDetailPage({ id }: { id: string }) {
         />
       </SectionHero>
       {displayMode === "FLEXIBLE_LOCK_WINDOW" && (
-        <div className="rounded-2xl border border-[#eadbb5] bg-[#fff8e8] px-5 py-4 text-sm">
+        <div className="rounded-2xl border border-[#eadbb5] bg-[var(--gold-tint)] px-5 py-4 text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status="LOCKED" />
             <StatusBadge status="PARTIALLY_PAID" />
-            <span className="font-semibold text-[#805817]">Capped phase</span>
+            <span className="font-semibold text-[var(--gold-ink)]">Capped phase</span>
           </div>
           <p className="mt-2 font-medium">{row.formulaLabel}</p>
           <p className="mt-1 text-muted-foreground">{row.explainerText}</p>
@@ -360,7 +360,7 @@ export function EnrollmentDetailPage({ id }: { id: string }) {
           </p>
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2">
         <StatCard
           icon={IndianRupee}
           label={

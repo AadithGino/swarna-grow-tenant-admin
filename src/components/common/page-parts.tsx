@@ -2,28 +2,37 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+/**
+ * The one page header used on every admin page: breadcrumb/eyebrow, title, optional status and
+ * meta, one line of description, and actions on the right. No icon badge, no card around it.
+ */
 export function PageHeader({
   eyebrow,
   title,
   description,
   actions,
   back,
-  icon: Icon,
+  icon: _icon,
   meta,
+  status,
   className,
 }: {
   /** Section the page lives in (shown as a small breadcrumb above the title). */
   eyebrow?: string;
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   actions?: React.ReactNode;
   /** Optional "back to list" link shown before the eyebrow. */
   back?: { href: string; label: string };
+  /** Accepted for compatibility; headers no longer show an icon badge. */
   icon?: LucideIcon;
   /** Badges / short facts shown under the title (status, ids, dates). */
   meta?: React.ReactNode;
+  /** Small pill beside the title (Live / Paused). */
+  status?: React.ReactNode;
   className?: string;
 }) {
+  void _icon;
   return (
     <header
       className={cn(
@@ -35,7 +44,7 @@ export function PageHeader({
         {back || eyebrow ? (
           <nav
             aria-label="Breadcrumb"
-            className="mb-2 flex flex-wrap items-center gap-1 text-[0.82rem] font-semibold text-[#9a6f2a]"
+            className="mb-1.5 flex flex-wrap items-center gap-1 text-[0.8rem] font-semibold text-gold"
           >
             {eyebrow ? <span>{eyebrow}</span> : null}
             {back && eyebrow ? (
@@ -44,7 +53,7 @@ export function PageHeader({
             {back ? (
               <Link
                 href={back.href}
-                className="inline-flex items-center gap-1 rounded-md text-[#7b0a2b] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/40"
+                className="inline-flex items-center gap-1 rounded-md text-wine hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/40"
               >
                 {!eyebrow ? <ArrowLeft className="size-3.5" aria-hidden /> : null}
                 {back.label}
@@ -52,32 +61,51 @@ export function PageHeader({
             ) : null}
           </nav>
         ) : null}
-        <div className="flex items-center gap-3">
-          {Icon ? (
-            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#8e1a36] to-[#5e0a20] text-[#f3dca6] shadow-[0_6px_16px_-8px_rgb(94_10_32/70%)]">
-              <Icon className="size-5" aria-hidden />
-            </span>
-          ) : null}
-          <h1 className="min-w-0 text-[1.85rem] font-extrabold leading-tight tracking-[-0.03em] text-[#241316] md:text-[2.05rem]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h1 className="min-w-0 text-[1.6rem] font-extrabold leading-tight tracking-[-0.03em] text-ink md:text-[1.85rem]">
             {title}
           </h1>
+          {status}
         </div>
         {meta ? (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-sm text-[#776a6d]">
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
             {meta}
           </div>
         ) : null}
-        {description && (
-          <p className="mt-2 max-w-3xl text-[0.95rem] leading-6 text-[#776a6d]">
+        {description ? (
+          <p className="mt-1.5 max-w-3xl text-[0.93rem] leading-6 text-ink-muted">
             {description}
           </p>
-        )}
+        ) : null}
       </div>
-      {actions && (
+      {actions ? (
         <div className="flex flex-wrap items-center gap-2">{actions}</div>
-      )}
+      ) : null}
     </header>
   );
+}
+
+/**
+ * Row of summary numbers under a page header. Two per row on phones, a single strip from
+ * tablets up. Use with <StatCard compact /> or <HeroStat />.
+ */
+export function StatGrid({
+  children,
+  className,
+  columns = 4,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  columns?: 2 | 3 | 4 | 5 | 6;
+}) {
+  const lg = {
+    2: "lg:grid-cols-2",
+    3: "lg:grid-cols-3",
+    4: "lg:grid-cols-4",
+    5: "lg:grid-cols-5",
+    6: "lg:grid-cols-6",
+  }[columns];
+  return <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", lg, className)}>{children}</div>;
 }
 
 export function Surface({
@@ -110,7 +138,7 @@ export function Surface({
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#efe5e1] px-5 py-4">
           <div className="flex min-w-0 items-start gap-3">
             {Icon ? (
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[#f8eef0] text-[#7b0a2b]">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--wine-soft)] text-[var(--wine-hover)]">
                 <Icon className="size-4" aria-hidden />
               </span>
             ) : null}
@@ -146,7 +174,7 @@ export function DetailRecordTabsHeader({
   return (
     <p
       className={cn(
-        "text-[0.82rem] font-semibold text-[#9a6f2a]",
+        "text-[0.82rem] font-semibold text-[var(--gold)]",
         compact ? "mb-2" : "mb-3",
       )}
     >
@@ -156,14 +184,14 @@ export function DetailRecordTabsHeader({
 }
 
 export const detailRecordTabsChromeClass =
-  "border-b border-[#eaded9] bg-[#faf7f5] px-4 py-4 sm:px-5";
+  "border-b border-line-soft bg-surface-soft px-4 py-3 sm:px-5";
 
 export const detailRecordTabContentClass = "p-4 sm:p-5 focus-visible:outline-none";
 
 export type StatTone = "wine" | "gold" | "red" | "green" | "cream" | "blue";
 
 const statToneClasses: Record<StatTone, { chip: string; bar: string }> = {
-  wine: { chip: "bg-[#f7ecee] text-[#7b0a2b]", bar: "from-[#7b0a2b]" },
+  wine: { chip: "bg-[var(--wine-tint-2)] text-[var(--wine-hover)]", bar: "from-[var(--wine-hover)]" },
   gold: { chip: "bg-[#fbf1dc] text-[#9a6200]", bar: "from-[#c99a3c]" },
   red: { chip: "bg-[#fff0f0] text-red-600", bar: "from-red-500" },
   green: { chip: "bg-emerald-50 text-emerald-700", bar: "from-emerald-500" },
@@ -209,27 +237,27 @@ export function StatCard({
       <div className="flex items-center gap-2.5">
         <span
           className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-xl",
+            "grid size-8 shrink-0 place-items-center rounded-xl sm:size-9",
             toneClasses.chip,
           )}
         >
           <Icon className="size-[1.05rem]" aria-hidden />
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#6f6265]">
+        <span className="line-clamp-2 min-w-0 flex-1 text-[0.8rem] font-medium leading-4 text-ink-muted sm:text-sm sm:leading-5">
           {label}
         </span>
         {href ? (
           <ArrowUpRight
-            className="size-4 shrink-0 text-[#c4b2b5] transition-colors group-hover:text-[#7b0a2b]"
+            className="size-4 shrink-0 text-[#c4b2b5] transition-colors group-hover:text-[var(--wine-hover)]"
             aria-hidden
           />
         ) : null}
       </div>
-      <div className="mt-3 flex items-end gap-2">
+      <div className="mt-2 flex items-end gap-2 sm:mt-3">
         {loading ? (
           <span className="h-8 w-24 animate-pulse rounded-lg bg-[#f2e9e6]" />
         ) : (
-          <span className="min-w-0 truncate text-[1.65rem] font-extrabold tabular-nums tracking-tight text-[#28161a]">
+          <span className="min-w-0 truncate text-[1.3rem] font-extrabold tabular-nums tracking-tight text-ink sm:text-[1.65rem]">
             {value}
           </span>
         )}
@@ -251,16 +279,16 @@ export function StatCard({
         ) : null}
       </div>
       {detail && (
-        <div className="mt-1 line-clamp-2 text-[0.84rem] leading-5 text-[#857a7d]">
+        <div className="mt-1 line-clamp-1 text-[0.78rem] leading-5 text-ink-faint sm:line-clamp-2 sm:text-[0.84rem]">
           {detail}
         </div>
       )}
     </>
   );
   const shell = cn(
-    "group relative block min-w-0 overflow-hidden rounded-[1.15rem] border border-[#e8dcd7] bg-white p-4 shadow-[0_1px_2px_rgb(67_15_25/4%)] sm:p-5",
+    "group relative block min-w-0 overflow-hidden rounded-xl border border-line bg-white p-3.5 shadow-[0_1px_2px_rgb(67_15_25/4%)] sm:p-5",
     href &&
-      "transition-[border-color,box-shadow] hover:border-[#dcc3c3] hover:shadow-[0_10px_28px_-18px_rgb(94_10_32/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/40",
+      "transition-[border-color,box-shadow] hover:border-[#dcc3c3] hover:shadow-[0_10px_28px_-18px_rgb(94_10_32/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/40",
     className,
   );
   if (href) {

@@ -126,13 +126,13 @@ export function OrderProgress({ order }: { order: EcommerceOrderDetail }) {
                   className={cn(
                     "relative z-[1] grid size-6 place-items-center rounded-full text-[0.7rem] font-bold ring-4 ring-white",
                     done && "bg-gradient-to-br from-[#e2c88f] to-[#b98a35] text-white",
-                    current && "bg-[#7b0a2b] text-white",
+                    current && "bg-[var(--wine-hover)] text-white",
                     !done && !current && "border border-[#e2d6d2] bg-white text-[#b9a9ad]",
                   )}
                 >
                   {done ? "✓" : i + 1}
                 </span>
-                <span className={cn("mt-2 text-[0.78rem] font-semibold leading-tight", current ? "text-[#5e0a20]" : done ? "text-[#3c2a2e]" : "text-[#a2969a]")}>
+                <span className={cn("mt-2 text-[0.78rem] font-semibold leading-tight", current ? "text-[var(--wine-strong)]" : done ? "text-[#3c2a2e]" : "text-[#a2969a]")}>
                   {PROGRESS_LABELS[step]}
                 </span>
               </li>
@@ -181,7 +181,7 @@ export function OrderSideCards({ order }: { order: EcommerceOrderDetail }) {
           </span>
           <div className="min-w-0">
             {order.customerId ? (
-              <Link href={`/customers/${order.customerId}`} className="block truncate font-bold text-[#28161a] hover:text-[#7b0a2b] hover:underline">
+              <Link href={`/customers/${order.customerId}`} className="block truncate font-bold text-[#28161a] hover:text-[var(--wine-hover)] hover:underline">
                 {customer?.name ?? "Customer"}
               </Link>
             ) : (
@@ -218,7 +218,7 @@ export function OrderSideCards({ order }: { order: EcommerceOrderDetail }) {
                 {delivery.trackingNumber || delivery.trackingReference ? ` · ${String(delivery.trackingNumber ?? delivery.trackingReference)}` : ""}
               </p>
               {delivery.trackingUrl ? (
-                <a href={String(delivery.trackingUrl)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[#7b0a2b] hover:underline">
+                <a href={String(delivery.trackingUrl)} target="_blank" rel="noreferrer" className="text-xs font-semibold text-[var(--wine-hover)] hover:underline">
                   Track shipment
                 </a>
               ) : null}
@@ -396,7 +396,7 @@ export function OrderAmountsGrid({ order }: { order: Record<string, unknown> }) 
         ) : null}
         <div className="flex items-center justify-between border-t border-dashed border-[#e6dad6] pt-3">
           <dt className="font-bold text-[#28161a]">{schemePurchase ? "Customer pays online" : "Total charged"}</dt>
-          <dd className="text-lg font-extrabold tabular-nums text-[#5e0a20]">
+          <dd className="text-lg font-extrabold tabular-nums text-[var(--wine-strong)]">
             {schemePurchase && topUpPaise === 0 ? "₹0.00 (scheme only)" : formatOrderInr(topUpPaise)}
           </dd>
         </div>

@@ -106,7 +106,7 @@ export function EcommerceCampaignsPage() {
         eyebrow="Online store"
         icon={Megaphone}
         title="Push campaigns"
-        description="Notifications sent to customers about a product or category. Status reflects delivery, not just sending."
+        description="Messages sent to customers' phones about a product or category, and how many were delivered."
       />
       <ListPanel
         toolbar={

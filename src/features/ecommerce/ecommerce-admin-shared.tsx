@@ -13,6 +13,7 @@ import {
   resolveEcommerceServerAccess,
   type EcommerceServerAccessState,
 } from "@/src/lib/ecommerce-entitlement";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export function useEcommerceServerEntitlement() {
   const operations = useGetSettingsOperationsQuery();
@@ -93,12 +94,9 @@ export function useEcommerceAdminAccess() {
   };
 }
 
+/** Exact: plain rupees with up to 2 decimals, else null. */
 export function rupeesToPaise(input: string): number | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  const n = Number(trimmed);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100);
+  return rupeesInputToPaiseExact(input);
 }
 
 export function ShopPriceLabel({

@@ -76,7 +76,7 @@ function AttentionCard({ widget }: { widget: DashboardWidget }) {
           {widget.displayValue}
         </span>
         {widget.actionPath ? (
-          <ArrowUpRight className="ml-auto size-4 shrink-0 text-[#b9a7aa] transition-colors group-hover:text-[#7b0a2b]" aria-hidden />
+          <ArrowUpRight className="ml-auto size-4 shrink-0 text-[#b9a7aa] transition-colors group-hover:text-[var(--wine-hover)]" aria-hidden />
         ) : null}
       </div>
       <span className="mt-2 block text-sm font-semibold leading-snug text-[#2d191d]">{widget.label}</span>
@@ -89,7 +89,7 @@ function AttentionCard({ widget }: { widget: DashboardWidget }) {
     "group block rounded-2xl border bg-white p-4 transition-[border-color,box-shadow]",
     urgent ? "border-red-200 bg-red-50/30" : "border-[#e8dcd7]",
     widget.actionPath &&
-      "hover:border-[#d6bfc2] hover:shadow-[0_10px_28px_-18px_rgb(94_10_32/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b0a2b]/40",
+      "hover:border-[#d6bfc2] hover:shadow-[0_10px_28px_-18px_rgb(94_10_32/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wine-hover)]/40",
   );
   return widget.actionPath ? (
     <Link href={portalPathFromContract(widget.actionPath)} className={cls}>
@@ -108,7 +108,7 @@ export function DashboardWidgetGrid({ widgets }: { widgets: DashboardWidget[] })
   return (
     <div className="space-y-5">
       {kpis.length ? (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(14.5rem,1fr))] gap-4">
+        <div className="grid grid-cols-2 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(14.5rem,1fr))] sm:gap-4">
           {kpis.map((w) => (
             <StatCard
               key={w.key}
@@ -132,7 +132,7 @@ export function DashboardWidgetGrid({ widgets }: { widgets: DashboardWidget[] })
               {openQueues ? `${openQueues} of ${attention.length} queues have items` : "Nothing waiting — all queues are clear"}
             </p>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))] gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 sm:grid-cols-[repeat(auto-fit,minmax(12.5rem,1fr))]">
             {attention.map((w) => (
               <AttentionCard key={w.key} widget={w} />
             ))}

@@ -8,6 +8,7 @@ import { PageHeader } from "@/src/components/common/page-parts";
 import { EmptyState, PageSkeleton } from "@/src/components/common/query-state";
 import { InitialsAvatar } from "@/src/components/admin-ui/admin-table";
 import { formatInrFromPaise, ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { shortRef } from "@/src/lib/short-ref";
 
 export const DM_SECTION = "Digital Gold & Silver";
 
@@ -67,7 +68,7 @@ export function DmCustomerCell({
       <div className="min-w-0">
         <p className="truncate font-semibold text-[#28161a]">{customer?.name ?? "Customer"}</p>
         <p className="truncate text-[0.78rem] text-[#857a7d]">
-          {[customer?.customerNumber, customer?.mobile].filter(Boolean).join(" · ") || fallbackId || "—"}
+          {[customer?.customerNumber, customer?.mobile].filter(Boolean).join(" · ") || shortRef(fallbackId) || "—"}
         </p>
       </div>
     </div>
@@ -104,7 +105,7 @@ export function DmGate({
             action={
               <Link
                 href="/settings/operations"
-                className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#730321] px-4 text-sm font-semibold text-white hover:bg-[#5e0a20]"
+                className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--wine)] px-4 text-sm font-semibold text-white hover:bg-[var(--wine-strong)]"
               >
                 <Coins className="size-4" /> Open settings
               </Link>

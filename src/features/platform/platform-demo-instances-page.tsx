@@ -241,7 +241,7 @@ function CreateDemoInstanceDialog({
           {publishedTemplates.length === 0 ? (
             <p className="mt-1.5 text-xs text-muted-foreground">
               Go to{" "}
-              <a href="/platform/demos" className="font-medium text-[#730321] underline-offset-2 hover:underline">
+              <a href="/platform/demos" className="font-medium text-[var(--wine)] underline-offset-2 hover:underline">
                 Demo templates
               </a>
               , then click <span className="font-medium">Publish</span> on a registered template first.

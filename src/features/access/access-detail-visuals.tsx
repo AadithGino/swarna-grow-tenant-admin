@@ -55,13 +55,13 @@ function SummaryPill({
   accent?: "wine" | "gold" | "green" | "cream";
 }) {
   const tones = {
-    wine: "from-[#f7ecee] to-white border-[#eaded9]",
-    gold: "from-[#fff8e8] to-white border-[#eadbb5]",
+    wine: "from-[var(--wine-tint-2)] to-white border-[#eaded9]",
+    gold: "from-[var(--gold-tint)] to-white border-[#eadbb5]",
     green: "from-emerald-50 to-white border-emerald-200",
     cream: "from-[#faf6f2] to-white border-[#e8ddd4]",
   };
   const iconTone = {
-    wine: "text-[#7b0a2b]",
+    wine: "text-[var(--wine-hover)]",
     gold: "text-[#bb6200]",
     green: "text-emerald-700",
     cream: "text-[#6b5344]",
@@ -75,7 +75,7 @@ function SummaryPill({
     >
       <div className={cn("flex items-center gap-2", iconTone[accent])}>
         <Icon className="size-4 shrink-0" />
-        <span className="text-xs font-bold uppercase tracking-wide">{label}</span>
+        <span className="text-xs font-bold  ">{label}</span>
       </div>
       <p className="mt-2 text-[0.95rem] font-bold leading-snug text-[#241316]">
         {value}
@@ -98,7 +98,7 @@ export function BranchMetricTile({
   tone?: "wine" | "gold" | "green" | "cream" | "red";
 }) {
   const iconBg = {
-    wine: "bg-[#f7ecee] text-[#7b0a2b]",
+    wine: "bg-[var(--wine-tint-2)] text-[var(--wine-hover)]",
     gold: "bg-[#fff7df] text-[#bb6200]",
     green: "bg-emerald-50 text-emerald-700",
     cream: "bg-[#f7ead0] text-[#815b1d]",
@@ -116,7 +116,7 @@ export function BranchMetricTile({
           <Icon className="size-4" />
         </div>
         <div className="min-w-0 flex-1 text-right">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#9a8589]">
+          <p className="text-[11px] font-bold   text-[#9a8589]">
             {label}
           </p>
           <p className="mt-1 truncate text-xl font-extrabold tracking-tight text-[#28161a]">
@@ -165,7 +165,7 @@ export function StaffDetailHero({
   return (
     <section className="overflow-hidden rounded-2xl border border-[#e4d7d2] bg-white shadow-[0_2px_5px_rgb(67_15_25/3%)]">
       <div className="grid lg:grid-cols-[1.05fr_0.95fr]">
-        <div className="border-b border-[#eaded9] bg-gradient-to-br from-[#730321] via-[#8a1030] to-[#5c0218] px-6 py-8 text-white lg:border-b-0 lg:border-r">
+        <div className="border-b border-[#eaded9] bg-gradient-to-br from-[var(--wine)] via-[#8a1030] to-[#5c0218] px-6 py-8 text-white lg:border-b-0 lg:border-r">
           <div className="flex items-start gap-4">
             <div
               className="grid size-16 shrink-0 place-items-center rounded-2xl border border-white/20 bg-white/10 text-xl font-extrabold tracking-tight"
@@ -174,7 +174,7 @@ export function StaffDetailHero({
               {initials.slice(0, 2).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">
+              <p className="text-xs font-bold   text-white/70">
                 Staff member
               </p>
               <h2 className="mt-1 text-2xl font-extrabold tracking-tight md:text-[1.65rem]">
@@ -224,7 +224,7 @@ export function StaffDetailHero({
                 branchName && branchId ? (
                   <Link
                     href={`/staff-branches/branches/${branchId}`}
-                    className="text-[#730321] hover:underline"
+                    className="text-[var(--wine)] hover:underline"
                   >
                     {branchName}
                   </Link>
@@ -275,8 +275,8 @@ export function BranchDetailHero({
   return (
     <section className="overflow-hidden rounded-2xl border border-[#e4d7d2] bg-white shadow-[0_2px_5px_rgb(67_15_25/3%)]">
       <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(320px,1.15fr)]">
-        <div className="border-b border-[#eaded9] bg-gradient-to-br from-[#730321] via-[#8a1030] to-[#5c0218] px-6 py-8 text-white xl:border-b-0 xl:border-r">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">
+        <div className="border-b border-[#eaded9] bg-gradient-to-br from-[var(--wine)] via-[#8a1030] to-[#5c0218] px-6 py-8 text-white xl:border-b-0 xl:border-r">
+          <p className="text-xs font-bold   text-white/70">
             Showroom branch
           </p>
           <h2 className="mt-2 text-2xl font-extrabold tracking-tight md:text-[1.65rem]">
@@ -311,8 +311,8 @@ export function BranchDetailHero({
         </div>
         <div className="bg-gradient-to-br from-[#faf7f5] to-white p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <TrendingUp className="size-4 text-[#730321]" />
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+            <TrendingUp className="size-4 text-[var(--wine)]" />
+            <p className="text-xs font-bold   text-[var(--gold)]">
               Branch pulse
             </p>
           </div>
@@ -369,10 +369,10 @@ export function CashHandoverAlert({
   staffName: string;
 }) {
   return (
-    <div className="rounded-2xl border border-amber-200 bg-[#fff8e8] px-5 py-4 text-sm">
+    <div className="rounded-2xl border border-amber-200 bg-[var(--gold-tint)] px-5 py-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Wallet className="size-4 text-[#805817]" />
-        <span className="font-semibold text-[#805817]">Cash awaiting handover</span>
+        <Wallet className="size-4 text-[var(--gold-ink)]" />
+        <span className="font-semibold text-[var(--gold-ink)]">Cash awaiting handover</span>
       </div>
       <p className="mt-2 font-medium text-[#2d191d]">
         {staffName} is holding {amountDisplay} in cash.
@@ -448,7 +448,7 @@ export function PerformanceHistoryTable({
     <div className="overflow-x-auto">
       <table className="w-full min-w-[520px] text-sm">
         <thead>
-          <tr className="border-b border-[#eaded9] bg-[#faf7f5]/80 text-left text-[11px] font-bold uppercase tracking-wider text-[#9a8589]">
+          <tr className="border-b border-[#eaded9] bg-[#faf7f5]/80 text-left text-[11px] font-bold   text-[#9a8589]">
             {headers.map((h) => (
               <th key={h} className="px-5 py-3 font-bold">
                 {h}
@@ -565,7 +565,7 @@ export function StaffPerformanceSummaryBlock({
       </div>
       <div className="grid gap-4 border-t border-[#eaded9] p-6 lg:grid-cols-2">
         <div className="rounded-xl border border-[#eadbb5] bg-[#fffdf8] p-4">
-          <p className="text-sm font-medium text-[#805817]">Cash in hand (live)</p>
+          <p className="text-sm font-medium text-[var(--gold-ink)]">Cash in hand (live)</p>
           <p className="mt-1 text-2xl font-bold">
             <MoneyPair block={cashInHand} fallback="₹0" />
           </p>
@@ -675,8 +675,8 @@ export function PerformanceDateRangeBar({
     <div className="flex flex-col gap-4 rounded-2xl border border-[#e4d7d2] bg-gradient-to-r from-[#faf7f5] to-white p-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <CalendarRange className="size-4 text-[#730321]" />
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+          <CalendarRange className="size-4 text-[var(--wine)]" />
+          <p className="text-xs font-bold   text-[var(--gold)]">
             Performance window
           </p>
         </div>
@@ -685,7 +685,7 @@ export function PerformanceDateRangeBar({
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <label className="mb-1 block text-[11px] font-bold   text-muted-foreground">
               From
             </label>
             <Input
@@ -696,7 +696,7 @@ export function PerformanceDateRangeBar({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            <label className="mb-1 block text-[11px] font-bold   text-muted-foreground">
               To
             </label>
             <Input
@@ -753,8 +753,8 @@ export function BranchPerformanceOverview({
     <div className="space-y-5">
       <div className="overflow-hidden rounded-2xl border border-[#e4d7d2] bg-white shadow-sm">
         <div className="grid lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="border-b border-[#eaded9] bg-gradient-to-br from-[#730321] via-[#8a1030] to-[#5c0218] p-6 text-white lg:border-b-0 lg:border-r">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-white/70">
+          <div className="border-b border-[#eaded9] bg-gradient-to-br from-[var(--wine)] via-[#8a1030] to-[#5c0218] p-6 text-white lg:border-b-0 lg:border-r">
+            <p className="text-xs font-bold   text-white/70">
               Collections in range
             </p>
             <p className="mt-2 text-4xl font-extrabold tracking-tight md:text-[2.75rem]">
@@ -771,7 +771,7 @@ export function BranchPerformanceOverview({
                   key={String(label)}
                   className="rounded-xl border border-white/15 bg-white/10 px-3 py-2.5"
                 >
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-white/70">
+                  <p className="text-[10px] font-bold   text-white/70">
                     {label}
                   </p>
                   <p className="mt-1 text-lg font-bold">{value}</p>
@@ -781,15 +781,15 @@ export function BranchPerformanceOverview({
           </div>
           <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <div className="rounded-2xl border border-[#eadbb5] bg-[#fffdf8] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#805817]">
+              <p className="text-[11px] font-bold   text-[var(--gold-ink)]">
                 Avg. ticket
               </p>
               <p className="mt-2 text-2xl font-extrabold text-[#28161a]">
                 <MoneyPair block={averageTicket} fallback="₹0" />
               </p>
             </div>
-            <div className="rounded-2xl border border-amber-200 bg-[#fff8e8] p-4">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-[#805817]">
+            <div className="rounded-2xl border border-amber-200 bg-[var(--gold-tint)] p-4">
+              <p className="text-[11px] font-bold   text-[var(--gold-ink)]">
                 Cash in hand (live)
               </p>
               <p className="mt-2 text-2xl font-extrabold text-[#28161a]">
@@ -970,7 +970,7 @@ export function PerformanceExtendedInsights({
                     </div>
                     <div className="h-2 overflow-hidden rounded-full bg-[#f3ece8]">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#730321] to-[#bb6200]"
+                        className="h-full rounded-full bg-gradient-to-r from-[var(--wine)] to-[#bb6200]"
                         style={{ width: `${Math.max(pct, 4)}%` }}
                       />
                     </div>
@@ -993,7 +993,7 @@ export function PerformanceExtendedInsights({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[420px] text-sm">
               <thead>
-                <tr className="border-b border-[#eaded9] bg-[#faf7f5]/80 text-left text-[11px] font-bold uppercase tracking-wider text-[#9a8589]">
+                <tr className="border-b border-[#eaded9] bg-[#faf7f5]/80 text-left text-[11px] font-bold   text-[#9a8589]">
                   <th className="w-16 px-5 py-3">Rank</th>
                   <th className="px-5 py-3">Staff</th>
                   <th className="px-5 py-3 text-right">Payments</th>
@@ -1007,7 +1007,7 @@ export function PerformanceExtendedInsights({
                     className="border-b border-[#f3ece8] last:border-0 hover:bg-[#faf7f5]/50"
                   >
                     <td className="px-5 py-3">
-                      <span className="inline-grid size-8 place-items-center rounded-lg bg-[#730321] text-xs font-extrabold text-white">
+                      <span className="inline-grid size-8 place-items-center rounded-lg bg-[var(--wine)] text-xs font-extrabold text-white">
                         {index + 1}
                       </span>
                     </td>
@@ -1015,7 +1015,7 @@ export function PerformanceExtendedInsights({
                       {row.staff?.id ? (
                         <Link
                           href={`/staff-branches/staff/${row.staff.id}`}
-                          className="font-semibold text-[#2d191d] hover:text-[#730321] hover:underline"
+                          className="font-semibold text-[#2d191d] hover:text-[var(--wine)] hover:underline"
                         >
                           {row.staff.name ?? "Staff"}
                         </Link>

@@ -36,7 +36,7 @@ export function CollectionRulesFields({
             <label
               key={frequency}
               data-checked={rules.frequencies.includes(frequency)}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm has-[:disabled]:cursor-not-allowed data-[checked=true]:border-[#d7b2bc] data-[checked=true]:bg-[#fbf1f3]"
+              className="flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm has-[:disabled]:cursor-not-allowed data-[checked=true]:border-[#d7b2bc] data-[checked=true]:bg-[var(--wine-tint)]"
             >
               <Checkbox
                 checked={rules.frequencies.includes(frequency)}

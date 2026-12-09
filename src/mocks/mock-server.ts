@@ -1,6 +1,9 @@
 import { env } from "@/src/config/env";
+import type { DataBackupOverview } from "@/src/types/data-backup";
+import { mockBrandingTheme, mockMarkNotificationRead, mockOnlinePaymentsSummary, mockOtpEvents, mockOtpUsage, mockStaffNotifications } from "@/src/mocks/usage-report-mocks";
 import { mockAgentAnswer } from "@/src/mocks/assistant-agent-mock";
 import { commerceDemoMock } from "./commerce-demo-mocks";
+import { storeGapMock } from "./store-gap-mocks";
 import { counterTradeMock } from "./counter-trade-mocks";
 import { mockDb } from "./mock-db";
 import {
@@ -46,6 +49,15 @@ import type {
   SchemePlan,
   SettlementPreview,
 } from "@/src/types/domain";
+
+/** Demo-only store tax and checkout settings, kept between requests so saves show up. */
+let demoTaxSettings: Record<string, unknown> & { version: number } = {
+  version: 1,
+  defaultClassification: null,
+  rates: [],
+  hsnSacMappings: [],
+};
+let demoFulfilmentSettings: Record<string, unknown> | null = null;
 
 export interface MockRequest {
   mockKey: string;
@@ -140,6 +152,19 @@ function toContractPayment(payment: Payment) {
     collectedBy: { name: payment.staff },
     branch: { name: payment.branch },
     source,
+    gateway:
+      payment.mode === "ONLINE_GATEWAY"
+        ? {
+            provider: "PHONEPE",
+            accountKey: Number(payment.id.slice(-2)) % 2 ? "MAIN" : "branch:brn_02:acc_kot",
+            accountLabel: Number(payment.id.slice(-2)) % 2 ? "Main account" : "Kothamangalam account",
+            merchantOrderId: `SG-${payment.receiptNo}`,
+            transactionId: payment.status === "SUCCESS" ? `T26091${payment.id.slice(-2)}8834120` : null,
+            instrument: "UPI INTENT",
+            failureReason:
+              payment.status === "FAILED" ? { code: "PAYMENT_DECLINED", label: "Declined by the customer's bank" } : null,
+          }
+        : null,
   };
 }
 
@@ -328,6 +353,96 @@ function buildHandoverDetail(row: CashHandover): CashHandoverDetail {
 /** In-memory Sidekick thread so the mock chat keeps its history after the first answer. */
 const mockAssistantThread: Array<Record<string, unknown>> = [];
 
+const mockBackupState: DataBackupOverview = {
+  settings: { enabled: true, recipients: ["owner@demo-jewellers.in"], frequency: "DAILY", updatedAt: null, updatedBy: null },
+  emailReady: true,
+  schedule: "Daily at 5:00 AM IST. Weekly backups go out on Mondays and monthly backups on the 1st.",
+  runs: [
+    {
+      id: "dbk_mock_1",
+      trigger: "SCHEDULE",
+      frequency: "DAILY",
+      businessDate: "2026-12-08",
+      status: "SENT",
+      recipients: ["owner@demo-jewellers.in"],
+      fileName: "SwarnaGrow-backup-DEMO-2026-12-08.zip",
+      sizeBytes: 2_480_000,
+      rowCounts: { customers: 1240, schemes: 1610, payments: 18_420 },
+      downloadable: true,
+      retentionTier: "DAILY",
+      keptUntil: "2026-12-14T23:31:00.000Z",
+      removedAt: null,
+      linkActive: true,
+      linkRevokedAt: null,
+      downloadCount: 1,
+      lastDownloadedAt: "2026-12-08T03:12:00.000Z",
+      recentDownloads: [{ at: "2026-12-08T03:12:00.000Z", ip: "49.37.0.1" }],
+      createdAt: "2026-12-07T23:30:00.000Z",
+      sentAt: "2026-12-07T23:31:10.000Z",
+      errorMessage: null,
+    },
+    {
+      id: "dbk_mock_0",
+      trigger: "SCHEDULE",
+      frequency: "DAILY",
+      businessDate: "2026-11-30",
+      status: "SENT",
+      recipients: ["owner@demo-jewellers.in"],
+      fileName: "SwarnaGrow-backup-DEMO-2026-11-30.zip",
+      sizeBytes: 2_410_000,
+      rowCounts: { customers: 1228, schemes: 1597, payments: 18_102 },
+      downloadable: false,
+      retentionTier: "DAILY",
+      keptUntil: "2026-12-06T23:31:00.000Z",
+      removedAt: "2026-12-06T21:00:00.000Z",
+      linkActive: false,
+      linkRevokedAt: null,
+      downloadCount: 2,
+      lastDownloadedAt: "2026-11-30T04:40:00.000Z",
+      recentDownloads: [],
+      createdAt: "2026-11-29T23:30:00.000Z",
+      sentAt: "2026-11-29T23:31:05.000Z",
+      errorMessage: null,
+    },
+  ],
+};
+
+function mockDataBackup(mockKey: string, params: Record<string, unknown>, body: Record<string, unknown>) {
+  if (mockKey === "saveDataBackup") {
+    mockBackupState.settings = { ...mockBackupState.settings, ...(body as Partial<DataBackupOverview["settings"]>), updatedAt: new Date().toISOString() };
+    return structuredClone(mockBackupState);
+  }
+  if (mockKey === "runDataBackupNow") {
+    const id = `dbk_mock_${Date.now()}`;
+    mockBackupState.runs.unshift({
+      ...mockBackupState.runs[0],
+      id,
+      trigger: "MANUAL",
+      status: "QUEUED",
+      fileName: null,
+      sizeBytes: 0,
+      downloadable: false,
+      retentionTier: "MANUAL",
+      keptUntil: null,
+      removedAt: null,
+      linkActive: false,
+      downloadCount: 0,
+      lastDownloadedAt: null,
+      recentDownloads: [],
+      createdAt: new Date().toISOString(),
+      sentAt: null,
+    });
+    return { runId: id, status: "QUEUED" };
+  }
+  if (mockKey === "downloadDataBackup") return { url: "about:blank", fileName: "backup.zip" };
+  if (mockKey === "revokeDataBackupLink") {
+    const run = mockBackupState.runs.find((row) => row.id === params.runId);
+    if (run) Object.assign(run, { linkActive: false, linkRevokedAt: new Date().toISOString() });
+    return structuredClone(run);
+  }
+  return structuredClone(mockBackupState);
+}
+
 export async function mockRequest<T>({
   mockKey,
   params = {},
@@ -339,6 +454,8 @@ export async function mockRequest<T>({
   if (counter !== undefined) return structuredClone(counter) as T;
   const demo = commerceDemoMock(mockKey, params, body, url);
   if (demo !== undefined) return demo as T;
+  const gap = storeGapMock(mockKey, params, url);
+  if (gap !== undefined) return structuredClone(gap) as T;
   const q = String(params.q ?? "").trim();
   switch (mockKey) {
     case "dashboard":
@@ -1552,9 +1669,13 @@ export async function mockRequest<T>({
     case "goldRates": {
       const { items, page } = paginateSlice(mockDb.goldRates, params);
       return {
-        current: mockDb.goldRates[0],
-        history: items,
+        current: { ...mockDb.goldRates[0], isSetForToday: true },
+        history: items.map((row) => {
+          const prev = mockDb.goldRates[mockDb.goldRates.indexOf(row) + 1];
+          return { ...row, movement: prev ? row.ratePerGram - prev.ratePerGram : null };
+        }),
         total: mockDb.goldRates.length,
+        page,
         ...page,
       } as T;
     }
@@ -2418,6 +2539,32 @@ export async function mockRequest<T>({
         __contract: true,
         payload: { ...mockSettingsProfile },
       } as T;
+    case "staffNotifications": {
+      const page = mockStaffNotifications();
+      return { __contract: true, payload: page.items, meta: { unread: page.unread, nextCursor: null } } as T;
+    }
+    case "markStaffNotificationRead":
+      mockMarkNotificationRead(String(params.id ?? ""));
+      return { __contract: true, payload: { ok: true } } as T;
+    case "markAllStaffNotificationsRead":
+      mockMarkNotificationRead();
+      return { __contract: true, payload: { updated: 3 } } as T;
+    case "brandingTheme":
+      return { __contract: true, payload: mockBrandingTheme() } as T;
+    case "onlinePaymentsSummary":
+      return { __contract: true, payload: mockOnlinePaymentsSummary() } as T;
+    case "otpUsage":
+      return { __contract: true, payload: mockOtpUsage() } as T;
+    case "otpEvents": {
+      const page = mockOtpEvents(params.mobile ? String(params.mobile) : undefined);
+      return { __contract: true, payload: page.items, meta: { nextCursor: page.nextCursor } } as T;
+    }
+    case "dataBackup":
+    case "saveDataBackup":
+    case "runDataBackupNow":
+    case "downloadDataBackup":
+    case "revokeDataBackupLink":
+      return { __contract: true, payload: mockDataBackup(mockKey, params, body) } as T;
     case "settingsOperations":
       return {
         __contract: true,
@@ -2550,7 +2697,7 @@ export async function mockRequest<T>({
     case "ecommerceTaxSettings":
       return {
         __contract: true,
-        payload: { version: 1, defaultClassification: null, rates: [] },
+        payload: { ...demoTaxSettings },
       } as T;
     case "createEcommerceCategory":
     case "patchEcommerceCategory":
@@ -2647,15 +2794,19 @@ export async function mockRequest<T>({
       } as T;
     }
     case "putEcommerceTaxSettings":
+      demoTaxSettings = {
+        version: Number(body.expectedVersion ?? demoTaxSettings.version) + 1,
+        defaultClassification: (body.defaultClassification as string | null) ?? null,
+        rates: (body.rates as unknown[]) ?? [],
+        hsnSacMappings: (body.hsnSacMappings as unknown[]) ?? [],
+        updatedAt: new Date().toISOString(),
+      };
       return {
         __contract: true,
-        payload: {
-          version: Number(body.expectedVersion ?? 1) + 1,
-          defaultClassification: body.defaultClassification ?? null,
-          rates: body.rates ?? [],
-        },
+        payload: { ...demoTaxSettings },
       } as T;
     case "ecommerceFulfilmentSettings":
+      if (demoFulfilmentSettings) return { __contract: true, payload: { ...demoFulfilmentSettings } } as T;
       return {
         __contract: true,
         payload: {
@@ -2689,6 +2840,16 @@ export async function mockRequest<T>({
         pincodes.length > 0 && charge != null && charge >= 0;
       const deliveryEnabled =
         body.deliveryEnabled === true && deliveryConfigured;
+      demoFulfilmentSettings = {
+        ...(body as Record<string, unknown>),
+        version: Number(body.expectedVersion ?? 1) + 1,
+        deliveryEnabled,
+        deliveryConfigured,
+        deliveryChargePaise: charge,
+        serviceablePincodes: pincodes,
+        checkoutTaxConfig: body.checkoutTaxConfig ?? {},
+        checkoutReadiness: { checkoutTaxReady: false, checkoutUsable: false, blockers: [] },
+      };
       return {
         __contract: true,
         payload: {

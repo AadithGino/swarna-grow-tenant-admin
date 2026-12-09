@@ -61,7 +61,7 @@ function SettlementHero({ preview }: { preview: SettlementPreview }) {
             )}
           </div>
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+            <p className="text-xs font-bold   text-[var(--gold)]">
               {isMaturity ? "Maturity settlement" : "Premature closure"}
             </p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -112,7 +112,7 @@ function SettlementHero({ preview }: { preview: SettlementPreview }) {
         <div className="border-t border-[#efe6ea]/80 bg-white/50 px-5 py-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[#776a6d]">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="size-4 text-[#9a6f2a]" />
+              <Calendar className="size-4 text-[var(--gold)]" />
               Maturity {formatIsoDate(preview.scheme.maturityDate)}
             </span>
             {preview.scheme.lockInMonths != null ? (
@@ -134,7 +134,7 @@ function SettlementSummaryStrip({ preview }: { preview: SettlementPreview }) {
   const debits = sumLines(preview.lines, "-");
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 lg:grid-cols-4">
       <StatCard
         icon={IndianRupee}
         label="Total credits"
@@ -214,7 +214,7 @@ function SettlementLineRow({ line }: { line: SettlementLine }) {
               <p className="mt-1 text-xs leading-5 text-[#807478]">{line.note}</p>
             ) : null}
             {line.weightDisplay ? (
-              <p className="mt-1 text-xs font-medium text-[#9a6f2a]">
+              <p className="mt-1 text-xs font-medium text-[var(--gold)]">
                 {line.weightDisplay}
               </p>
             ) : null}
@@ -235,7 +235,7 @@ function SettlementLineRow({ line }: { line: SettlementLine }) {
             : `${line.sign}${money(line.amount)}`}
         </p>
         {line.forfeited ? (
-          <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="mt-0.5 text-[10px] font-semibold   text-muted-foreground">
             Forfeited
           </p>
         ) : null}
@@ -262,7 +262,7 @@ export function SettlementLinesPanel({
       {hasContext && compact ? (
         <div className="rounded-xl border border-[#e4d7d2] bg-[#faf6f7] px-4 py-3 text-sm">
           {preview.scheme ? (
-            <p className="font-semibold text-[#730321]">
+            <p className="font-semibold text-[var(--wine)]">
               {preview.scheme.schemeNumber}
               {preview.scheme.planName ? (
                 <span className="font-normal text-muted-foreground">
@@ -320,7 +320,7 @@ export function SettlementLinesPanel({
 
       {preview.ecommerceSchemeNotes?.length ? (
         <div className="space-y-2 rounded-2xl border border-[#e4d7d2] bg-[#faf7f5] px-4 py-3 text-sm leading-6 text-[#5c4f52]">
-          <p className="font-semibold text-[#730321]">Online shop &amp; this quote</p>
+          <p className="font-semibold text-[var(--wine)]">Online shop &amp; this quote</p>
           <ul className="list-disc space-y-1 pl-5">
             {preview.ecommerceSchemeNotes.map((note) => (
               <li key={note}>{note}</li>
@@ -334,16 +334,16 @@ export function SettlementLinesPanel({
       {preview.textBenefits.map((benefit) => (
         <div
           key={benefit.displayLabel}
-          className="rounded-2xl border border-[#eadbb5] bg-gradient-to-br from-[#fff8e8] to-white p-4 shadow-sm"
+          className="rounded-2xl border border-[#eadbb5] bg-gradient-to-br from-[var(--gold-tint)] to-white p-4 shadow-sm"
         >
           <div className="flex gap-3">
-            <Gift className="size-5 shrink-0 text-[#805817]" />
+            <Gift className="size-5 shrink-0 text-[var(--gold-ink)]" />
             <div>
-              <p className="font-bold text-[#805817]">{benefit.displayLabel}</p>
+              <p className="font-bold text-[var(--gold-ink)]">{benefit.displayLabel}</p>
               <p className="mt-2 text-sm leading-6 text-[#5c4a2a]">
                 {benefit.text}
               </p>
-              <p className="mt-2 text-sm font-medium text-[#805817]">
+              <p className="mt-2 text-sm font-medium text-[var(--gold-ink)]">
                 {benefit.note}
               </p>
             </div>
@@ -364,9 +364,9 @@ export function SettlementLinesPanel({
                 <SettlementLineRow key={line.key} line={line} />
               ))}
             </ul>
-            <div className="flex flex-col gap-2 border-t border-[#e4d7d2] bg-gradient-to-r from-[#fdfafb] to-[#f7ecee]/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex flex-col gap-2 border-t border-[#e4d7d2] bg-gradient-to-r from-[#fdfafb] to-[var(--wine-tint-2)]/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#9a6f2a]">
+                <p className="text-xs font-bold   text-[var(--gold)]">
                   Final settlement
                 </p>
                 <p className="mt-0.5 text-sm text-[#776a6d]">
@@ -374,11 +374,11 @@ export function SettlementLinesPanel({
                 </p>
               </div>
               <div className="text-left sm:text-right">
-                <p className="text-2xl font-extrabold tabular-nums tracking-tight text-[#730321]">
+                <p className="text-2xl font-extrabold tabular-nums tracking-tight text-[var(--wine)]">
                   {money(preview.finalValue)}
                 </p>
                 {preview.finalWeightDisplay ? (
-                  <p className="mt-1 text-sm font-semibold text-[#9a6f2a]">
+                  <p className="mt-1 text-sm font-semibold text-[var(--gold)]">
                     {preview.finalWeightDisplay}
                   </p>
                 ) : null}
@@ -404,7 +404,7 @@ export function SettlementLinesPanel({
 
           {preview.approvalRequired ? (
             <div className="flex gap-3 rounded-2xl border border-[#e4d7d2] bg-white px-4 py-3 shadow-sm">
-              <Plus className="mt-0.5 size-4 shrink-0 text-[#9a6f2a]" />
+              <Plus className="mt-0.5 size-4 shrink-0 text-[var(--gold)]" />
               <p className="text-sm leading-6 text-[#776a6d]">
                 {preview.approvalReason ??
                   "Admin approval is required before this scheme can be closed."}

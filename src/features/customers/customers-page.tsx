@@ -56,6 +56,11 @@ import {
 import { useAppSelector } from "@/src/store/hooks";
 import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { ImportCustomersDialog } from "@/src/features/customers/import-customers-dialog";
+import { useSavedViews } from "@/src/hooks/use-saved-views";
+import { SavedViewsMenu } from "@/src/components/common/saved-views-menu";
+import { useUrlAction } from "@/src/hooks/use-url-action";
+
+const CUSTOMER_VIEW_DEFAULTS = { q: "", kyc: "ALL" };
 
 export function CustomersPage() {
   const router = useRouter();
@@ -67,6 +72,16 @@ export function CustomersPage() {
   const branchId = useActingBranchId();
   const branchKey = useActingBranchKey();
   const [kyc, setKyc] = useState("ALL");
+  const openCreate = useUrlAction("create");
+  const savedViews = useSavedViews({
+    pageKey: "customers",
+    value: useMemo(() => ({ q, kyc }), [q, kyc]),
+    defaults: CUSTOMER_VIEW_DEFAULTS,
+    apply: (next) => {
+      if (next.q !== undefined) setQ(next.q);
+      if (next.kyc !== undefined) setKyc(next.kyc);
+    },
+  });
   const debouncedQ = useDebouncedValue(q, 350);
   const pager = useCursorPagination(8, `${debouncedQ}|${branchKey}|${kyc}`);
   const { data, isLoading, isError, error, refetch } = useGetCustomersQuery(
@@ -158,12 +173,12 @@ export function CustomersPage() {
               Export
             </Button>
             <PermissionGate permission={ACTION.customerWrite}>
-              <CreateCustomerDialog branches={branches} />
+              <CreateCustomerDialog branches={branches} defaultOpen={openCreate} />
             </PermissionGate>
           </>
         }
       />
-      <div className={schemesEnabled ? "grid gap-4 md:grid-cols-3" : "grid gap-4 md:grid-cols-2"}>
+      <div className={schemesEnabled ? "grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 max-md:[&>*:last-child:nth-child(odd)]:col-span-2" : "grid grid-cols-2 gap-3 sm:gap-4"}>
         <StatCard
           icon={UsersRound}
           label="Total customers"
@@ -216,7 +231,7 @@ export function CustomersPage() {
         </PageTabsPanel>
         <PageTabsPanel value="directory">
       <Surface>
-        <div className="grid gap-3 border-b p-4 lg:grid-cols-[minmax(280px,1fr)_220px]">
+        <div className="grid gap-3 border-b p-4 lg:grid-cols-[minmax(280px,1fr)_220px_auto]">
           <ListSearchInput
             value={q}
             onChange={setQ}
@@ -234,6 +249,15 @@ export function CustomersPage() {
               <SelectItem value="REJECTED">Rejected</SelectItem>
             </SelectContent>
           </Select>
+          <SavedViewsMenu
+            views={savedViews.views}
+            activeView={savedViews.activeView}
+            isDefault={savedViews.isDefault}
+            onApply={savedViews.applyView}
+            onSave={savedViews.saveView}
+            onDelete={savedViews.deleteView}
+            onReset={savedViews.reset}
+          />
         </div>
         <div data-tour="customers-table">
         <PaginatedDataTable

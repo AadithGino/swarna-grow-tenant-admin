@@ -125,6 +125,35 @@ export type MessageCentralIntegration = {
   lastVerifiedAt?: string | null;
 };
 
+export type BranchPaymentAccountStatus =
+  | "USES_MAIN"
+  | "NOT_VERIFIED"
+  | "VERIFICATION_FAILED"
+  | "READY"
+  | "ACTIVE"
+  | "PAUSED";
+
+export type BranchPaymentAccount = {
+  branchId: string;
+  branchName: string;
+  branchCode: string;
+  branchActive: boolean;
+  status: BranchPaymentAccountStatus;
+  takesNewPayments: boolean;
+  accountId: string | null;
+  clientIdMasked: string | null;
+  clientVersion: number | null;
+  environment: "SANDBOX" | "PRODUCTION" | null;
+  webhookConfigured: boolean;
+  verificationStatus: string | null;
+  lastVerifiedAt: string | null;
+  activatedAt: string | null;
+  pausedAt: string | null;
+  updatedAt: string | null;
+  previousAccounts: number;
+  verification?: { verified: boolean; message?: string } | null;
+};
+
 export type PlatformTenantDetail = PlatformTenantRow & {
   ownerEmail?: string | null;
   gstin: string;
@@ -133,9 +162,13 @@ export type PlatformTenantDetail = PlatformTenantRow & {
   goLiveAt: string | null;
   reviewOtpPolicy?: { allowAfterGoLive?: boolean };
   branding: { logoUrl: string | null; primaryColor: string; accentColor: string; displayName: string };
+  /** Admin panel white-labelling (switched by the platform only). */
+  customBranding?: import("@/src/types/usage-reports").TenantCustomBrandingSummary;
   settings: Record<string, boolean>;
   integrations: {
     paymentGateway: PaymentGatewayIntegration;
+    /** One entry per branch: its own PhonePe merchant, or USES_MAIN. */
+    branchPaymentAccounts?: BranchPaymentAccount[];
     messageCentral?: MessageCentralIntegration;
     fcm?: Record<string, unknown>;
   };

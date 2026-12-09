@@ -35,6 +35,22 @@ import { toast } from "sonner";
 
 type TicketTab = "open" | "closed";
 
+/** Values accepted by POST /app/grievances `body.category`. */
+const SUPPORT_CATEGORIES = [
+  { value: "PAYMENT", label: "Payment" },
+  { value: "RECEIPT", label: "Receipt" },
+  { value: "SCHEME_RULE", label: "Scheme" },
+  { value: "GOLD_CREDIT", label: "Gold credit" },
+  { value: "MATURITY", label: "Maturity" },
+  { value: "REDEMPTION", label: "Redemption" },
+  { value: "KYC", label: "Profile / KYC" },
+  { value: "WHATSAPP", label: "WhatsApp" },
+  { value: "STAFF_SERVICE", label: "Staff service" },
+  { value: "DIGITAL_GOLD", label: "Digital gold" },
+  { value: "SHOP_ORDER", label: "Shop order" },
+  { value: "OTHER", label: "Other" },
+] as const;
+
 function isOpenTicket(item: CustomerGrievance) {
   return (
     item.status === "OPEN" ||
@@ -153,9 +169,12 @@ export function CustomerSupportPage() {
   if (isError) return <QueryError onRetry={refetch} />;
 
   const submit = async () => {
-    if (!subject.trim() || !description.trim()) return toast.error("Add a subject and description");
+    const trimmedSubject = subject.trim();
+    const trimmedDescription = description.trim();
+    if (trimmedSubject.length < 5) return toast.error("Subject needs at least 5 characters");
+    if (trimmedDescription.length < 10) return toast.error("Description needs at least 10 characters");
     try {
-      await create({ category, subject, description }).unwrap();
+      await create({ category, subject: trimmedSubject, description: trimmedDescription }).unwrap();
       toast.success("Support ticket created");
       setOpen(false);
       setSubject("");
@@ -291,11 +310,9 @@ export function CustomerSupportPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PAYMENT">Payment</SelectItem>
-                  <SelectItem value="SCHEME">Scheme</SelectItem>
-                  <SelectItem value="PROFILE">Profile / KYC</SelectItem>
-                  <SelectItem value="REDEMPTION">Redemption</SelectItem>
-                  <SelectItem value="OTHER">Other</SelectItem>
+                  {SUPPORT_CATEGORIES.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -306,6 +323,7 @@ export function CustomerSupportPage() {
             <div>
               <Label>Description</Label>
               <Textarea className="mt-2 min-h-28" value={description} onChange={(e) => setDescription(e.target.value)} />
+              <p className="mt-1 text-[11px] text-[#8a8490]">At least 10 characters.</p>
             </div>
             <Button type="button" variant="outline" className="w-full rounded-xl">
               <Paperclip className="size-4" />

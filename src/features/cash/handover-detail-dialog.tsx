@@ -103,8 +103,8 @@ export function HandoverDetailDialog({
                             className={cn(
                               "mt-1 flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
                               i === (d.timeline?.length ?? 0) - 1
-                                ? "bg-[#730321] text-white"
-                                : "bg-white text-[#730321] ring-1 ring-[#eaded9]",
+                                ? "bg-[var(--wine)] text-white"
+                                : "bg-white text-[var(--wine)] ring-1 ring-[#eaded9]",
                             )}
                           >
                             {i + 1}
@@ -169,7 +169,7 @@ export function HandoverDetailDialog({
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
-                            <p className="font-bold text-[#730321]">
+                            <p className="font-bold text-[var(--wine)]">
                               {money(p.amount)}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
@@ -228,7 +228,7 @@ function HandoverHero({ d }: { d: CashHandoverDetail }) {
       <DialogHeader className="space-y-4 text-left">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#9a6f2a]">
+            <p className="text-xs font-bold   text-[var(--gold)]">
               Cash submission
             </p>
             <DialogTitle className="mt-1 text-2xl tracking-tight">
@@ -239,7 +239,7 @@ function HandoverHero({ d }: { d: CashHandoverDetail }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#eaded9] bg-white px-3 py-1 text-xs font-medium text-[#5c4a4e]">
-            <SourceIcon className="size-3.5 text-[#730321]" />
+            <SourceIcon className="size-3.5 text-[var(--wine)]" />
             {isStaff ? "Staff app" : "Branch counter"}
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-[#eaded9] bg-white px-3 py-1 text-xs font-medium text-[#5c4a4e]">
@@ -286,17 +286,17 @@ function AmountTile({
       className={cn(
         "rounded-xl border px-4 py-3",
         primary
-          ? "border-[#730321]/20 bg-[#730321]/5"
+          ? "border-[var(--wine)]/20 bg-[var(--wine)]/5"
           : "border-[#eaded9] bg-white/80",
       )}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#776a6d]">
+      <p className="text-[11px] font-semibold   text-[#776a6d]">
         {label}
       </p>
       <p
         className={cn(
           "mt-0.5 font-bold tracking-tight text-[#2d191d]",
-          primary ? "text-xl text-[#730321]" : "text-lg",
+          primary ? "text-xl text-[var(--wine)]" : "text-lg",
         )}
       >
         {value}

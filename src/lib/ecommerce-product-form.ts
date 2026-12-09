@@ -1,4 +1,5 @@
 import { resolveScheduleFieldForSave, utcIsoToDatetimeLocalValue } from "@/src/lib/datetime-local";
+import { gramsInputToMgExact, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export type StoneLineInput = { name: string; chargeRupee: string };
 
@@ -33,12 +34,9 @@ export type ProductFormInput = {
   offerEndsAt: string;
 };
 
+/** Exact: plain rupees with up to 2 decimals, else null. */
 export function rupeesToPaise(input: string): number | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  const n = Number(trimmed);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100);
+  return rupeesInputToPaiseExact(input);
 }
 
 export type ProductFormScheduleOrigins = {
@@ -71,7 +69,7 @@ export function buildEcommerceProductBody(
   if (form.priceMode === "FIXED") {
     const basePricePaise = rupeesToPaise(form.baseRupee);
     if (basePricePaise == null) {
-      throw new Error("Enter a valid fixed base price in rupees.");
+      throw new Error("Enter the price in rupees, up to 2 decimals.");
     }
     const fixedPricing: Record<string, unknown> = { basePricePaise };
     const salePricePaise = rupeesToPaise(form.saleRupee);
@@ -93,23 +91,23 @@ export function buildEcommerceProductBody(
     body.fixedPricing = fixedPricing;
     body.offer = null;
   } else {
-    const grams = Number(form.weightGrams);
-    if (!Number.isFinite(grams) || grams <= 0) {
-      throw new Error("Enter gold weight in grams.");
+    const goldWeightMg = gramsInputToMgExact(form.weightGrams);
+    if (goldWeightMg == null || goldWeightMg <= 0) {
+      throw new Error("Enter the gold weight in grams, up to 3 decimals.");
     }
     body.purity = form.purity;
-    body.goldWeightMg = Math.round(grams * 1000);
+    body.goldWeightMg = goldWeightMg;
     body.makingChargeMode = form.makingChargeMode;
     const makingCharge: Record<string, number> = {};
     if (form.makingChargeMode === "FIXED_PAISE") {
       makingCharge.fixedPaise = rupeesToPaise(form.makingFixedRupee) ?? 0;
     } else if (form.makingChargeMode === "PER_GRAM_PAISE") {
       const perGram = rupeesToPaise(form.makingPerGramRupee);
-      if (perGram == null) throw new Error("Enter making charge per gram.");
+      if (perGram == null) throw new Error("Enter the making charge per gram in rupees.");
       makingCharge.perGramPaise = perGram;
     } else {
       const bps = Number(form.makingPercentBps);
-      if (!Number.isFinite(bps) || bps < 0) throw new Error("Enter making percent (bps).");
+      if (!Number.isFinite(bps) || bps < 0) throw new Error("Enter the making charge as a percent, up to 2 decimals.");
       makingCharge.percentBps = Math.round(bps);
     }
     body.makingCharge = makingCharge;
@@ -117,7 +115,7 @@ export function buildEcommerceProductBody(
       .filter((row) => row.chargeRupee.trim())
       .map((row) => {
         const chargePaise = rupeesToPaise(row.chargeRupee);
-        if (chargePaise == null) throw new Error("Invalid stone charge.");
+        if (chargePaise == null) throw new Error("Enter each stone charge in rupees, up to 2 decimals.");
         return { name: row.name.trim() || undefined, chargePaise };
       });
     const otherPaise = rupeesToPaise(form.otherChargesRupee);
@@ -126,11 +124,11 @@ export function buildEcommerceProductBody(
       const offer: Record<string, unknown> = { type: form.offerType };
       if (form.offerType === "FIXED_PAISE_OFF") {
         const off = rupeesToPaise(form.offerValueRupee);
-        if (off == null) throw new Error("Enter offer amount.");
+        if (off == null) throw new Error("Enter the amount off in rupees.");
         offer.valuePaise = off;
       } else {
         const bps = Number(form.offerPercentBps);
-        if (!Number.isFinite(bps) || bps < 0) throw new Error("Enter offer percent (bps).");
+        if (!Number.isFinite(bps) || bps < 0) throw new Error("Enter the discount as a percent, up to 2 decimals.");
         offer.percentBps = Math.round(bps);
       }
       const offerStartsResolved = resolveScheduleFieldForSave(

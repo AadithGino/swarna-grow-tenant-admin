@@ -164,7 +164,7 @@ export function EcommerceReadinessPanel({
                 {b.code && b.code.startsWith("MISSING_") && b.code.includes("TAX") ? (
                   <>
                     {" "}
-                    <Link href={taxSettingsHref} className="font-semibold text-[#730321] underline">
+                    <Link href={taxSettingsHref} className="font-semibold text-[var(--wine)] underline">
                       Tax settings
                     </Link>
                   </>
@@ -172,7 +172,7 @@ export function EcommerceReadinessPanel({
                 {b.code === "STORE_POLICIES_NOT_PUBLISHED" ? (
                   <>
                     {" "}
-                    <Link href={fulfilmentHref} className="font-semibold text-[#730321] underline">
+                    <Link href={fulfilmentHref} className="font-semibold text-[var(--wine)] underline">
                       Fulfilment policies
                     </Link>
                   </>
@@ -223,7 +223,7 @@ export function EcommerceRelatedLink({
   return (
     <Link
       href={href}
-      className="inline-flex items-center gap-1 text-sm font-semibold text-[#730321] underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--wine)] underline-offset-2 hover:underline"
     >
       {label}
       <ExternalLink className="size-3.5" aria-hidden />
@@ -265,7 +265,7 @@ export function EcommerceQuickLinks() {
         <Link
           key={l.href}
           href={l.href}
-          className="inline-flex h-8 items-center rounded-full border border-[#e6dad6] bg-white px-3 text-sm font-medium text-[#5c4a4e] transition-colors hover:border-[#d7b2bc] hover:bg-[#fbf1f3] hover:text-[#5e0a20]"
+          className="inline-flex h-8 items-center rounded-full border border-[#e6dad6] bg-white px-3 text-sm font-medium text-[#5c4a4e] transition-colors hover:border-[#d7b2bc] hover:bg-[var(--wine-tint)] hover:text-[var(--wine-strong)]"
         >
           {l.label}
         </Link>

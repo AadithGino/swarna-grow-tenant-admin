@@ -29,6 +29,7 @@ import { AgentCard, AgentEmpty, AgentLoadingCards, AgentPageHeader, AgentSchemeC
 import { PortalBackLink } from "@/src/components/common/portal-back-link";
 import { navigateBack } from "@/src/lib/navigate-back";
 import type { AgentManualPaymentMode, AgentPayment, AgentPaymentQrSession } from "@/src/types/agent";
+import { collectionGoldMg, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import { useAgentCapabilities } from "./use-agent-capabilities";
 
 function agentQrImageUrl(payload: string) {
@@ -77,7 +78,7 @@ export function AgentCustomerSearchPage() {
         : `${activeCount} active scheme${activeCount === 1 ? "" : "s"}`;
     return <Link key={customer.id} href={`/agent/customers/${customer.id}`} className="group rounded-[1.3rem] border border-[#e8ddd7] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#d7bb7b] hover:shadow-lg">
 <div className="flex items-center gap-3">
-<span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#f7edf0] font-black text-[#730321]">{customer.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+<span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#f7edf0] font-black text-[var(--wine)]">{customer.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
 <div className="min-w-0 flex-1">
 <div className="flex items-center gap-2">
 <p className="truncate font-black">{customer.name}</p>
@@ -87,11 +88,11 @@ export function AgentCustomerSearchPage() {
 <p className="mt-1 flex items-center gap-1.5 text-xs text-[#81777a]">
 <Smartphone className="size-3.5" />{customer.mobile}</p>
 </div>
-<ArrowRight className="size-4 text-[#730321] transition group-hover:translate-x-1" />
+<ArrowRight className="size-4 text-[var(--wine)] transition group-hover:translate-x-1" />
 </div>
 <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#f0e8e3] pt-3 text-xs">
 <span className="min-w-0 truncate font-semibold text-[#83797c]">{schemeHint}</span>
-<span className="shrink-0 font-black text-[#730321]">{activeCount > 0 ? "Select scheme" : "View"}</span>
+<span className="shrink-0 font-black text-[var(--wine)]">{activeCount > 0 ? "Select scheme" : "View"}</span>
 </div>
 </Link>;
   })}</div> : <AgentEmpty title={query.trim() ? "No matching customer" : "No customers available"} description={query.trim() ? "Try name, mobile, customer number or passbook (fuzzy match)." : "Customers assigned to your branch will appear here."} />}</div>;
@@ -129,7 +130,7 @@ export function AgentCustomerDetailPage({ id }: { id: string }) {
 <p className="text-xs font-bold text-[#91878a]">KYC</p>
 <p className={cn("mt-1 font-black", kycStatus === "VERIFIED" ? "text-[#087a50]" : "text-[#a16207]")}>{item.kyc?.status ?? "Not available"}</p>
 {canCaptureKyc ? (
-  <Link href={`/agent/customers/${item.id}/kyc`} className="mt-2 inline-flex text-xs font-bold text-[var(--customer-primary,#730321)] underline-offset-2 hover:underline">
+  <Link href={`/agent/customers/${item.id}/kyc`} className="mt-2 inline-flex text-xs font-bold text-[var(--customer-primary,var(--wine))] underline-offset-2 hover:underline">
     {kycStatus === "SUBMITTED" ? "View KYC status" : "Upload KYC documents"}
   </Link>
 ) : null}
@@ -180,8 +181,11 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
   const [remarks, setRemarks] = useState("");
   const [receipt, setReceipt] = useState<AgentPayment | null>(null);
   const [qrSession, setQrSession] = useState<AgentPaymentQrSession | null>(null);
-  const amountPaise = Math.round(Number(amount || (range.data ? range.data.suggestedPaise / 100 : 0)) * 100);
-  const estimatedWeightMg = scheme.data?.valueBasis === "GOLD_WEIGHT" && goldRate.data?.ratePerGramPaise ? Math.floor((amountPaise * 1000) / goldRate.data.ratePerGramPaise) : 0;
+  // Typed amount must be a plain rupee figure (max 2 decimals); otherwise it is treated as invalid (0).
+  const amountPaise = amount.trim() ? (rupeesInputToPaiseExact(amount) ?? 0) : (range.data?.suggestedPaise ?? 0);
+  const estimatedWeightMg = scheme.data?.valueBasis === "GOLD_WEIGHT" && goldRate.data?.ratePerGramPaise
+    ? collectionGoldMg(amountPaise, goldRate.data.ratePerGramPaise, scheme.data.weightRoundingMode, scheme.data.weightPrecisionMg)
+    : 0;
   const validAmount = agentAmountIsAllowed(amountPaise, range.data);
   const goldBlocked = scheme.data?.valueBasis === "GOLD_WEIGHT" && !goldRate.data;
   const qrStatus = useGetAgentPaymentQrStatusQuery(qrSession?.token ?? "", {
@@ -362,7 +366,7 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 </div>
 <div className="mt-5 grid gap-3 sm:grid-cols-2">
 <Button onClick={() => { setReceipt(null); setAmount(""); void range.refetch(); }} variant="outline" className="h-11 rounded-xl">Collect again</Button>
-<Button onClick={() => navigateBack(router, "/agent")} className="h-11 rounded-xl bg-[#730321] hover:bg-[#5c0219]">Back</Button>
+<Button onClick={() => navigateBack(router, "/agent")} className="h-11 rounded-xl bg-[var(--wine)] hover:bg-[#5c0219]">Back</Button>
 </div>
 </div>
 </AgentCard>
@@ -391,13 +395,13 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 <p className="text-xs font-black uppercase tracking-[.15em] text-[#a17217]">{scheme.data.valueBasis === "GOLD_WEIGHT" ? "Gold accumulation" : flexible ? `Flexible · ${quote.phase?.toLowerCase()} phase` : "Fixed instalment"}</p>
 <h2 className="mt-2 text-xl font-black">Enter amount received</h2>
 </div>
-<span className="grid size-11 place-items-center rounded-2xl bg-[#f7edf0] text-[#730321]">
+<span className="grid size-11 place-items-center rounded-2xl bg-[#f7edf0] text-[var(--wine)]">
 <Banknote className="size-5" />
 </span>
 </div>{flexible ? <div className="mt-4 rounded-xl border border-[#eddfc0] bg-[#fff9e9] p-3 text-xs leading-5 text-[#79561a]">
 <Info className="mr-1.5 inline size-4" />This contribution is optional. Unused monthly allowance does not carry forward; money already collected never expires.</div> : null}<div className="mt-6">
 <Label className="font-bold">Payment type</Label>
-<div className="mt-2 flex flex-wrap gap-2">{AGENT_PAYMENT_MODES.map((row) => <button key={row.value} type="button" onClick={() => setPaymentMode(row.value)} className={`rounded-xl border px-3 py-2 text-xs font-black transition ${paymentMode === row.value ? "border-[#730321] bg-[#730321] text-white" : "border-[#e3d8d2] bg-[#fcf9f7] text-[#5c5255] hover:border-[#d5b979]"}`}>{row.label}</button>)}</div>
+<div className="mt-2 flex flex-wrap gap-2">{AGENT_PAYMENT_MODES.map((row) => <button key={row.value} type="button" onClick={() => setPaymentMode(row.value)} className={`rounded-xl border px-3 py-2 text-xs font-black transition ${paymentMode === row.value ? "border-[var(--wine)] bg-[var(--wine)] text-white" : "border-[#e3d8d2] bg-[#fcf9f7] text-[#5c5255] hover:border-[#d5b979]"}`}>{row.label}</button>)}</div>
 <p className="mt-2 text-xs leading-5 text-[#83797c]">{modeMeta.hint}</p>
 </div>
 {flexible && quote.targetCycleOptions && quote.targetCycleOptions.length > 1 ? (
@@ -418,7 +422,7 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 <div className="mt-6">
 <Label htmlFor="collection-amount" className="font-bold">Amount</Label>
 <div className="relative mt-2">
-<span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-[#730321]">₹</span>
+<span className="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-[var(--wine)]">₹</span>
 <Input id="collection-amount" inputMode="decimal" value={amount || String(quote.suggestedPaise / 100)} onChange={(event) => setAmount(event.target.value.replace(/[^0-9.]/g, ""))} className="h-16 rounded-2xl border-[#d9cbc5] pl-11 text-2xl font-black" />
 </div>
 <div className="mt-2 flex flex-wrap justify-between gap-2 text-xs text-[#83797c]">
@@ -428,7 +432,7 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 {quote.allowedAmountsPaise?.length ? (
   <div className="mt-3 flex flex-wrap gap-2">
     {quote.allowedAmountsPaise.map((paise) => (
-      <button key={paise} type="button" onClick={() => setAmount(String(paise / 100))} className="rounded-full border border-[#d7bb7b] bg-[#fff9ef] px-3 py-1.5 text-xs font-black text-[#730321]">
+      <button key={paise} type="button" onClick={() => setAmount(String(paise / 100))} className="rounded-full border border-[#d7bb7b] bg-[#fff9ef] px-3 py-1.5 text-xs font-black text-[var(--wine)]">
         {formatAgentMoney(paise)}
       </button>
     ))}
@@ -463,9 +467,9 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 </div>
 <div className="mt-5 flex items-center gap-2 rounded-xl bg-[#f7f4f2] px-3 py-2.5 text-xs font-semibold text-[#746a6d]">
 <ShieldCheck className="size-4 text-[#087a50]" />Only cash increases your in-hand balance for branch submission.</div>
-<Button disabled={!validAmount || goldBlocked || paymentState.isLoading || Boolean(qrSession)} onClick={submit} className="mt-5 h-13 w-full rounded-xl bg-[#730321] text-base font-black hover:bg-[#5d0219]">{paymentState.isLoading ? "Recording collection…" : <>Confirm {modeMeta.label.toLowerCase()} collection <ArrowRight className="ml-2 size-4" />
+<Button disabled={!validAmount || goldBlocked || paymentState.isLoading || Boolean(qrSession)} onClick={submit} className="mt-5 h-13 w-full rounded-xl bg-[var(--wine)] text-base font-black hover:bg-[#5d0219]">{paymentState.isLoading ? "Recording collection…" : <>Confirm {modeMeta.label.toLowerCase()} collection <ArrowRight className="ml-2 size-4" />
 </>}</Button>
-<Button disabled={!validAmount || goldBlocked || qrCreateState.isLoading || Boolean(qrSession)} onClick={() => void showPhonePeQr()} variant="outline" className="mt-3 h-12 w-full rounded-xl border-[#730321] font-black text-[#730321]"><QrCode className="mr-2 size-4" />{qrCreateState.isLoading ? "Starting PhonePe QR…" : "Show PhonePe QR"}</Button>
+<Button disabled={!validAmount || goldBlocked || qrCreateState.isLoading || Boolean(qrSession)} onClick={() => void showPhonePeQr()} variant="outline" className="mt-3 h-12 w-full rounded-xl border-[var(--wine)] font-black text-[var(--wine)]"><QrCode className="mr-2 size-4" />{qrCreateState.isLoading ? "Starting PhonePe QR…" : "Show PhonePe QR"}</Button>
 <Button disabled={!validAmount || goldBlocked || linkState.isLoading || Boolean(qrSession)} onClick={() => void shareOnlinePaymentLink()} variant="outline" className="mt-3 h-12 w-full rounded-xl border-[#d9cbc5] font-black text-[#5c5255]"><Link2 className="mr-2 size-4" />{linkState.isLoading ? "Creating secure link…" : "Create 30-minute online payment link"}</Button>
 {qrSession ? (
   <div className="mt-5 rounded-2xl border border-[#ead9ab] bg-[#fffdf7] p-4">
@@ -529,7 +533,7 @@ export function AgentCollectPaymentPage({ schemeId }: { schemeId: string }) {
 <h2 className="font-black">Recent passbook</h2>
 <p className="text-xs text-[#8b8184]">Last recorded entries</p>
 </div>
-<ReceiptText className="size-5 text-[#730321]" />
+<ReceiptText className="size-5 text-[var(--wine)]" />
 </div>
 <div className="divide-y divide-[#f0e8e3]">{(passbook.data?.ledger ?? []).length ? (passbook.data?.ledger ?? []).slice(0, 4).map((entry) => <div key={entry.id} className="flex items-center justify-between gap-3 px-5 py-3">
 <div className="min-w-0">

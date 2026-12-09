@@ -374,7 +374,7 @@ export function EcommerceOrderDetailPage({ orderId }: { orderId: string }) {
         actions={
           <>
             {primaryAction.label !== "Open" ? (
-              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#ecd3d9] bg-[#fbf1f3] px-3 text-sm font-semibold text-[#5e0a20]">
+              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#ecd3d9] bg-[var(--wine-tint)] px-3 text-sm font-semibold text-[var(--wine-strong)]">
                 Next: {primaryAction.label}
               </span>
             ) : null}

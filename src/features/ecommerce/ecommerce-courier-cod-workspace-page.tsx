@@ -199,7 +199,7 @@ export function EcommerceCourierCodWorkspacePage() {
         eyebrow="Online store"
         icon={Truck}
         title="Courier cash"
-        description="Record the cash couriers collected on delivery. Remittance batches and bank matching are handled below when you need them."
+        description="Cash couriers collected on cash-on-delivery orders, and whether it has reached your bank."
         meta={summary.data?.courierIntegrationLabel ? <span>{summary.data.courierIntegrationLabel}</span> : undefined}
       />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -254,12 +254,12 @@ export function EcommerceCourierCodWorkspacePage() {
                 return (
                   <li
                     key={row.orderId}
-                    className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)_7rem_8rem_auto] ${selected ? "bg-[#fbf1f3]" : "hover:bg-[#fcf6f4]"}`}
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-3 sm:grid-cols-[auto_minmax(0,1.1fr)_minmax(0,1fr)_7rem_8rem_auto] ${selected ? "bg-[var(--wine-tint)]" : "hover:bg-[#fcf6f4]"}`}
                   >
                     {queue === "awaiting_remittance" ? (
                       <input
                         type="checkbox"
-                        className="size-4 accent-[#7b0a2b]"
+                        className="size-4 accent-[var(--wine-hover)]"
                         aria-label={`Select ${row.orderNumber} for remittance`}
                         checked={selectedForRemittance.has(row.orderId)}
                         onChange={() => toggleRemittanceSelection(row.orderId)}
@@ -279,7 +279,7 @@ export function EcommerceCourierCodWorkspacePage() {
                         setLineFeePaise("0");
                       }}
                     >
-                      <span className={`block font-semibold ${selected ? "text-[#5e0a20]" : "text-[#28161a]"}`}>{row.orderNumber}</span>
+                      <span className={`block font-semibold ${selected ? "text-[var(--wine-strong)]" : "text-[#28161a]"}`}>{row.orderNumber}</span>
                       <span className="block text-xs text-[#857a7d]">{row.status.replaceAll("_", " ").toLowerCase()}</span>
                     </button>
                     <span className="hidden min-w-0 text-xs text-[#6f6265] sm:block">
@@ -290,11 +290,11 @@ export function EcommerceCourierCodWorkspacePage() {
                     <span className="text-right font-bold tabular-nums">{formatOrderInr(row.expectedCodPaise)}</span>
                     <span className="col-span-2 flex justify-end gap-3 text-xs sm:col-span-1">
                       {batchId ? (
-                        <button type="button" className="font-semibold text-[#7b0a2b] hover:underline" onClick={() => setActiveBatchId(batchId)}>
+                        <button type="button" className="font-semibold text-[var(--wine-hover)] hover:underline" onClick={() => setActiveBatchId(batchId)}>
                           Batch
                         </button>
                       ) : null}
-                      <Link href={`/ecommerce/orders/${encodeURIComponent(row.orderId)}`} className="font-semibold text-[#7b0a2b] hover:underline">
+                      <Link href={`/ecommerce/orders/${encodeURIComponent(row.orderId)}`} className="font-semibold text-[var(--wine-hover)] hover:underline">
                         Open
                       </Link>
                     </span>
@@ -434,7 +434,7 @@ export function EcommerceCourierCodWorkspacePage() {
                 <ul className="text-xs space-y-1">
                   {lines.map((l) => (
                     <li key={l._id} className="flex flex-wrap gap-2">
-                      <Link href={`/ecommerce/orders/${l.orderId}`} className="text-[#730321] underline">
+                      <Link href={`/ecommerce/orders/${l.orderId}`} className="text-[var(--wine)] underline">
                         {"orderNumber" in l && l.orderNumber ? String(l.orderNumber) : l.orderId}
                       </Link>
                       <span>Gross {formatOrderInr(l.grossPaise)}</span>

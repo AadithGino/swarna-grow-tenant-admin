@@ -17,6 +17,8 @@ export interface DataColumn<T> {
   className?: string;
   headerClassName?: string;
   render: (row: T) => React.ReactNode;
+  /** Left out of the stacked card shown on phones. */
+  hideOnMobile?: boolean;
 }
 
 export function DataTable<T extends { id: string }>({
@@ -35,7 +37,42 @@ export function DataTable<T extends { id: string }>({
 }) {
   if (!rows.length) return <EmptyState title={emptyTitle} />;
   const wide = Boolean(minWidth);
+  const [titleCol, ...restCols] = columns;
+  const mobileCols = restCols.filter((c) => !c.hideOnMobile);
   return (
+    <>
+    {/* Phones: one card per row instead of a sideways-scrolling table. */}
+    <ul className="divide-y divide-line-soft md:hidden">
+      {rows.map((row) => (
+        <li key={row.id}>
+          <div
+            role={onRowClick ? "button" : undefined}
+            tabIndex={onRowClick ? 0 : undefined}
+            onClick={onRowClick ? () => onRowClick(row) : undefined}
+            onKeyDown={(event) => {
+              if (onRowClick && (event.key === "Enter" || event.key === " ")) onRowClick(row);
+            }}
+            className={cn(
+              "px-4 py-3.5",
+              onRowClick && "cursor-pointer active:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-wine",
+            )}
+          >
+            <div className="min-w-0 text-[0.92rem] font-semibold text-ink">{titleCol?.render(row)}</div>
+            {mobileCols.length ? (
+              <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[0.84rem]">
+                {mobileCols.map((column) => (
+                  <div key={column.key} className="min-w-0">
+                    <dt className="text-[0.72rem] font-medium text-ink-faint">{column.header}</dt>
+                    <dd className="min-w-0 overflow-hidden break-words text-ink [&_*]:!whitespace-normal [&_*]:max-w-full">{column.render(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div className="hidden md:block">
     <Table
       className={cn(
         "w-full",
@@ -71,7 +108,7 @@ export function DataTable<T extends { id: string }>({
             }}
             className={
               onRowClick
-                ? "cursor-pointer transition-colors hover:bg-[#fcf7f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#7b0a2b]"
+                ? "cursor-pointer transition-colors hover:bg-[#fcf7f5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--wine-hover)]"
                 : "hover:bg-[#fdfaf9]"
             }
           >
@@ -92,5 +129,7 @@ export function DataTable<T extends { id: string }>({
         ))}
       </TableBody>
     </Table>
+    </div>
+    </>
   );
 }

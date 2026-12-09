@@ -567,10 +567,10 @@ export function EcommerceBannersPage() {
       {!entitled ? <Notice tone="amber">{disabledMessage}</Notice> : null}
       <details className="group rounded-2xl border border-[#efe2d0] bg-gradient-to-r from-[#fdf8ef] to-white px-4 py-3 text-sm">
         <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold text-[#3c2a2e]">
-          <ImageIcon className="size-4 text-[#9a6f2a]" aria-hidden />
+          <ImageIcon className="size-4 text-[var(--gold)]" aria-hidden />
           Where customers see banners
-          <span className="ml-auto text-xs font-medium text-[#9a6f2a] group-open:hidden">Show</span>
-          <span className="ml-auto hidden text-xs font-medium text-[#9a6f2a] group-open:inline">Hide</span>
+          <span className="ml-auto text-xs font-medium text-[var(--gold)] group-open:hidden">Show</span>
+          <span className="ml-auto hidden text-xs font-medium text-[var(--gold)] group-open:inline">Hide</span>
         </summary>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 leading-relaxed text-[#6f6265]">
           <li>
@@ -649,8 +649,7 @@ export function EcommerceBannersPage() {
                       </div>
                     )}
                     <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                      <StatusBadge status={row.status} />
-                      {effective !== row.status ? <StatusBadge status={effective} label={bannerEffectiveStatusLabel(effective)} /> : null}
+                      <StatusBadge status={effective} label={bannerEffectiveStatusLabel(effective)} />
                     </div>
                   </div>
                   <div className="space-y-3 p-4">

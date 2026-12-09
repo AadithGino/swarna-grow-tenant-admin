@@ -3,13 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight, Coins, Scale, Store } from "lucide-react";
+import { Coins, Scale, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Surface } from "@/src/components/common/page-parts";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
 import { useDigitalMetalsWorkspaceNavVisible } from "@/src/features/digital-metals/digital-metals-admin-shared";
+import { useActingBranchId } from "@/src/hooks/use-acting-branch-id";
+import {
+  useGetDigitalMetalsRatesCurrentQuery,
+  useGetEcommerceGoldRatesCurrentQuery,
+  useGetGoldRateCurrentQuery,
+} from "@/src/store/api/admin-api";
+
+type RateDomainKey = "scheme" | "store" | "digital";
 
 type RateDomainLink = {
+  key: RateDomainKey;
   href: string;
   label: string;
   detail: string;
@@ -19,24 +27,27 @@ type RateDomainLink = {
 
 const RATE_DOMAINS: RateDomainLink[] = [
   {
+    key: "scheme",
     href: "/gold-rates",
-    label: "Scheme gold rates",
-    detail: "Gold-weight instalments and maturity valuation",
+    label: "Scheme rate",
+    detail: "22K rate for gold-weight instalments and scheme values",
     tag: "Schemes",
     icon: Scale,
   },
   {
+    key: "store",
     href: "/ecommerce/gold-rates",
     label: "Online store rates",
-    detail: "Catalog pricing and checkout quotes by purity",
-    tag: "Ecommerce",
+    detail: "Price per gram for each purity you sell",
+    tag: "Online store",
     icon: Store,
   },
   {
+    key: "digital",
     href: "/digital-metals/rates",
     label: "Digital gold & silver",
-    detail: "Customer buy and sell rates per metal",
-    tag: "Digital metals",
+    detail: "What customers buy and sell at",
+    tag: "Digital gold",
     icon: Coins,
   },
 ];
@@ -56,6 +67,67 @@ function isRateDomainActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const inr = (rupees: number) =>
+  `₹${rupees.toLocaleString("en-IN", { minimumFractionDigits: rupees % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+type Tone = "good" | "warn" | "muted";
+type Snapshot = { value: string; note: string; tone: Tone; loading: boolean };
+
+function useRateSnapshots(showStore: boolean, showDigital: boolean): Record<RateDomainKey, Snapshot> {
+  const branchId = useActingBranchId();
+  const scheme = useGetGoldRateCurrentQuery(branchId ? { branchId } : undefined);
+  const store = useGetEcommerceGoldRatesCurrentQuery(undefined, { skip: !showStore });
+  const digital = useGetDigitalMetalsRatesCurrentQuery(
+    { metal: "GOLD", finenessPpm: 999_000 },
+    { skip: !showDigital },
+  );
+
+  const schemeRate = Number(scheme.data?.ratePerGram ?? 0);
+  const schemeSnap: Snapshot = {
+    loading: scheme.isLoading,
+    value: schemeRate > 0 ? `${inr(schemeRate)}/g` : "Not set",
+    note: schemeRate <= 0 ? "Set today's rate" : scheme.data?.isSetForToday ? "Set for today" : "Not updated today",
+    tone: schemeRate <= 0 ? "warn" : scheme.data?.isSetForToday ? "good" : "warn",
+  };
+
+  const storeRows = (store.data?.rates ?? []) as Array<{
+    purity?: string;
+    ratePerGram?: { amountDisplay?: string } | null;
+  }>;
+  const setRows = storeRows.filter((r) => r.ratePerGram?.amountDisplay);
+  const lead = setRows.find((r) => r.purity === "22K") ?? setRows[0];
+  const storeSnap: Snapshot = {
+    loading: store.isLoading,
+    value: lead ? `${lead.purity} ${lead.ratePerGram?.amountDisplay}/g` : "Not set",
+    note: storeRows.length
+      ? `${setRows.length} of ${storeRows.length} purities priced`
+      : "Publish a rate for each purity",
+    tone: storeRows.length && setRows.length === storeRows.length ? "good" : "warn",
+  };
+
+  const dRate = (digital.data as { rate?: { customerBuyRatePerGramPaise?: number; customerSellRatePerGramPaise?: number }; stale?: boolean } | undefined);
+  const buy = dRate?.rate?.customerBuyRatePerGramPaise;
+  const sell = dRate?.rate?.customerSellRatePerGramPaise;
+  const digitalSnap: Snapshot = {
+    loading: digital.isLoading,
+    value: buy != null ? `Buy ${inr(buy / 100)}/g` : "Not published",
+    note: buy == null ? "Publish buy and sell rates" : dRate?.stale ? "Stale, publish a fresh rate" : sell != null ? `Sell ${inr(sell / 100)}/g` : "Live",
+    tone: buy == null || dRate?.stale ? "warn" : "good",
+  };
+
+  return { scheme: schemeSnap, store: storeSnap, digital: digitalSnap };
+}
+
+const TONE_DOT: Record<Tone, string> = {
+  good: "bg-good",
+  warn: "bg-warn",
+  muted: "bg-ink-faint",
+};
+
+/**
+ * Rates are kept separate per product (scheme, online store, digital gold).
+ * This strip shows today's rate for each one and links to where it is set.
+ */
 export function RatesWorkspaceHub({ className }: { className?: string }) {
   const pathname = usePathname();
   const ecommerce = useEcommerceWorkspaceNavVisible();
@@ -65,48 +137,57 @@ export function RatesWorkspaceHub({ className }: { className?: string }) {
     showEcommerce: ecommerce.showEcommerceNav,
     showDigitalMetals: digital.showDigitalMetalsNav,
   });
+  const snaps = useRateSnapshots(ecommerce.showEcommerceNav, digital.showDigitalMetalsNav);
 
   if (items.length <= 1) return null;
+  const onRatesPage = items.some((row) => isRateDomainActive(pathname, row.href));
+  // On a rates page that page already shows its own rate, so list the others.
+  const shown = onRatesPage ? items.filter((row) => !isRateDomainActive(pathname, row.href)) : items;
 
   return (
-    <Surface
-      title="Rate domains"
-      description="Each product area has its own publish flow, notifications, and history. Open the one you need."
-      className={className}
+    <nav
+      aria-label="Today's rates"
       data-testid="rates-workspace-hub"
+      data-tour="rates-switcher"
+      className={cn("space-y-2", className)}
     >
-      <nav
-        aria-label="Rate domains"
-        className="grid gap-3 p-4 sm:p-5 sm:grid-cols-2 xl:grid-cols-3"
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-[0.95rem] font-semibold text-ink">{onRatesPage ? "Other rates" : "Today's rates"}</h2>
+        <p className="text-[0.8rem] text-ink-muted">Each product has its own rate. Open one to update it.</p>
+      </div>
+      <div
+        className={cn(
+          "grid gap-3",
+          shown.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+        )}
       >
-        {items.map((row) => {
+        {shown.map((row) => {
           const Icon = row.icon;
           const active = isRateDomainActive(pathname, row.href);
+          const snap = snaps[row.key];
           const body = (
             <>
-              <span className="flex items-start justify-between gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#f8eef0] text-[#7b0a2b]">
-                  <Icon className="size-[1.15rem]" aria-hidden />
+              <span className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 text-[0.82rem] font-medium text-ink-muted">
+                  <Icon className="size-4 shrink-0 text-wine" aria-hidden />
+                  <span className="truncate">{row.label}</span>
                 </span>
-                {!active ? (
-                  <ArrowRight
-                    className="mt-1 size-4 shrink-0 text-[#b8a8ad] transition-transform group-hover:translate-x-0.5 group-hover:text-[#730321]"
-                    aria-hidden
-                  />
+                {active ? (
+                  <span className="shrink-0 rounded-full bg-wine-soft px-2 py-0.5 text-[0.7rem] font-semibold text-wine">
+                    This page
+                  </span>
                 ) : (
-                  <span className="mt-1 rounded-full bg-[#730321]/10 px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-wide text-[#730321]">
-                    Here
+                  <span className="shrink-0 text-[0.75rem] font-semibold text-wine opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    Open
                   </span>
                 )}
               </span>
-              <span className="mt-3 block text-[0.65rem] font-semibold uppercase tracking-[0.06em] text-[#9a6f2a]">
-                {row.tag}
+              <span className="mt-2 block truncate text-[1.15rem] font-bold tabular-nums text-ink">
+                {snap.loading ? <span className="inline-block h-5 w-28 animate-pulse rounded bg-surface-soft align-middle" /> : snap.value}
               </span>
-              <span className="mt-1 block text-sm font-bold leading-snug text-[#28161a]">
-                {row.label}
-              </span>
-              <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
-                {row.detail}
+              <span className="mt-1 flex items-center gap-1.5 text-[0.78rem] text-ink-muted">
+                <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT[snap.loading ? "muted" : snap.tone])} />
+                <span className="truncate">{snap.loading ? "Loading…" : snap.note}</span>
               </span>
             </>
           );
@@ -116,7 +197,7 @@ export function RatesWorkspaceHub({ className }: { className?: string }) {
               <div
                 key={row.href}
                 aria-current="page"
-                className="rounded-xl border border-[#730321]/25 bg-[#fff9f5] p-4 shadow-[0_2px_8px_-4px_rgb(67_15_25/12%)]"
+                className="rounded-xl border border-wine/30 bg-white p-4 shadow-[inset_0_-2px_0_0_var(--wine)]"
               >
                 {body}
               </div>
@@ -127,16 +208,14 @@ export function RatesWorkspaceHub({ className }: { className?: string }) {
             <Link
               key={row.href}
               href={row.href}
-              className={cn(
-                "group rounded-xl border border-[#e4d7d2] bg-white p-4 transition-colors",
-                "hover:border-[#dcc9c0] hover:bg-[#fffcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#730321]/30",
-              )}
+              title={row.detail}
+              className="group rounded-xl border border-line bg-white p-4 transition-colors hover:border-wine/30 hover:bg-[#fffcfa] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wine/30"
             >
               {body}
             </Link>
           );
         })}
-      </nav>
-    </Surface>
+      </div>
+    </nav>
   );
 }

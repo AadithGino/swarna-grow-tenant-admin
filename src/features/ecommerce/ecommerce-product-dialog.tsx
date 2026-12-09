@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { skipToken } from "@reduxjs/toolkit/query";
+import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +36,10 @@ import {
   dialogScrollShellClass,
 } from "@/components/ui/dialog";
 import { FormFieldError } from "@/src/components/common/form-field-error";
-import { FieldLabel } from "@/src/components/common/page-parts";
+import { FieldLabel, PageHeader } from "@/src/components/common/page-parts";
+import { MoneyInput, PercentInput, WeightInput } from "@/src/components/common/amount-inputs";
+import { bpsToPercentText, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { cn } from "@/lib/utils";
 import { parseApiError, toastApiError } from "@/src/lib/api-error";
 import { uploadFileViaPresign } from "@/src/lib/upload-via-presign";
 import {
@@ -46,6 +53,7 @@ import {
   useArchiveEcommerceProductMutation,
   useLazyPreviewEcommerceProductPriceQuery,
   useLazyGetEcommerceProductQuery,
+  useGetEcommerceProductQuery,
 } from "@/src/store/api/admin-api";
 import { PricingPreviewPanel } from "@/src/features/ecommerce/ecommerce-shared";
 import { useEcommerceCatalogWrite } from "@/src/features/ecommerce/ecommerce-admin-shared";
@@ -62,7 +70,6 @@ import {
   type ProductFormInput,
   type ProductFormScheduleOrigins,
 } from "@/src/lib/ecommerce-product-form";
-import { DATETIME_LOCAL_TIMEZONE_LABEL } from "@/src/lib/datetime-local";
 
 type ProductRow = Record<string, any>;
 
@@ -70,10 +77,12 @@ function EcommerceProductDialogBody({
   product,
   onOpenChange,
   onSaved,
+  layout = "dialog",
 }: {
   product?: ProductRow | null;
   onOpenChange: (open: boolean) => void;
   onSaved?: () => void;
+  layout?: "dialog" | "page";
 }) {
   const { entitled, disabledMessage } = useEcommerceCatalogWrite();
   const categories = useGetEcommerceCategoriesQuery(undefined);
@@ -328,487 +337,574 @@ function EcommerceProductDialogBody({
   }
 
   const isArchived = form.status === "ARCHIVED";
+  const goldMode = form.priceMode === "GOLD_RATE_BASED";
+  const selectedCategory = activeCategories.find((c) => String(c.id) === form.categoryId);
+  const activeTaxRates = (tax.data?.rates ?? []).filter((r: { active?: boolean }) => r.active !== false) as {
+    code: string;
+    label?: string;
+  }[];
+  const card = "rounded-xl border border-line bg-white";
+  const cardHead = "border-b border-line-soft px-5 py-3.5";
+  const cardTitle = "text-[0.95rem] font-semibold text-ink";
+  const cardHint = "mt-0.5 text-[0.8rem] text-ink-muted";
+
+  const essentials = (
+    <section className={card} aria-labelledby="pf-essentials">
+      <div className={cardHead}>
+        <h3 id="pf-essentials" className={cardTitle}>Essentials</h3>
+        <p className={cardHint}>What customers see first, and how the price is worked out.</p>
+      </div>
+      <div className="grid gap-4 p-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <FieldLabel>Name</FieldLabel>
+          <Input value={form.name} onChange={(e) => patchForm({ name: e.target.value })} placeholder="22K temple necklace" />
+        </div>
+        <div>
+          <FieldLabel>Category</FieldLabel>
+          <Select value={form.categoryId || "__none"} onValueChange={(v) => patchForm({ categoryId: v === "__none" ? "" : v })}>
+            <SelectTrigger className="w-full">
+              <SelectValue placeholder="Uncategorised" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none">Uncategorised</SelectItem>
+              {activeCategories.map((c) => (
+                <SelectItem key={String(c.id)} value={String(c.id)}>
+                  {String(c.name)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div>
+          <FieldLabel>How is it priced?</FieldLabel>
+          <div role="radiogroup" aria-label="Price mode" className="grid h-10 grid-cols-2 rounded-xl border border-line bg-surface-soft p-1 text-[0.85rem]">
+            {(
+              [
+                ["GOLD_RATE_BASED", "By weight"],
+                ["FIXED", "Fixed price"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={form.priceMode === value}
+                onClick={() => patchForm({ priceMode: value })}
+                className={cn(
+                  "rounded-lg font-medium transition-colors",
+                  form.priceMode === value ? "bg-white text-ink shadow-sm" : "text-ink-muted hover:text-ink",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {goldMode ? (
+          <>
+            <div>
+              <FieldLabel>Purity</FieldLabel>
+              <Select value={form.purity} onValueChange={(v) => patchForm({ purity: v })}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["18K", "22K", "24K"].map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <FieldLabel>Gold weight</FieldLabel>
+              <WeightInput value={form.weightGrams} onValueChange={(v) => patchForm({ weightGrams: v })} placeholder="12.500" />
+            </div>
+            <div>
+              <FieldLabel>Making charge</FieldLabel>
+              <Select
+                value={form.makingChargeMode}
+                onValueChange={(v) => patchForm({ makingChargeMode: v as ProductFormInput["makingChargeMode"] })}
+              >
+                <SelectTrigger className="w-full" aria-label="Making charge type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="PERCENT_OF_GOLD">% of gold value</SelectItem>
+                  <SelectItem value="PER_GRAM_PAISE">₹ per gram</SelectItem>
+                  <SelectItem value="FIXED_PAISE">Fixed ₹</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <FieldLabel>
+                {form.makingChargeMode === "PERCENT_OF_GOLD"
+                  ? "Making charge (%)"
+                  : form.makingChargeMode === "PER_GRAM_PAISE"
+                    ? "Making per gram"
+                    : "Making charge"}
+              </FieldLabel>
+              {form.makingChargeMode === "PERCENT_OF_GOLD" ? (
+                <PercentInput
+                  value={bpsToPercentText(form.makingPercentBps === "" ? null : Number(form.makingPercentBps))}
+                  onValueChange={(v) => patchForm({ makingPercentBps: percentTextToBpsText(v) })}
+                  placeholder="12"
+                  aria-label="Making charge percent"
+                />
+              ) : form.makingChargeMode === "PER_GRAM_PAISE" ? (
+                <MoneyInput value={form.makingPerGramRupee} onValueChange={(v) => patchForm({ makingPerGramRupee: v })} placeholder="450" />
+              ) : (
+                <MoneyInput value={form.makingFixedRupee} onValueChange={(v) => patchForm({ makingFixedRupee: v })} placeholder="2,500" />
+              )}
+            </div>
+            <p className="text-[0.78rem] text-ink-muted sm:col-span-2">
+              Making always shows as its own line on the bill and is taxed with the gold.
+            </p>
+          </>
+        ) : (
+          <div>
+            <FieldLabel>Price</FieldLabel>
+            <MoneyInput value={form.baseRupee} onValueChange={(v) => patchForm({ baseRupee: v })} placeholder="24,999" />
+            <p className="mt-1 text-[0.78rem] text-ink-muted">Includes everything. Gold rate changes don&apos;t move it.</p>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+
+  const photos = (
+    <section className={card} aria-labelledby="pf-photos">
+      <div className={cardHead}>
+        <h3 id="pf-photos" className={cardTitle}>Photos</h3>
+        <p className={cardHint}>The first photo is the cover in the shop. Use the arrows to reorder.</p>
+      </div>
+      <div className="p-5">
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {form.imageUploadIds.map((id, index) => (
+            <div key={id} className="relative aspect-square overflow-hidden rounded-lg border border-line">
+              <EcommerceCatalogImage uploadId={id} channel="admin" alt="" fill className="rounded-lg" />
+              {index === 0 ? (
+                <span className="absolute bottom-1 left-1 rounded bg-white/90 px-1.5 py-0.5 text-[0.65rem] font-semibold text-ink">Cover</span>
+              ) : null}
+              <div className="absolute left-1 top-1 flex flex-col gap-1">
+                <Button type="button" size="sm" variant="secondary" className="h-7 px-2 text-xs" disabled={index === 0} aria-label="Move earlier"
+                  onClick={() => {
+                    const next = [...form.imageUploadIds];
+                    [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                    patchForm({ imageUploadIds: next });
+                  }}>↑</Button>
+                <Button type="button" size="sm" variant="secondary" className="h-7 px-2 text-xs" disabled={index === form.imageUploadIds.length - 1} aria-label="Move later"
+                  onClick={() => {
+                    const next = [...form.imageUploadIds];
+                    [next[index], next[index + 1]] = [next[index + 1], next[index]];
+                    patchForm({ imageUploadIds: next });
+                  }}>↓</Button>
+              </div>
+              <Button type="button" size="sm" variant="secondary" className="absolute right-1 top-1 h-7 px-2 text-xs"
+                onClick={() => patchForm({ imageUploadIds: form.imageUploadIds.filter((x) => x !== id) })}>
+                Remove
+              </Button>
+            </div>
+          ))}
+          <label className={cn(
+            "flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line bg-surface-soft text-center text-[0.8rem] text-ink-muted hover:border-wine/40",
+            !entitled && "pointer-events-none opacity-60",
+          )}>
+            <span className="text-lg leading-none text-wine">+</span>
+            Add photo
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              disabled={!entitled}
+              aria-label="Upload image"
+              onChange={(e) => {
+                void handleImagePick(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+          </label>
+        </div>
+      </div>
+    </section>
+  );
+
+  const stonesCard = goldMode ? (
+    <details className={cn(card, "group")} open={form.stones.length > 0 || Boolean(form.otherChargesRupee)}>
+      <summary className={cn(cardHead, "cursor-pointer list-none")}>
+        <span className={cardTitle}>Stones & other charges</span>
+        <span className={cn(cardHint, "block")}>
+          {form.stones.length ? `${form.stones.length} stone line${form.stones.length === 1 ? "" : "s"}` : "Optional. Add stones, hallmarking or other fixed charges."}
+        </span>
+      </summary>
+      <div className="space-y-3 p-5">
+        {form.stones.map((row, index) => (
+          <div key={`stone-${index}`} className="grid grid-cols-[1fr_9rem_auto] gap-2">
+            <Input placeholder="Stone, e.g. Ruby" aria-label="Stone name" value={row.name}
+              onChange={(e) => {
+                const stones = [...form.stones];
+                stones[index] = { ...stones[index], name: e.target.value };
+                patchForm({ stones });
+              }} />
+            <MoneyInput placeholder="Charge" aria-label="Stone charge" value={row.chargeRupee}
+              onValueChange={(v) => {
+                const stones = [...form.stones];
+                stones[index] = { ...stones[index], chargeRupee: v };
+                patchForm({ stones });
+              }} />
+            <Button type="button" variant="ghost" size="sm" aria-label="Remove stone"
+              onClick={() => patchForm({ stones: form.stones.filter((_, i) => i !== index) })}>
+              ×
+            </Button>
+          </div>
+        ))}
+        <Button type="button" size="sm" variant="outline" onClick={() => patchForm({ stones: [...form.stones, { name: "", chargeRupee: "" }] })}>
+          Add stone
+        </Button>
+        <div className="max-w-xs pt-2">
+          <FieldLabel>Other charges</FieldLabel>
+          <MoneyInput value={form.otherChargesRupee} onValueChange={(v) => patchForm({ otherChargesRupee: v })} placeholder="0" />
+        </div>
+      </div>
+    </details>
+  ) : null;
+
+  const hasLegacySale = !goldMode && Boolean(form.saleRupee);
+  const discountCard = (
+    <section className={card} aria-labelledby="pf-discount">
+      <div className={cardHead}>
+        <h3 id="pf-discount" className={cardTitle}>Discount</h3>
+        <p className={cardHint}>
+          {goldMode ? "Take money off the making charge, for a set time if you like." : "Sell at a lower price, for a set time if you like."} Price changes apply to new orders only.
+        </p>
+      </div>
+      <div className="grid gap-4 p-5 sm:grid-cols-2">
+        {goldMode ? (
+          <>
+            <div>
+              <FieldLabel>Discount type</FieldLabel>
+              <Select
+                value={form.offerType || "__none"}
+                onValueChange={(v) => patchForm({ offerType: v === "__none" ? "" : (v as ProductFormInput["offerType"]) })}
+              >
+                <SelectTrigger className="w-full" aria-label="Discount type">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none">No discount</SelectItem>
+                  <SelectItem value="PERCENT_OFF">% off making</SelectItem>
+                  <SelectItem value="FIXED_PAISE_OFF">₹ off making</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {form.offerType === "FIXED_PAISE_OFF" ? (
+              <div>
+                <FieldLabel>Amount off</FieldLabel>
+                <MoneyInput value={form.offerValueRupee} onValueChange={(v) => patchForm({ offerValueRupee: v })} placeholder="500" />
+              </div>
+            ) : form.offerType === "PERCENT_OFF" ? (
+              <div>
+                <FieldLabel>Discount (%)</FieldLabel>
+                <PercentInput
+                  value={bpsToPercentText(form.offerPercentBps === "" ? null : Number(form.offerPercentBps))}
+                  onValueChange={(v) => patchForm({ offerPercentBps: percentTextToBpsText(v) })}
+                  placeholder="10"
+                  aria-label="Discount percent"
+                />
+              </div>
+            ) : (
+              <div />
+            )}
+            {form.offerType ? (
+              <>
+                <div>
+                  <FieldLabel>Starts (optional)</FieldLabel>
+                  <Input type="datetime-local" value={form.offerStartsAt} onChange={(e) => patchForm({ offerStartsAt: e.target.value })} />
+                </div>
+                <div>
+                  <FieldLabel>Ends (optional)</FieldLabel>
+                  <Input type="datetime-local" value={form.offerEndsAt} onChange={(e) => patchForm({ offerEndsAt: e.target.value })} />
+                </div>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <div>
+              <FieldLabel>Discounted price (optional)</FieldLabel>
+              <MoneyInput value={form.saleRupee} onValueChange={(v) => patchForm({ saleRupee: v })} placeholder="Leave empty for no discount" />
+            </div>
+            <div />
+            {form.saleRupee || hasLegacySale ? (
+              <>
+                <div>
+                  <FieldLabel>Starts (optional)</FieldLabel>
+                  <Input type="datetime-local" value={form.saleStartsAt} onChange={(e) => patchForm({ saleStartsAt: e.target.value })} />
+                </div>
+                <div>
+                  <FieldLabel>Ends (optional)</FieldLabel>
+                  <Input type="datetime-local" value={form.saleEndsAt} onChange={(e) => patchForm({ saleEndsAt: e.target.value })} />
+                </div>
+              </>
+            ) : null}
+          </>
+        )}
+        {(goldMode ? form.offerType : form.saleRupee) ? (
+          <p className="text-[0.78rem] text-ink-muted sm:col-span-2">Times are India time.</p>
+        ) : null}
+      </div>
+    </section>
+  );
+
+  const moreOptions = (
+    <details className={card}>
+      <summary className={cn(cardHead, "cursor-pointer list-none border-b-0")}>
+        <span className={cardTitle}>More options</span>
+        <span className={cn(cardHint, "block")}>Description, SKU, web address, tax type and scheme purchases.</span>
+      </summary>
+      <div className="grid gap-4 border-t border-line-soft p-5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <FieldLabel>Description</FieldLabel>
+          <textarea
+            className="flex min-h-24 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            value={form.description}
+            onChange={(e) => patchForm({ description: e.target.value })}
+          />
+        </div>
+        <div>
+          <FieldLabel>SKU (optional)</FieldLabel>
+          <Input value={form.sku} onChange={(e) => patchForm({ sku: e.target.value })} placeholder="Filled in for you if empty" />
+        </div>
+        <div>
+          <FieldLabel>Web address (optional)</FieldLabel>
+          <Input value={form.slug} onChange={(e) => patchForm({ slug: e.target.value })} placeholder={slugify(form.name) || "made from the name"} />
+        </div>
+        <div>
+          <FieldLabel>Tax type</FieldLabel>
+          <Select value={form.taxClassification || "__none"} onValueChange={(v) => patchForm({ taxClassification: v === "__none" ? "" : v })}>
+            <SelectTrigger className="w-full" aria-label="Tax type">
+              <SelectValue placeholder="Shop default" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__none">Shop default</SelectItem>
+              {activeTaxRates.map((r) => (
+                <SelectItem key={r.code} value={r.code}>
+                  {r.label ?? r.code}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {!activeTaxRates.length ? (
+            <p className="mt-1 text-[0.78rem] text-ink-muted">
+              Set up GST in <Link href="/settings/business-gst" className="font-semibold text-wine hover:underline">Business &amp; GST</Link> first.
+            </p>
+          ) : null}
+        </div>
+        <div>
+          <FieldLabel>Matured scheme purchases</FieldLabel>
+          <Select value={form.schemePurchasePolicy ?? "INHERIT"}
+            onValueChange={(value) => patchForm({ schemePurchasePolicy: value as ProductFormInput["schemePurchasePolicy"] })}>
+            <SelectTrigger className="w-full" aria-label="Matured scheme purchases"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="INHERIT">Same as category</SelectItem>
+              <SelectItem value="ALLOW">Allow</SelectItem>
+              <SelectItem value="DISALLOW">Don&apos;t allow</SelectItem>
+            </SelectContent>
+          </Select>
+          <p className="mt-1 text-[0.78rem] text-ink-muted">
+            {(form.schemePurchasePolicy ?? "INHERIT") === "INHERIT"
+              ? selectedCategory?.schemePurchaseAllowed === true
+                ? "The category allows it."
+                : "The category doesn't allow it, or no category is picked."
+              : form.schemePurchasePolicy === "ALLOW" ? "Allowed for this product." : "Not allowed for this product."}
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2">
+          <input type="checkbox" checked={form.featured} disabled={!entitled} onChange={(e) => patchForm({ featured: e.target.checked })} />
+          Show in Featured on the shop
+        </label>
+      </div>
+    </details>
+  );
+
+  const notices = (
+    <>
+      <FormFieldError message={fieldError} />
+      {conflictDraft && !conflictOpen ? (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950" data-testid="product-conflict-recovery-panel">
+          <p className="font-semibold">Your edits are kept</p>
+          <p className="mt-1 text-xs">
+            The form shows the latest saved version. Put your edits back with the button below, check them, then save.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={reapplyConflictDraft}>Put my edits back</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setDiscardDraftOpen(true)}>Discard my edits</Button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+
+  const pushToggles = (
+    <>
+      {canSendMessage && serverStatus !== "PUBLISHED" && !isArchived ? (
+        <label className="flex items-start justify-between gap-3 text-sm">
+          <span>
+            <span className="block font-medium text-ink">Tell customers when it&apos;s published</span>
+            <span className="block text-[0.78rem] text-ink-muted">One push, the first time it goes live.</span>
+          </span>
+          <Switch checked={notifyNewArrival} onCheckedChange={setNotifyNewArrival} />
+        </label>
+      ) : null}
+      {canSendMessage && serverStatus === "PUBLISHED" && !isArchived ? (
+        <label className="flex items-start justify-between gap-3 text-sm">
+          <span>
+            <span className="block font-medium text-ink">Tell customers about the discount</span>
+            <span className="block text-[0.78rem] text-ink-muted">Sends a push when you save a new discount.</span>
+          </span>
+          <Switch checked={notifyOffer} onCheckedChange={setNotifyOffer} />
+        </label>
+      ) : null}
+    </>
+  );
+
+  const statusLine = (
+    <p className="text-[0.82rem] text-ink-muted">
+      Status: <span className="font-semibold text-ink">{isArchived ? "Archived" : serverStatus === "PUBLISHED" ? "Live in the shop" : "Draft, not in the shop"}</span>
+    </p>
+  );
+
+  const priceCard = (
+    <section className={card} aria-labelledby="pf-price" data-tour="product:price">
+      <div className={cardHead}>
+        <h3 id="pf-price" className={cardTitle}>Price</h3>
+        <p className={cardHint}>{editingProductId ? "Worked out from today's store rate. Save to refresh." : "Shows after you save the draft."}</p>
+      </div>
+      <div className="p-5">
+        {previewState.isFetching ? <p className="text-sm text-muted-foreground">Working out the price…</p> : <PricingPreviewPanel pricing={preview as any} />}
+      </div>
+    </section>
+  );
+
+  const actionButtons = (
+    <>
+      {serverStatus === "PUBLISHED" && !isArchived ? (
+        <Button type="button" variant="outline" disabled={!entitled} onClick={archive}>
+          Archive
+        </Button>
+      ) : null}
+      {!isArchived ? (
+        <>
+          <Button type="button" variant="secondary" data-tour="product:save" disabled={!entitled || saving} onClick={() => persistProduct()}>
+            {saveActionLabel(serverStatus)}
+          </Button>
+          {serverStatus !== "PUBLISHED" ? (
+            <Button type="button" data-tour="product:publish" disabled={!entitled || saving} onClick={() => persistProduct({ publishAfter: true })}>
+              Publish
+            </Button>
+          ) : null}
+        </>
+      ) : null}
+    </>
+  );
+
+  const alerts = (
+    <>
+      <AlertDialog open={conflictOpen} onOpenChange={setConflictOpen}>
+        <AlertDialogContent data-testid="product-version-conflict-alert">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Someone else changed this product</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your edits are kept. Load the latest version, put your edits back if you still want them, then save.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep editing</AlertDialogCancel>
+            {conflictDraft ? (
+              <Button type="button" variant="secondary" onClick={reapplyConflictDraft}>Put my edits back</Button>
+            ) : null}
+            <AlertDialogAction onClick={() => void reloadProductAfterConflict(false)}>Load latest version</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={discardDraftOpen} onOpenChange={setDiscardDraftOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Discard your edits?</AlertDialogTitle>
+            <AlertDialogDescription>The latest saved version stays in the form.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep my edits</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setConflictDraft(null);
+                setDiscardDraftOpen(false);
+                toast.message("Edits discarded");
+              }}
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+
+  const title = editingProductId ? form.name || "Edit product" : "Add a product";
+  const mainColumn = (
+    <div className="min-w-0 space-y-5">
+      {!entitled ? <p className="text-sm text-amber-800">{disabledMessage}</p> : null}
+      {essentials}
+      {photos}
+      {stonesCard}
+      {discountCard}
+      {moreOptions}
+      {notices}
+    </div>
+  );
+
+  if (layout === "page") {
+    return (
+      <div className="space-y-5" data-tour="product:page">
+        <PageHeader
+          back={{ href: "/ecommerce/catalog", label: "Products" }}
+          eyebrow="Online store"
+          title={title}
+          description="Fill in the essentials and save a draft. Publish when the price looks right."
+        />
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          {mainColumn}
+          <aside className="space-y-4 lg:sticky lg:top-20">
+            {priceCard}
+            <div className={cn(card, "space-y-4 p-5")}>
+              {statusLine}
+              {pushToggles}
+              <div className="flex flex-wrap gap-2 [&>button]:flex-1">{actionButtons}</div>
+            </div>
+          </aside>
+        </div>
+        {alerts}
+      </div>
+    );
+  }
 
   return (
     <>
-      <DialogContent className={`${dialogScrollShellClass} sm:max-w-4xl`} data-tour="product:dialog">
+      <DialogContent className={`${dialogScrollShellClass} sm:max-w-5xl`} data-tour="product:dialog">
         <DialogBody className="overflow-y-auto pb-2">
           <DialogHeader className="text-left">
-            <DialogTitle className="font-serif text-2xl">
-              {editingProductId ? "Edit jewellery" : "Add jewellery"}
-            </DialogTitle>
-            <DialogDescription>
-              Fill in the essentials, set the price, then upload images. The server verifies the price before publication.
-            </DialogDescription>
+            <DialogTitle className="text-2xl">{title}</DialogTitle>
+            <DialogDescription>Fill in the essentials and save a draft. Publish when the price looks right.</DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            {!entitled ? (
-              <p className="text-sm text-amber-800">{disabledMessage}</p>
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2 border-b pb-2"><h3 className="font-semibold text-[#4c2631]">Product details</h3><p className="text-xs text-muted-foreground">Name, category and the information customers will see.</p></div>
-              <div>
-                <FieldLabel>Name</FieldLabel>
-                <Input value={form.name} onChange={(e) => patchForm({ name: e.target.value })} />
+          <div className="grid items-start gap-5 py-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+            {mainColumn}
+            <div className="space-y-4">
+              {priceCard}
+              <div className={cn(card, "space-y-4 p-5")}>
+                {statusLine}
+                {pushToggles}
               </div>
-              <div>
-                <FieldLabel>Slug</FieldLabel>
-                <Input value={form.slug} onChange={(e) => patchForm({ slug: e.target.value })} />
-              </div>
-              <div>
-                <FieldLabel>SKU</FieldLabel>
-                <Input value={form.sku} onChange={(e) => patchForm({ sku: e.target.value })} />
-              </div>
-              <div className="sm:col-span-2">
-                <FieldLabel>Description</FieldLabel>
-                <textarea
-                  className="flex min-h-24 w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  value={form.description}
-                  onChange={(e) => patchForm({ description: e.target.value })}
-                />
-              </div>
-              <div>
-                <FieldLabel>Category</FieldLabel>
-                <Select
-                  value={form.categoryId || "__none"}
-                  onValueChange={(v) => patchForm({ categoryId: v === "__none" ? "" : v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Uncategorised" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none">Uncategorised</SelectItem>
-                    {activeCategories.map((c) => (
-                      <SelectItem key={String(c.id)} value={String(c.id)}>
-                        {String(c.name)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <FieldLabel>Matured scheme purchases</FieldLabel>
-                <Select value={form.schemePurchasePolicy ?? "INHERIT"}
-                  onValueChange={(value) => patchForm({ schemePurchasePolicy: value as ProductFormInput["schemePurchasePolicy"] })}>
-                  <SelectTrigger aria-label="Matured scheme purchases"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="INHERIT">Use category setting</SelectItem>
-                    <SelectItem value="ALLOW">Allow</SelectItem>
-                    <SelectItem value="DISALLOW">Disallow</SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {(form.schemePurchasePolicy ?? "INHERIT") === "INHERIT"
-                    ? activeCategories.some((category) => String(category.id) === form.categoryId && category.schemePurchaseAllowed === true)
-                      ? "Allowed by category."
-                      : "Disallowed by category or no category selected."
-                    : form.schemePurchasePolicy === "ALLOW" ? "Allowed by product override." : "Disallowed by product override."}
-                </p>
-              </div>
-              <div>
-                <FieldLabel>Status</FieldLabel>
-                <Select
-                  value={serverStatus === "ARCHIVED" ? "DRAFT" : serverStatus}
-                  disabled={isArchived || serverStatus === "PUBLISHED"}
-                  onValueChange={(v) =>
-                    patchForm({ status: v as ProductFormInput["status"] })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    {serverStatus === "PUBLISHED" ? (
-                      <SelectItem value="PUBLISHED">Published</SelectItem>
-                    ) : null}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center gap-2 pt-6">
-                <input
-                  id="featured"
-                  type="checkbox"
-                  checked={form.featured}
-                  disabled={!entitled}
-                  onChange={(e) => patchForm({ featured: e.target.checked })}
-                />
-                <label htmlFor="featured" className="text-sm">
-                  Featured on storefront
-                </label>
-              </div>
-              <div className="sm:col-span-2 border-b pb-2 pt-3"><h3 className="font-semibold text-[#4c2631]">Pricing & tax</h3><p className="text-xs text-muted-foreground">Choose a fixed price or calculate from gold weight and purity.</p></div>
-              <div>
-                <FieldLabel>Price mode</FieldLabel>
-                <Select
-                  value={form.priceMode}
-                  onValueChange={(v) =>
-                    patchForm({ priceMode: v as ProductFormInput["priceMode"] })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="FIXED">Fixed (all-inclusive)</SelectItem>
-                    <SelectItem value="GOLD_RATE_BASED">Gold rate based</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <FieldLabel>Tax classification</FieldLabel>
-                <Select
-                  value={form.taxClassification || "__none"}
-                  onValueChange={(v) =>
-                    patchForm({ taxClassification: v === "__none" ? "" : v })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select rate code" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none">—</SelectItem>
-                    {(tax.data?.rates ?? [])
-                      .filter((r: { active?: boolean }) => r.active !== false)
-                      .map((r: { code: string; label?: string }) => (
-                        <SelectItem key={r.code} value={r.code}>
-                          {r.label ?? r.code}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              {form.priceMode === "FIXED" ? (
-                <>
-                  <div>
-                    <FieldLabel>Base price (₹)</FieldLabel>
-                    <Input
-                      value={form.baseRupee}
-                      onChange={(e) => patchForm({ baseRupee: e.target.value })}
-                      inputMode="decimal"
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel>Sale price (₹, optional)</FieldLabel>
-                    <Input
-                      value={form.saleRupee}
-                      onChange={(e) => patchForm({ saleRupee: e.target.value })}
-                      inputMode="decimal"
-                    />
-                  </div>
-                  <p className="col-span-2 text-xs text-muted-foreground">
-                    Schedule times use {DATETIME_LOCAL_TIMEZONE_LABEL}.
-                  </p>
-                  <div>
-                    <FieldLabel>Sale starts</FieldLabel>
-                    <Input
-                      type="datetime-local"
-                      value={form.saleStartsAt}
-                      onChange={(e) => patchForm({ saleStartsAt: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel>Sale ends</FieldLabel>
-                    <Input
-                      type="datetime-local"
-                      value={form.saleEndsAt}
-                      onChange={(e) => patchForm({ saleEndsAt: e.target.value })}
-                    />
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div>
-                    <FieldLabel>Purity</FieldLabel>
-                    <Select value={form.purity} onValueChange={(v) => patchForm({ purity: v })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {["18K", "22K", "24K"].map((p) => (
-                          <SelectItem key={p} value={p}>
-                            {p}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <FieldLabel>Gold weight (g)</FieldLabel>
-                    <Input
-                      value={form.weightGrams}
-                      onChange={(e) => patchForm({ weightGrams: e.target.value })}
-                      inputMode="decimal"
-                    />
-                  </div>
-                  <div>
-                    <FieldLabel>Making charge mode</FieldLabel>
-                    <Select
-                      value={form.makingChargeMode}
-                      onValueChange={(v) =>
-                        patchForm({
-                          makingChargeMode: v as ProductFormInput["makingChargeMode"],
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="FIXED_PAISE">Fixed (₹)</SelectItem>
-                        <SelectItem value="PER_GRAM_PAISE">Per gram (₹)</SelectItem>
-                        <SelectItem value="PERCENT_OF_GOLD">Percent of gold (bps)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {form.makingChargeMode === "FIXED_PAISE" ? (
-                    <div>
-                      <FieldLabel>Making charge (₹)</FieldLabel>
-                      <Input
-                        value={form.makingFixedRupee}
-                        onChange={(e) => patchForm({ makingFixedRupee: e.target.value })}
-                      />
-                    </div>
-                  ) : form.makingChargeMode === "PER_GRAM_PAISE" ? (
-                    <div>
-                      <FieldLabel>Making per gram (₹)</FieldLabel>
-                      <Input
-                        value={form.makingPerGramRupee}
-                        onChange={(e) => patchForm({ makingPerGramRupee: e.target.value })}
-                      />
-                    </div>
-                  ) : (
-                    <div>
-                      <FieldLabel>Making percent (bps)</FieldLabel>
-                      <Input
-                        value={form.makingPercentBps}
-                        onChange={(e) => patchForm({ makingPercentBps: e.target.value })}
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <FieldLabel>Other charges (₹)</FieldLabel>
-                    <Input
-                      value={form.otherChargesRupee}
-                      onChange={(e) => patchForm({ otherChargesRupee: e.target.value })}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <FieldLabel>Stone lines</FieldLabel>
-                    <div className="space-y-2">
-                      {form.stones.map((row, index) => (
-                        <div key={`stone-${index}`} className="flex gap-2">
-                          <Input
-                            placeholder="Name"
-                            value={row.name}
-                            onChange={(e) => {
-                              const stones = [...form.stones];
-                              stones[index] = { ...stones[index], name: e.target.value };
-                              patchForm({ stones });
-                            }}
-                          />
-                          <Input
-                            placeholder="Charge ₹"
-                            value={row.chargeRupee}
-                            onChange={(e) => {
-                              const stones = [...form.stones];
-                              stones[index] = { ...stones[index], chargeRupee: e.target.value };
-                              patchForm({ stones });
-                            }}
-                          />
-                        </div>
-                      ))}
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() =>
-                          patchForm({ stones: [...form.stones, { name: "", chargeRupee: "" }] })
-                        }
-                      >
-                        Add stone line
-                      </Button>
-                    </div>
-                  </div>
-                  <div>
-                    <FieldLabel>Offer type</FieldLabel>
-                    <Select
-                      value={form.offerType || "__none"}
-                      onValueChange={(v) =>
-                        patchForm({
-                          offerType: v === "__none" ? "" : (v as ProductFormInput["offerType"]),
-                        })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="__none">None</SelectItem>
-                        <SelectItem value="FIXED_PAISE_OFF">Fixed off making (₹)</SelectItem>
-                        <SelectItem value="PERCENT_OFF">Percent off making (bps)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  {form.offerType === "FIXED_PAISE_OFF" ? (
-                    <div>
-                      <FieldLabel>Offer amount (₹)</FieldLabel>
-                      <Input
-                        value={form.offerValueRupee}
-                        onChange={(e) => patchForm({ offerValueRupee: e.target.value })}
-                      />
-                    </div>
-                  ) : null}
-                  {form.offerType === "PERCENT_OFF" ? (
-                    <div>
-                      <FieldLabel>Offer percent (bps)</FieldLabel>
-                      <Input
-                        value={form.offerPercentBps}
-                        onChange={(e) => patchForm({ offerPercentBps: e.target.value })}
-                      />
-                    </div>
-                  ) : null}
-                  {form.offerType ? (
-                    <>
-                      <div>
-                        <FieldLabel>Offer starts</FieldLabel>
-                        <Input
-                          type="datetime-local"
-                          value={form.offerStartsAt}
-                          onChange={(e) => patchForm({ offerStartsAt: e.target.value })}
-                        />
-                      </div>
-                      <div>
-                        <FieldLabel>Offer ends</FieldLabel>
-                        <Input
-                          type="datetime-local"
-                          value={form.offerEndsAt}
-                          onChange={(e) => patchForm({ offerEndsAt: e.target.value })}
-                        />
-                      </div>
-                    </>
-                  ) : null}
-                </>
-              )}
-              <div className="sm:col-span-2">
-                <div className="border-b pb-2 pt-3"><h3 className="font-semibold text-[#4c2631]">Product images</h3><p className="text-xs text-muted-foreground">The first image is the cover photo on the customer shop.</p></div>
-                <FieldLabel>Upload image</FieldLabel>
-                <Input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  disabled={!entitled}
-                  onChange={(e) => {
-                    void handleImagePick(e.target.files?.[0] ?? null);
-                    e.target.value = "";
-                  }}
-                />
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  {form.imageUploadIds.map((id, index) => (
-                    <div key={id} className="relative aspect-square overflow-hidden rounded-lg border">
-                      <EcommerceCatalogImage uploadId={id} channel="admin" alt="" fill className="rounded-lg" />
-                      <div className="absolute left-1 top-1 flex flex-col gap-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          className="h-7 px-2 text-xs"
-                          disabled={index === 0}
-                          onClick={() => {
-                            const next = [...form.imageUploadIds];
-                            [next[index - 1], next[index]] = [next[index], next[index - 1]];
-                            patchForm({ imageUploadIds: next });
-                          }}
-                        >
-                          ↑
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="secondary"
-                          className="h-7 px-2 text-xs"
-                          disabled={index === form.imageUploadIds.length - 1}
-                          onClick={() => {
-                            const next = [...form.imageUploadIds];
-                            [next[index], next[index + 1]] = [next[index + 1], next[index]];
-                            patchForm({ imageUploadIds: next });
-                          }}
-                        >
-                          ↓
-                        </Button>
-                      </div>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        className="absolute right-1 top-1 h-7 px-2 text-xs"
-                        onClick={() =>
-                          patchForm({
-                            imageUploadIds: form.imageUploadIds.filter((x) => x !== id),
-                          })
-                        }
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-            <FormFieldError message={fieldError} />
-            {conflictDraft && !conflictOpen ? (
-              <div
-                className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-                data-testid="product-conflict-recovery-panel"
-              >
-                <p className="font-semibold">Unsaved draft preserved</p>
-                <p className="mt-1 text-xs">
-                  The editor shows the latest server version. Your previous edits are kept separately —
-                  reapply them after reviewing, then save with the current version ({recordVersion}).
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button type="button" size="sm" variant="secondary" onClick={reapplyConflictDraft}>
-                    Reapply my draft
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setDiscardDraftOpen(true)}
-                  >
-                    Discard draft
-                  </Button>
-                </div>
-              </div>
-            ) : null}
-            {canSendMessage && serverStatus !== "PUBLISHED" && !isArchived ? (
-              <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-[#eaded9] bg-[#faf7f5] px-4 py-3">
-                <div>
-                  <p className="font-semibold text-[#28161a]">New-arrival push (optional)</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Send one FCM when this product is published for the first time. Default off.
-                  </p>
-                </div>
-                <Switch checked={notifyNewArrival} onCheckedChange={setNotifyNewArrival} />
-              </div>
-            ) : null}
-            {canSendMessage && serverStatus === "PUBLISHED" && !isArchived ? (
-              <div className="mt-4 flex items-start justify-between gap-4 rounded-xl border border-[#eaded9] bg-[#faf7f5] px-4 py-3">
-                <div>
-                  <p className="font-semibold text-[#28161a]">Offer push (optional)</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    When you save pricing/offer changes, queue an offer notification. Default off.
-                  </p>
-                </div>
-                <Switch checked={notifyOffer} onCheckedChange={setNotifyOffer} />
-              </div>
-            ) : null}
-            <div className="mt-6 rounded-2xl bg-[#faf6f1] p-5">
-              <p className="mb-2 font-semibold text-[#4c2631]">Server pricing preview</p>
-              {previewState.isFetching ? (
-                <p className="text-sm text-muted-foreground">Loading estimate…</p>
-              ) : (
-                <PricingPreviewPanel pricing={preview as any} />
-              )}
             </div>
           </div>
         </DialogBody>
@@ -816,84 +912,29 @@ function EcommerceProductDialogBody({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          {serverStatus === "PUBLISHED" && !isArchived ? (
-            <Button type="button" variant="secondary" disabled={!entitled} onClick={archive}>
-              Archive
-            </Button>
-          ) : null}
-          {!isArchived ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                data-tour="product:save"
-                disabled={!entitled || saving}
-                onClick={() => persistProduct()}
-              >
-                {saveActionLabel(serverStatus)}
-              </Button>
-              {serverStatus !== "PUBLISHED" ? (
-                <Button
-                  type="button"
-                  data-tour="product:publish"
-                  disabled={!entitled || saving}
-                  onClick={() => persistProduct({ publishAfter: true })}
-                >
-                  Publish
-                </Button>
-              ) : null}
-            </>
-          ) : null}
+          {actionButtons}
         </DialogFooter>
       </DialogContent>
-      <AlertDialog open={conflictOpen} onOpenChange={setConflictOpen}>
-        <AlertDialogContent data-testid="product-version-conflict-alert">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Product updated elsewhere</AlertDialogTitle>
-            <AlertDialogDescription>
-              Your unsaved edits are preserved. Load the latest server version to review, optionally
-              reapply your draft, then save with the updated version number. Times use{" "}
-              {DATETIME_LOCAL_TIMEZONE_LABEL}.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep editing</AlertDialogCancel>
-            {conflictDraft ? (
-              <Button type="button" variant="secondary" onClick={reapplyConflictDraft}>
-                Reapply my draft
-              </Button>
-            ) : null}
-            <AlertDialogAction onClick={() => void reloadProductAfterConflict(false)}>
-              Load latest version
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog open={discardDraftOpen} onOpenChange={setDiscardDraftOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Discard preserved draft?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes your unsaved edits from memory. The loaded server version stays in the
-              editor.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep draft</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConflictDraft(null);
-                setDiscardDraftOpen(false);
-                toast.message("Draft discarded");
-              }}
-            >
-              Discard draft
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {alerts}
     </>
   );
+}
+
+/** "Temple Necklace 22K" → "temple-necklace-22k" (shown as a hint; the server makes the real one). */
+function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+/** "2.5" → "250" (basis points as text, which the form stores). Empty stays empty. */
+function percentTextToBpsText(text: string) {
+  if (!text.trim()) return "";
+  const bps = rupeesInputToPaiseExact(text);
+  return bps == null ? "" : String(bps);
 }
 
 export function EcommerceProductDialog({
@@ -920,5 +961,26 @@ export function EcommerceProductDialog({
         />
       ) : null}
     </Dialog>
+  );
+}
+
+/** The product form as its own page: /ecommerce/products/new or /ecommerce/products/:id. */
+export function EcommerceProductEditorPage({ productId }: { productId?: string }) {
+  const router = useRouter();
+  const tax = useGetEcommerceTaxSettingsQuery();
+  const productQuery = useGetEcommerceProductQuery(productId ? { productId } : skipToken);
+  const defaultTax = tax.data?.defaultClassification ?? "";
+  if (tax.isLoading || (productId && productQuery.isLoading)) return <PageSkeleton cards={3} />;
+  if (productId && productQuery.isError) return <QueryError error={productQuery.error} onRetry={productQuery.refetch} />;
+  const product = productId ? (productQuery.data as ProductRow | undefined) ?? null : null;
+  return (
+    <EcommerceProductDialogBody
+      key={`${product?.id ?? "new"}|${defaultTax}`}
+      layout="page"
+      product={product}
+      onOpenChange={(open) => {
+        if (!open) router.push("/ecommerce/catalog");
+      }}
+    />
   );
 }

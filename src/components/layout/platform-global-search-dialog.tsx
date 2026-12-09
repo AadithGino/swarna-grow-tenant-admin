@@ -89,7 +89,7 @@ export function PlatformGlobalSearchDialog({
                 value={`${row.businessName} ${row.tenantCode} ${row.ownerName} ${row.city}`}
                 onSelect={() => go(row.id)}
               >
-                <Building2 className="text-[#730321]" />
+                <Building2 className="text-[var(--wine)]" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{row.businessName}</div>
                   <div className="truncate text-xs text-muted-foreground">

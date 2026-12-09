@@ -229,7 +229,7 @@ export const SCHEME_TOURS: Tour[] = [
     keywords: ["enrollments list", "all enrollments", "active schemes list", "defaulted schemes", "matured schemes list", "enrolment status"],
     steps: [
       nav("/enrollments", "Enrollments", "Customers & schemes"),
-      { id: "cards", route: "/enrollments", text: "Active & capped", title: "Status at a glance", body: "Active, capped, defaulted, matured and closed counts. Click a card to filter the list." },
+      { id: "cards", route: "/enrollments", target: "section-stats", title: "Status at a glance", body: "Not started, open, matured and completed counts. Click a number to filter the list." },
       { id: "tabs", text: "Active", selector: "[role='tab']", title: "Filter by status", body: "Open, active, capped / locked, defaulted, matured, redeemed or closed early. Click a tab to filter the list.", optional: true },
       { id: "search", selector: "main input[placeholder]", title: "Search", body: "Enrolment number, customer name or phone.", example: "ENR-24074", optional: true },
       { id: "table", selector: "table", title: "Open an enrolment", body: "Click any row for its schedule, payment ledger and maturity.", placement: "top" },

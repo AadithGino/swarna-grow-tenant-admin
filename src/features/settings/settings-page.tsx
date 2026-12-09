@@ -1,17 +1,21 @@
 "use client";
 
+import { formatIsoDate } from "@/src/lib/format";
+
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import {
   Building2,
   CreditCard,
+  DatabaseBackup,
+  MessageSquareText,
   Palette,
+  ReceiptText,
   Save,
   Settings2,
   Store,
   Coins,
-  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -22,7 +26,6 @@ import { PermissionGate } from "@/src/components/common/permission-gate";
 import {
   FieldLabel,
   PageHeader,
-  StatCard,
   Surface,
 } from "@/src/components/common/page-parts";
 import {
@@ -35,6 +38,9 @@ import { PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { ManualPushPanel } from "@/src/features/reminders/manual-push-panel";
 import { StatusBadge } from "@/src/components/common/status-badge";
 import { ACTION } from "@/src/lib/action-permissions";
+import { DataBackupPanel } from "@/src/features/settings/data-backup-panel";
+import { OtpUsagePanel } from "@/src/features/settings/otp-usage-panel";
+import { useGetOtpEventsQuery, useGetOtpUsageQuery } from "@/src/store/api/admin-api";
 import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { FormFieldError } from "@/src/components/common/form-field-error";
 import { handleFormApiError } from "@/src/lib/form-api-error";
@@ -58,6 +64,7 @@ import {
 import { toastApiError } from "@/src/lib/api-error";
 import { cn } from "@/lib/utils";
 import { env } from "@/src/config/env";
+import { CustomerAppSettingsCard } from "@/src/features/settings/customer-app-settings-card";
 import { CustomerPortalUrlField } from "@/src/features/settings/customer-portal-url-field";
 import { SettingsOperationsPanel } from "@/src/features/settings/settings-operations-panel";
 import { SubscriptionInvoicesPanel } from "@/src/features/settings/subscription-invoices-panel";
@@ -67,6 +74,7 @@ import {
   EcommerceSettingsHint,
   SettingsToggleRow,
 } from "@/src/features/ecommerce/ecommerce-settings-ui";
+import { BusinessGstPanel } from "@/src/features/settings/business-gst-panel";
 import {
   useCompleteUploadMutation,
   useGetAvailablePlansQuery,
@@ -101,7 +109,7 @@ function formatBillingCycle(cycle?: string) {
 const USAGE_BAR: Record<string, string> = {
   OK: "bg-emerald-600",
   NEAR_LIMIT: "bg-amber-500",
-  AT_LIMIT: "bg-[#730321]",
+  AT_LIMIT: "bg-[var(--wine)]",
   EXCEEDED: "bg-red-600",
 };
 
@@ -127,28 +135,27 @@ function UsageCard({
             </span>
           </p>
         </div>
-        <StatusBadge
-          status={
-            meter.status === "OK"
-              ? "ACTIVE"
-              : meter.status === "NEAR_LIMIT"
-                ? "PENDING"
-                : "OVERDUE"
-          }
-        />
+        <span
+          className={cn(
+            "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            meter.status === "OK" ? "bg-good-soft text-good" : meter.status === "NEAR_LIMIT" ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad",
+          )}
+        >
+          {meter.status === "OK" ? "Within limit" : meter.status === "NEAR_LIMIT" ? "Near limit" : "At limit"}
+        </span>
       </div>
       <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-[#eadde0]">
         <div
           className={cn(
             "h-full rounded-full transition-all",
-            USAGE_BAR[meter.status] ?? "bg-[#730321]",
+            USAGE_BAR[meter.status] ?? "bg-[var(--wine)]",
           )}
           style={{ width: `${Math.min(100, meter.percent)}%` }}
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
         {hint ??
-          `${Math.round(meter.percent)}% · ${meter.status.replaceAll("_", " ")}`}
+          `${Math.round(meter.percent)}% used`}
       </p>
     </div>
   );
@@ -172,7 +179,7 @@ function FeaturePill({ on, label }: { on: boolean; label: string }) {
 export function SettingsPage({
   initialTab = "profile",
 }: {
-  initialTab?: "profile" | "branding" | "operations" | "subscription";
+  initialTab?: "profile" | "business-gst" | "branding" | "operations" | "subscription" | "data-backup" | "otp-usage";
 }) {
   const searchParams = useSearchParams();
   const { schemesEnabled } = useSavingsSchemesEnabled();
@@ -413,9 +420,12 @@ export function SettingsPage({
 
   const tabDefault = useMemo(() => {
     if (
+      initialTab === "business-gst" ||
       initialTab === "branding" ||
       initialTab === "operations" ||
-      initialTab === "subscription"
+      initialTab === "subscription" ||
+      initialTab === "data-backup" ||
+      initialTab === "otp-usage"
     )
       return initialTab;
     return "profile";
@@ -541,54 +551,17 @@ export function SettingsPage({
   return (
     <>
       <PageHeader
-        eyebrow="Tenant configuration"
+        eyebrow="Setup"
         title="Settings"
-        description={`${profile.businessName} · ${profile.tenantCode} · ${subscription.currentPlan?.name ?? "—"} plan`}
+        description={`${profile.businessName} · ${subscription.currentPlan?.name ?? "—"} plan. Business details, branding, day-to-day rules and your subscription.`}
       />
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <StatCard
-          icon={CreditCard}
-          label="Plan"
-          value={subscription.currentPlan?.name ?? "—"}
-          detail={`${subscription.daysRemaining ?? "—"} days left · ${subscription.status}`}
-        />
-        <StatCard
-          icon={Building2}
-          label="Active customers"
-          value={(usage.activeCustomers?.used ?? 0).toLocaleString("en-IN")}
-          detail={`of ${(usage.activeCustomers?.limit ?? 0).toLocaleString("en-IN")}`}
-          tone="cream"
-        />
-        <StatCard
-          icon={UsersRound}
-          label="Staff seats"
-          value={`${usage.staffSeats?.used ?? 0} / ${usage.staffSeats?.limit ?? 0}`}
-          detail={
-            usage.staffSeats?.status === "AT_LIMIT"
-              ? "At staff limit"
-              : "From subscription usage"
-          }
-        />
-        <StatCard
-          icon={Store}
-          label="Branches"
-          value={`${usage.branches?.used ?? 0} / ${usage.branches?.limit ?? 0}`}
-          detail={
-            usage.branches?.status === "AT_LIMIT"
-              ? "At showroom limit"
-              : "Showroom capacity"
-          }
-          tone="wine"
-        />
-      </div>
 
       <Surface>
         <div className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="font-bold text-[#1a1014]">Setup shortcuts</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Branches, staff and gold rate live on their own screens
+              Branches, staff, rates and scheme plans have their own screens
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -600,9 +573,9 @@ export function SettingsPage({
             </Button>
             {schemesEnabled ? (
               <Button variant="secondary" className="bg-[#f3eef0]" asChild>
-                <Link href="/gold-rates">
+                <Link href="/rates">
                   <Coins />
-                  Gold rate
+                  Rates
                 </Link>
               </Button>
             ) : null}
@@ -621,6 +594,10 @@ export function SettingsPage({
             <Building2 />
             Business profile
           </PageTab>
+          <PageTab value="business-gst">
+            <ReceiptText />
+            Business &amp; GST
+          </PageTab>
           <PageTab value="branding">
             <Palette />
             Branding
@@ -632,6 +609,14 @@ export function SettingsPage({
           <PageTab value="subscription">
             <CreditCard />
             Subscription
+          </PageTab>
+          <PageTab value="data-backup">
+            <DatabaseBackup />
+            Data backup
+          </PageTab>
+          <PageTab value="otp-usage">
+            <MessageSquareText />
+            OTP usage
           </PageTab>
         </PageTabsBar>
 
@@ -787,26 +772,13 @@ export function SettingsPage({
                 <FormFieldError message={profileDisplayError("supportNumber")} />
               </div>
               <div>
-                <FieldLabel>GSTIN (optional)</FieldLabel>
-                <Input
-                  value={profileForm.gstin}
-                  onChange={(e) => {
-                    setProfileTouched((p) => ({ ...p, gstin: true }));
-                    setProfileFieldErrors((p) => {
-                      const next = { ...p };
-                      delete next.gstin;
-                      return next;
-                    });
-                    setProfileForm({
-                      ...profileForm,
-                      gstin: e.target.value.toUpperCase().slice(0, 15),
-                    });
-                  }}
-                  placeholder="Printed on receipts only"
-                  className={cn(profileDisplayError("gstin") && "border-red-600")}
-                  aria-invalid={Boolean(profileDisplayError("gstin"))}
-                />
-                <FormFieldError message={profileDisplayError("gstin")} />
+                <FieldLabel>GSTIN</FieldLabel>
+                <div className="flex h-10 items-center justify-between gap-2 rounded-xl border border-line bg-surface-soft px-3 text-sm">
+                  <span className="truncate font-mono text-ink">{profileForm.gstin || "Not added"}</span>
+                  <Link href="/settings/business-gst" className="shrink-0 text-[0.8rem] font-semibold text-wine hover:underline">
+                    {profileForm.gstin ? "Change" : "Add"} in Business &amp; GST
+                  </Link>
+                </div>
               </div>
               <div className="md:col-span-2">
                 <FieldLabel>Address line</FieldLabel>
@@ -946,6 +918,10 @@ export function SettingsPage({
               </PermissionGate>
             </div>
           </Surface>
+        </PageTabsPanel>
+
+        <PageTabsPanel value="business-gst">
+          <BusinessGstPanel />
         </PageTabsPanel>
 
         <PageTabsPanel value="branding">
@@ -1173,7 +1149,7 @@ export function SettingsPage({
                       background: `linear-gradient(135deg, ${brandingForm.primaryColor}, ${brandingForm.secondaryColor})`,
                     }}
                   >
-                    <div className="text-sm font-bold uppercase tracking-wide opacity-80">
+                    <div className="text-sm font-bold   opacity-80">
                       Live swatch
                     </div>
                     <div className="text-lg font-extrabold">
@@ -1244,7 +1220,7 @@ export function SettingsPage({
                         className={cn(
                           "rounded-full px-3 py-1.5 text-sm font-semibold transition",
                           previewTab === key
-                            ? "bg-[#730321] text-white"
+                            ? "bg-[var(--wine)] text-white"
                             : "bg-[#f3eef0] text-[#5c3d42] hover:bg-[#ebe3e6]",
                         )}
                       >
@@ -1274,11 +1250,15 @@ export function SettingsPage({
                 </div>
               </Surface>
             </div>
+            <div className="mt-5">
+              <CustomerAppSettingsCard />
+            </div>
           </PermissionGate>
         </PageTabsPanel>
 
         <PageTabsPanel value="operations">
           <SettingsOperationsPanel
+            tenantCode={profileQuery.data?.tenantCode ? String(profileQuery.data.tenantCode) : undefined}
             form={opsForm}
             onFormChange={setOpsForm}
             displayError={opsDisplayError}
@@ -1312,14 +1292,22 @@ export function SettingsPage({
           </div>
         </PageTabsPanel>
 
+        <PageTabsPanel value="data-backup">
+          <DataBackupPanel />
+        </PageTabsPanel>
+
+        <PageTabsPanel value="otp-usage">
+          <OtpUsagePanel useUsage={useGetOtpUsageQuery} useEvents={useGetOtpEventsQuery} />
+        </PageTabsPanel>
+
         <PageTabsPanel value="subscription">
           <div className="grid gap-5">
             <Surface
               title={`${subscription.currentPlan?.name ?? "—"} plan`}
-            description={`${subscription.currentPlan?.monthlyPrice?.amountDisplay ?? ""} · ${formatBillingCycle(String(subscription.currentPlan?.billingCycle ?? ""))} · renews ${subscription.currentPeriodEnd ?? "—"}`}
+            description={`${subscription.currentPlan?.monthlyPrice?.amountDisplay ?? ""} · ${formatBillingCycle(String(subscription.currentPlan?.billingCycle ?? ""))} · renews ${subscription.currentPeriodEnd ? formatIsoDate(String(subscription.currentPeriodEnd).slice(0, 10)) : "—"}`}
           >
             {pendingPlanChange?.targetTier ? (
-              <div className="border-b border-[#eadbb5] bg-[#fff8e8] px-6 py-3 text-sm text-[#805817]">
+              <div className="border-b border-[#eadbb5] bg-[var(--gold-tint)] px-6 py-3 text-sm text-[var(--gold-ink)]">
                 Plan change to{" "}
                 <strong>{pendingPlanChange.targetTier}</strong> is pending
                 platform review
@@ -1529,7 +1517,7 @@ export function SettingsPage({
                     className={cn(
                       "flex flex-col rounded-2xl border p-5",
                       plan.isCurrent
-                        ? "border-[#730321] bg-[#faf4f6] shadow-[0_2px_8px_rgb(115_3_33/8%)]"
+                        ? "border-[var(--wine)] bg-[#faf4f6] shadow-[0_2px_8px_rgb(115_3_33/8%)]"
                         : "border-[#eaded9] bg-white",
                     )}
                   >
@@ -1543,7 +1531,7 @@ export function SettingsPage({
                       {plan.isCurrent ? (
                         <StatusBadge status="ACTIVE" />
                       ) : plan.isUpgrade ? (
-                        <span className="text-xs font-bold text-[#730321]">
+                        <span className="text-xs font-bold text-[var(--wine)]">
                           Upgrade
                         </span>
                       ) : (

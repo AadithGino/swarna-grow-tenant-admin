@@ -5,10 +5,7 @@ import { useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
-  BadgeCheck,
   Boxes,
-  CheckCircle2,
-  CircleAlert,
   ClipboardList,
   ExternalLink,
   Gem,
@@ -47,6 +44,9 @@ import { cn } from "@/lib/utils";
 import { useEcommerceAdminAccess } from "./ecommerce-admin-shared";
 import { EcommerceCatalogImage } from "./ecommerce-catalog-image";
 import { customerListLabel, formatOrderInr, orderLinePreview } from "./ecommerce-order-ui";
+import { SetupFlow } from "@/src/components/admin-ui/setup-flow";
+import { storeSetupSteps } from "@/src/lib/setup-steps";
+import { storePoliciesFormFromApi } from "@/src/features/ecommerce/ecommerce-store-policies-panel";
 
 function shiftIstDate(ymd: string, days: number) {
   const d = new Date(`${ymd}T12:00:00+05:30`);
@@ -67,25 +67,6 @@ function moneyValue(v: unknown): number {
     return Number((v as { amountPaise: number }).amountPaise ?? 0);
   }
   return Number(v ?? 0);
-}
-
-function SetupRow({ ok, label, detail, href }: { ok: boolean; label: string; detail: string; href: string }) {
-  return (
-    <li>
-      <Link href={href} className="flex items-start gap-3 px-5 py-3 transition-colors hover:bg-[#fcf6f4]">
-        {ok ? (
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden />
-        ) : (
-          <CircleAlert className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden />
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold text-[#28161a]">{label}</span>
-          <span className="block text-sm text-[#857a7d]">{detail}</span>
-        </span>
-        <ArrowRight className="mt-1 size-4 shrink-0 text-[#c4b2b5]" aria-hidden />
-      </Link>
-    </li>
-  );
 }
 
 export function EcommerceStoreOverviewPage() {
@@ -147,7 +128,13 @@ export function EcommerceStoreOverviewPage() {
   const rate22 = rateRows.find((r) => String(r.purity) === "22K") ?? rateRows[0];
   const rateFresh = Boolean(rate22?.ratePerGram?.amountDisplay);
   const readiness = (fulfilment.data?.checkoutReadiness ?? {}) as { checkoutTaxReady?: boolean; checkoutUsable?: boolean; blockers?: unknown[] };
-  const deliveryOn = fulfilment.data?.deliveryEnabled === true || fulfilment.data?.pickupEnabled === true;
+  const storePolicyForm = storePoliciesFormFromApi(fulfilment.data as Record<string, unknown> | undefined);
+  const policiesApproved = [
+    storePolicyForm.shippingApproved,
+    storePolicyForm.returnsApproved,
+    storePolicyForm.cancellationApproved,
+    storePolicyForm.refundContactApproved,
+  ].filter(Boolean).length;
 
   if (!canRead) {
     return <PageHeader title="Online store" description={readBlockedMessage ?? "Ecommerce read access required."} />;
@@ -174,7 +161,7 @@ export function EcommerceStoreOverviewPage() {
               <ExternalLink className="size-4" /> Preview shop
             </a>
             {entitled ? (
-              <Link href="/ecommerce/catalog?new=1" className={heroPrimaryButtonClass}>
+              <Link href="/ecommerce/products/new" className={heroPrimaryButtonClass}>
                 <Plus className="size-4" /> Add product
               </Link>
             ) : null}
@@ -187,7 +174,27 @@ export function EcommerceStoreOverviewPage() {
         <HeroStat label="22K store rate" value={rate22?.ratePerGram?.amountDisplay ? `${rate22.ratePerGram.amountDisplay}/g` : "Not set"} detail={rate22?.effectiveAt ? `Since ${new Date(String(rate22.effectiveAt)).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : "Publish to price products"} loading={goldRates.isLoading} href="/ecommerce/gold-rates" />
       </SectionHero>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <SetupFlow
+        tour="store-setup"
+        title="Open your online store"
+        description={
+          storeLive
+            ? "Six short steps to your first order. Each one saves on its own, so you can stop and come back."
+            : "Six short steps to your first order. The store also needs switching on in Settings → Subscription."
+        }
+        steps={storeSetupSteps({
+          blockers: (readiness.blockers ?? []) as { code?: string }[],
+          checkoutTaxConfig: (fulfilment.data?.checkoutTaxConfig ?? null) as Record<string, unknown> | null,
+          checkoutTaxReady: readiness.checkoutTaxReady,
+          pickupEnabled: fulfilment.data?.pickupEnabled === true,
+          deliveryEnabled: fulfilment.data?.deliveryEnabled === true,
+          policiesApproved: policiesApproved,
+          storeRateSet: rateFresh,
+          publishedProducts: published,
+        })}
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
         {attention.map((a) => (
           <StatCard
             key={a.label}
@@ -233,7 +240,7 @@ export function EcommerceStoreOverviewPage() {
                 <li key={String(r.key ?? r.status)}>
                   <Link href={`/ecommerce/orders?status=${encodeURIComponent(String(r.status ?? r.key ?? ""))}`} className="group block">
                     <div className="mb-1 flex items-center justify-between text-sm">
-                      <span className="font-medium text-[#3c2a2e] group-hover:text-[#7b0a2b]">
+                      <span className="font-medium text-[#3c2a2e] group-hover:text-[var(--wine-hover)]">
                         {String(r.label ?? r.status ?? "").replace(/^\w/, (c) => c.toUpperCase())}
                       </span>
                       <span className="font-bold tabular-nums">{r.count}</span>
@@ -242,7 +249,7 @@ export function EcommerceStoreOverviewPage() {
                       <div
                         className={cn(
                           "h-full rounded-full",
-                          /DELIVER/.test(String(r.status)) ? "bg-emerald-500" : /CANCEL|EXPIRED/.test(String(r.status)) ? "bg-stone-300" : /COD|PENDING/.test(String(r.status)) ? "bg-amber-400" : "bg-[#7b0a2b]",
+                          /DELIVER/.test(String(r.status)) ? "bg-emerald-500" : /CANCEL|EXPIRED/.test(String(r.status)) ? "bg-stone-300" : /COD|PENDING/.test(String(r.status)) ? "bg-amber-400" : "bg-[var(--wine-hover)]",
                         )}
                         style={{ width: `${(Number(r.count ?? 0) / statusMax) * 100}%` }}
                       />
@@ -262,7 +269,7 @@ export function EcommerceStoreOverviewPage() {
           icon={ClipboardList}
           title="Latest orders"
           action={
-            <Link href="/ecommerce/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-[#7b0a2b] hover:underline">
+            <Link href="/ecommerce/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--wine-hover)] hover:underline">
               All orders <ArrowRight className="size-3.5" />
             </Link>
           }
@@ -301,7 +308,7 @@ export function EcommerceStoreOverviewPage() {
           title="Best sellers"
           description="By collected sales, last 30 days"
           action={
-            <Link href="/ecommerce/catalog" className="text-sm font-semibold text-[#7b0a2b] hover:underline">
+            <Link href="/ecommerce/catalog" className="text-sm font-semibold text-[var(--wine-hover)] hover:underline">
               Products
             </Link>
           }
@@ -328,7 +335,7 @@ export function EcommerceStoreOverviewPage() {
         </Surface>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="grid items-start gap-6">
         <Surface icon={Gem} title="Catalogue health">
           <dl className="grid grid-cols-2 gap-px bg-[#f1e8e5] sm:grid-cols-4">
             {[
@@ -353,15 +360,6 @@ export function EcommerceStoreOverviewPage() {
               ))}
             </ul>
           ) : null}
-        </Surface>
-        <Surface icon={BadgeCheck} title="Ready to sell?" description="Everything checkout needs">
-          <ul className="divide-y divide-[#f3eae7]">
-            <SetupRow ok={storeLive} label="Store switched on" detail={storeLive ? "Customers can browse your shop" : "Turn it on in Settings → Subscription"} href="/settings/subscription" />
-            <SetupRow ok={rateFresh} label="Store gold rate published" detail={rateFresh ? `22K at ${rate22?.ratePerGram?.amountDisplay}/g` : "Products can't be priced without it"} href="/ecommerce/gold-rates" />
-            <SetupRow ok={readiness.checkoutTaxReady === true} label="GST on the final bill" detail={readiness.checkoutTaxReady ? "Configured" : "Finish GST & HSN and checkout tax"} href="/ecommerce/tax" />
-            <SetupRow ok={deliveryOn} label="Delivery or pickup" detail={deliveryOn ? "At least one handover option is on" : "Turn on branch pickup or delivery"} href="/ecommerce/fulfilment" />
-            <SetupRow ok={published > 0} label="Products published" detail={published ? `${published} live products` : "Publish your first product"} href="/ecommerce/catalog" />
-          </ul>
         </Surface>
       </div>
       <p className="flex items-center gap-2 text-xs text-[#9a8d90]">

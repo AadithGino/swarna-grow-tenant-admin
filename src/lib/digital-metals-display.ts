@@ -1,3 +1,4 @@
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 /** Customer/staff-facing formatting — API stays in paise / micrograms. */
 
 export function formatDeliveryAddressSnapshot(snapshot: Record<string, unknown> | null | undefined): string {
@@ -14,11 +15,17 @@ export function formatDeliveryAddressSnapshot(snapshot: Record<string, unknown> 
 }
 
 export function ugToGramsDisplay(ug: number | string): string {
-  const grams = Number(ug) / 1_000_000;
-  if (!Number.isFinite(grams)) return "—";
-  if (grams >= 100) return `${grams.toFixed(2)} g`;
-  if (grams >= 1) return `${grams.toFixed(3)} g`;
-  return `${grams.toFixed(4)} g`;
+  // Exact, one rule everywhere: grams to the milligram (3 decimals), plus a 4th decimal only
+  // when the amount really has one (0.6377 g). Same column, same shape: 0.500 g, 1.275 g, 50.000 g.
+  const n = Number(ug);
+  if (!Number.isFinite(n)) return "—";
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.round(Math.abs(n));
+  const whole = Math.floor(abs / 1_000_000);
+  const frac = String(abs % 1_000_000).padStart(6, "0");
+  const four = frac.slice(0, 4);
+  const shown = four.endsWith("0") ? four.slice(0, 3) : four;
+  return `${sign}${whole.toLocaleString("en-IN")}.${shown} g`;
 }
 
 export function paiseToRupeeInput(paise: number | string | null | undefined): string {
@@ -28,12 +35,9 @@ export function paiseToRupeeInput(paise: number | string | null | undefined): st
   return String(p / 100);
 }
 
+/** Exact: plain rupees with up to 2 decimals, else null (never guesses at "10.005" or "1e3"). */
 export function rupeeInputToPaise(input: string): number | null {
-  const trimmed = input.trim();
-  if (trimmed === "") return null;
-  const rupees = Number(trimmed);
-  if (!Number.isFinite(rupees) || rupees < 0) return null;
-  return Math.round(rupees * 100);
+  return rupeesInputToPaiseExact(input);
 }
 
 export function formatInrFromPaise(paise: number | null | undefined): string {

@@ -1,22 +1,14 @@
 "use client";
 
+import { codeLabel } from "@/src/lib/code-label";
+import { FilterBar, FilterSearch, FilterSelect, ToolbarToggle } from "@/src/components/admin-ui/filter-bar";
 import { useMemo, useState } from "react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   AlertTriangle,
   CheckCircle2,
   Clock3,
   Headphones,
-  Search,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { PaginatedDataTable } from "@/src/components/common/paginated-data-table";
 import {
   PageHeader,
@@ -44,13 +36,32 @@ import {
 } from "@/src/lib/list-date-range";
 import { useGetGrievancesQuery } from "@/src/store/api/admin-api";
 import type { Grievance } from "@/src/types/domain";
+import { useSavedViews } from "@/src/hooks/use-saved-views";
+import { SavedViewsMenu } from "@/src/components/common/saved-views-menu";
+
+const SUPPORT_VIEW_DEFAULTS = { q: "", status: "ALL", priority: "ALL", overdueOnly: false };
 
 export function SupportPage() {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Opened from a notification link: /support?ticket=<id>
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("ticket");
+  });
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("ALL");
   const [priority, setPriority] = useState("ALL");
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const savedViews = useSavedViews({
+    pageKey: "support",
+    value: useMemo(() => ({ q, status, priority, overdueOnly }), [q, status, priority, overdueOnly]),
+    defaults: SUPPORT_VIEW_DEFAULTS,
+    apply: (next) => {
+      if (next.q !== undefined) setQ(next.q);
+      if (next.status !== undefined) setStatus(next.status);
+      if (next.priority !== undefined) setPriority(next.priority);
+      if (next.overdueOnly !== undefined) setOverdueOnly(next.overdueOnly);
+    },
+  });
   const debouncedQ = useDebouncedValue(q, 350);
   const branchId = useActingBranchId();
   const branchKey = useActingBranchKey();
@@ -82,11 +93,11 @@ export function SupportPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Engagement & insight"
+        eyebrow="Engage & insight"
         title="Support desk"
-        description="Customer grievances, fixed SLA timers, assignment, conversation history and resolution."
+        description="Customer requests and complaints: assign them, reply, and keep track of reply times."
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-5">
         <StatCard
           icon={Headphones}
           label="Needs action"
@@ -112,7 +123,7 @@ export function SupportPage() {
           icon={Clock3}
           label="First reply overdue"
           value={s.overdue ?? 0}
-          detail="No reply yet and SLA time passed"
+          detail="No reply yet and the reply time has passed"
           tone={(s.overdue ?? 0) > 0 ? "red" : "cream"}
         />
         <StatCard
@@ -125,51 +136,60 @@ export function SupportPage() {
       </div>
       <Surface
         title="Customer requests"
-        description="Open a ticket to assign, reply or change status"
+        description="Open a request to assign it, reply or change its status"
       >
-        <div className="border-b p-4 space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All status</SelectItem>
-                <SelectItem value="OPEN">Open</SelectItem>
-                <SelectItem value="IN_PROGRESS">In progress</SelectItem>
-                <SelectItem value="RESOLVED">Resolved</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={priority} onValueChange={setPriority}>
-              <SelectTrigger className="w-[140px]"><SelectValue placeholder="Priority" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All priority</SelectItem>
-                <SelectItem value="URGENT">Urgent</SelectItem>
-                <SelectItem value="HIGH">High</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              size="sm"
-              variant={overdueOnly ? "default" : "outline"}
-              onClick={() => setOverdueOnly(!overdueOnly)}
-            >
-              SLA overdue
-            </Button>
-          </div>
-          <div className="relative max-w-xl">
-            <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) =>
-                setQ(e.target.value.slice(0, LIST_SEARCH_QUERY_MAX))
-              }
-              placeholder="Ticket, customer or subject"
-              className="h-11 pl-11"
-              aria-invalid={Boolean(searchError)}
-            />
-            <div className="mt-1 pl-11">
-              <FormFieldError message={searchError} />
+        <FilterBar
+          search={
+            <div className="min-w-0 flex-1">
+              <FilterSearch
+                value={q}
+                onChange={(next) => setQ(next.slice(0, LIST_SEARCH_QUERY_MAX))}
+                placeholder="Ticket, customer or subject"
+              />
+              {searchError ? <FormFieldError message={searchError} /> : null}
             </div>
-          </div>
-        </div>
+          }
+          filters={
+            <>
+              <FilterSelect
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "ALL", label: "All" },
+                  { value: "OPEN", label: "Open" },
+                  { value: "IN_PROGRESS", label: "In progress" },
+                  { value: "RESOLVED", label: "Resolved" },
+                ]}
+              />
+              <FilterSelect
+                label="Priority"
+                value={priority}
+                onChange={setPriority}
+                options={[
+                  { value: "ALL", label: "All" },
+                  { value: "URGENT", label: "Urgent" },
+                  { value: "HIGH", label: "High" },
+                ]}
+              />
+              <ToolbarToggle label="Show only requests past their reply time" pressed={overdueOnly} onPressedChange={setOverdueOnly}>
+                Reply overdue
+              </ToolbarToggle>
+            </>
+          }
+          actions={
+            <SavedViewsMenu
+              className="h-9"
+              views={savedViews.views}
+              activeView={savedViews.activeView}
+              isDefault={savedViews.isDefault}
+              onApply={savedViews.applyView}
+              onSave={savedViews.saveView}
+              onDelete={savedViews.deleteView}
+              onReset={savedViews.reset}
+            />
+          }
+        />
         <PaginatedDataTable
           rows={rows}
           page={page}
@@ -198,7 +218,7 @@ export function SupportPage() {
                 <span className="max-w-[340px] truncate">{r.subject}</span>
               ),
             },
-            { key: "category", header: "Category", render: (r) => r.category },
+            { key: "category", header: "Category", render: (r) => codeLabel(r.category) },
             {
               key: "priority",
               header: "Priority",

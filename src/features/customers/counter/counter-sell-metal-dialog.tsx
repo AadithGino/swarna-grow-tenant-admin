@@ -278,7 +278,7 @@ export function CounterSellMetalDialog({
                             onClick={() => setBankId(String(b.id))}
                             className={cn(
                               "flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left text-sm disabled:cursor-not-allowed disabled:opacity-55",
-                              selected ? "border-[#7b0a2b] bg-[#fbf3f5] shadow-[inset_0_0_0_1px_#7b0a2b]" : "border-[#eadfe2] bg-white",
+                              selected ? "border-[var(--wine-hover)] bg-[#fbf3f5] shadow-[inset_0_0_0_1px_var(--wine-hover)]" : "border-[#eadfe2] bg-white",
                             )}
                           >
                             <span className="min-w-0">

@@ -42,7 +42,7 @@ export function DigitalMetalsSellCustomerPanel({ customer }: { customer: Custome
         <div className="min-w-0">
           <Link
             href={`/customers/${customer.id}`}
-            className="block truncate font-bold text-[#28161a] underline-offset-2 hover:text-[#7b0a2b] hover:underline"
+            className="block truncate font-bold text-[#28161a] underline-offset-2 hover:text-[var(--wine-hover)] hover:underline"
           >
             {customer.name}
           </Link>

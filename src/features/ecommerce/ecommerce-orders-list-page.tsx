@@ -239,7 +239,7 @@ export function EcommerceOrdersPage() {
         title="Orders"
         description="Accept COD orders, pack and hand over paid ones, and sort out payment problems."
       />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
         <StatCard icon={ShoppingBag} label="Orders placed" value={summary?.placement.ordersPlaced ?? "—"} loading={summaryQuery.isLoading} detail={`In ${periodLabel(filters)}`} tone="cream" />
         <StatCard
           icon={IndianRupee}

@@ -1,4 +1,5 @@
 import { money } from "@/src/lib/format";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import { amountWithinPayableQuote } from "@/src/lib/payment-limits";
 
 export const PAYMENT_REFERENCE_MAX = 160;
@@ -42,10 +43,11 @@ export function validatePayableAmount(
   if (amount === "" || !Number.isFinite(amount) || amount <= 0) {
     return "Enter a payment amount greater than zero.";
   }
+  const amountPaise = rupeesInputToPaiseExact(amount);
+  if (amountPaise == null) return "Enter the amount with at most 2 decimal places.";
   if (!amountWithinPayableQuote(amount, quote)) {
     return payableAmountRangeMessage(quote);
   }
-  const amountPaise = Math.round(amount * 100);
   if (quote.allowedAmountsPaise?.length && !quote.allowedAmountsPaise.includes(amountPaise)) {
     return payableAmountRangeMessage(quote);
   }

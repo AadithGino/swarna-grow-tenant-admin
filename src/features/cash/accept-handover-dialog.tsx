@@ -32,6 +32,7 @@ import {
   useResolveHandoverDiscrepancyMutation,
 } from "@/src/store/api/admin-api";
 import { cn } from "@/lib/utils";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 export function AcceptHandoverDialog({
   handover,
@@ -208,7 +209,7 @@ export function AcceptHandoverDialog({
                   try {
                     await resolve({
                       id: handover.id,
-                      acceptedAmountPaise: Math.round(acceptedRupee * 100),
+                      acceptedAmountPaise: rupeesInputToPaiseExact(acceptedRupee) ?? 0,
                       reason: remarks.trim() || "Resolved",
                     }).unwrap();
                     toast.success("Discrepancy resolved");
@@ -233,7 +234,7 @@ export function AcceptHandoverDialog({
                     toast.error("Fix the highlighted fields.");
                     return;
                   }
-                  const amountPaise = Math.round(acceptedRupee * 100);
+                  const amountPaise = rupeesInputToPaiseExact(acceptedRupee) ?? 0;
                   try {
                     if (variance !== 0) {
                       await accept({

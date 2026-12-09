@@ -1,18 +1,11 @@
 "use client";
 
-import { Download, Loader2, Search, ShieldCheck } from "lucide-react";
+import { FilterBar, FilterDateRange, FilterSearch, FilterSelect } from "@/src/components/admin-ui/filter-bar";
+import { codeLabel } from "@/src/lib/code-label";
+import { Download, Loader2, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { FormFieldError } from "@/src/components/common/form-field-error";
 import { PaginatedDataTable } from "@/src/components/common/paginated-data-table";
 import { PageHeader, Surface } from "@/src/components/common/page-parts";
@@ -79,8 +72,7 @@ type AuditRow = {
 };
 
 function labelOrDash(value?: string | null) {
-  if (!value) return "—";
-  return value.replaceAll("_", " ");
+  return value ? codeLabel(value) : "—";
 }
 
 export function AuditPage() {
@@ -132,9 +124,9 @@ export function AuditPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Security & control"
+        eyebrow="Setup"
         title="Audit timeline"
-        description="Immutable, permission-gated history of financial and administrative mutations."
+        description="Every change to money, customers and settings: who made it and when. Entries can't be edited."
         actions={
           <Button
             variant="outline"
@@ -208,61 +200,37 @@ export function AuditPage() {
         }
       />
       <Surface>
-        <div className="grid gap-3 p-4 md:grid-cols-[1fr_180px_220px_160px_160px]">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={q}
-              onChange={(e) =>
-                setQ(e.target.value.slice(0, LIST_SEARCH_QUERY_MAX))
-              }
-              placeholder="Actor, action or entity"
-              className={cn("h-11 pl-11", searchError && "border-red-600")}
-              aria-invalid={Boolean(searchError)}
-            />
-            <div className="mt-1 pl-11">
-              <FormFieldError message={searchError} />
+        <FilterBar
+          className="rounded-t-[inherit] border-b-0"
+          search={
+            <div className="min-w-0 flex-1">
+              <FilterSearch
+                value={q}
+                onChange={(next) => setQ(next.slice(0, LIST_SEARCH_QUERY_MAX))}
+                placeholder="Who, what or which record"
+              />
+              {searchError ? <FormFieldError message={searchError} /> : null}
             </div>
-          </div>
-          <Input
-            value={actionFilter}
-            onChange={(e) => setActionFilter(e.target.value.slice(0, 80))}
-            placeholder="Action contains…"
-            className="h-11"
-          />
-          <Select value={type} onValueChange={setType}>
-            <SelectTrigger className="h-11 w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="ALL">All entity types</SelectItem>
-              {AUDIT_ENTITY_TYPES.map((entityType) => (
-                <SelectItem key={entityType} value={entityType}>
-                  {labelOrDash(entityType)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            type="date"
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className={cn("h-11", dateRangeError && "border-red-600")}
-            aria-invalid={Boolean(dateRangeError)}
-          />
-          <Input
-            type="date"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className={cn("h-11", dateRangeError && "border-red-600")}
-            aria-invalid={Boolean(dateRangeError)}
-          />
-        </div>
-        {dateRangeError ? (
-          <div className="px-4 pb-4">
-            <FormFieldError message={dateRangeError} />
-          </div>
-        ) : null}
+          }
+          filters={
+            <>
+              <FilterSearch
+                value={actionFilter}
+                onChange={(next) => setActionFilter(next.slice(0, 80))}
+                placeholder="Action contains…"
+                className="min-w-[11rem] flex-none"
+              />
+              <FilterSelect
+                label="Record"
+                value={type}
+                onChange={setType}
+                options={[{ value: "ALL", label: "All" }, ...AUDIT_ENTITY_TYPES.map((entityType) => ({ value: entityType, label: labelOrDash(entityType) }))]}
+              />
+              <FilterDateRange label="When" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+              {dateRangeError ? <div className="basis-full"><FormFieldError message={dateRangeError} /></div> : null}
+            </>
+          }
+        />
       </Surface>
       {dateRangeError ? (
         <Surface title="Adjust filters">
@@ -272,7 +240,7 @@ export function AuditPage() {
         </Surface>
       ) : (
       <Surface
-        title="Immutable events"
+        title="Events"
         description={resultSummary}
         action={
           <div className="flex items-center gap-2 text-xs text-emerald-700">

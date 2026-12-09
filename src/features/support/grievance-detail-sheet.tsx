@@ -70,7 +70,7 @@ function MessageBubble({ message }: { message: GrievanceMessage }) {
   if (message.messageType === "INTERNAL_NOTE") {
     return (
       <div className="rounded-xl border border-dashed border-amber-200 bg-amber-50/70 px-4 py-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-amber-900">
+        <div className="flex items-center gap-2 text-xs font-semibold   text-amber-900">
           <Lock className="size-3.5" />
           Internal note · {message.authorName}
         </div>
@@ -93,7 +93,7 @@ function MessageBubble({ message }: { message: GrievanceMessage }) {
       className={cn("flex gap-3", isCustomer ? "justify-start" : "justify-end")}
     >
       {isCustomer ? (
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eaded9] text-xs font-bold text-[#730321]">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#eaded9] text-xs font-bold text-[var(--wine)]">
           {message.authorName.charAt(0).toUpperCase()}
         </div>
       ) : null}
@@ -118,7 +118,7 @@ function MessageBubble({ message }: { message: GrievanceMessage }) {
         </p>
       </div>
       {!isCustomer ? (
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[#730321] text-xs font-bold text-white">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[var(--wine)] text-xs font-bold text-white">
           {message.authorName.charAt(0).toUpperCase()}
         </div>
       ) : null}
@@ -189,7 +189,7 @@ function GrievanceDetailBody({
   return (
     <>
       <div className="border-b border-[#eaded9] bg-gradient-to-br from-[#fdf8f5] via-[#f9f0f2] to-[#fffbf7] px-6 pb-5 pt-6 pr-14">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#9a6f2a]">
+        <p className="text-xs font-bold   text-[var(--gold)]">
           Support ticket
         </p>
         <SheetTitle className="mt-1 text-xl font-extrabold leading-snug tracking-tight text-[#241316] sm:text-2xl">
@@ -212,7 +212,7 @@ function GrievanceDetailBody({
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-[#eaded9] bg-white/70 px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#776a6d]">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold   text-[#776a6d]">
               <UserRound className="size-3.5" />
               Customer
             </p>
@@ -224,7 +224,7 @@ function GrievanceDetailBody({
             ) : null}
           </div>
           <div className="rounded-xl border border-[#eaded9] bg-white/70 px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#776a6d]">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold   text-[#776a6d]">
               <Headphones className="size-3.5" />
               Handling
             </p>
@@ -243,7 +243,7 @@ function GrievanceDetailBody({
             {d.relatedEntityPath ? (
               <Link
                 href={portalPathFromContract(d.relatedEntityPath)}
-                className="font-semibold text-[#730321] underline-offset-2 hover:underline"
+                className="font-semibold text-[var(--wine)] underline-offset-2 hover:underline"
               >
                 {d.relatedEntityLabel}
               </Link>
@@ -300,7 +300,7 @@ function GrievanceDetailBody({
           <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
             {showOpeningDetails ? (
               <div className="rounded-2xl border border-[#eaded9] bg-[#faf7f5] px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#776a6d]">
+                <p className="text-xs font-semibold   text-[#776a6d]">
                   Opening details
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#4f3d41]">
@@ -330,7 +330,7 @@ function GrievanceDetailBody({
                     className={cn(
                       "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm",
                       messageMode === "PUBLIC_REPLY"
-                        ? "bg-[#730321] text-white"
+                        ? "bg-[var(--wine)] text-white"
                         : "text-[#776a6d] hover:text-[#241316]",
                     )}
                   >
@@ -457,7 +457,7 @@ function GrievanceDetailBody({
                   {messageMode === "PUBLIC_REPLY" ? (
                     <Button
                       disabled={!canResolve}
-                      className="bg-[#730321] hover:bg-[#5a021a]"
+                      className="bg-[var(--wine)] hover:bg-[#5a021a]"
                       onClick={() => void onReplyAndResolve()}
                     >
                       <MessageSquareReply className="size-4" />
@@ -635,7 +635,7 @@ export function GrievanceDetailSheet({
               }
               const body = reply.trim();
               try {
-                await postMessage({
+                const posted = await postMessage({
                   id: detailQuery.data!.id,
                   messageType: "PUBLIC_REPLY",
                   body,
@@ -646,7 +646,7 @@ export function GrievanceDetailSheet({
                   status: "RESOLVED",
                   resolutionCode,
                   resolutionSummary: body,
-                  expectedVersion: detailQuery.data!.version + 1,
+                  expectedVersion: posted.version ?? detailQuery.data!.version + 1,
                 }).unwrap();
                 toast.success("Reply sent and request resolved");
                 resetComposeState();

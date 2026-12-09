@@ -277,7 +277,7 @@ export function CounterStoreOrderDialog({
                         onClick={() => setAddressId(a.id)}
                         className={cn(
                           "w-full rounded-xl border px-3.5 py-2.5 text-left text-sm",
-                          effectiveAddress === a.id ? "border-[#7b0a2b] bg-[#fbf3f5] shadow-[inset_0_0_0_1px_#7b0a2b]" : "border-[#eadfe2] bg-white",
+                          effectiveAddress === a.id ? "border-[var(--wine-hover)] bg-[#fbf3f5] shadow-[inset_0_0_0_1px_var(--wine-hover)]" : "border-[#eadfe2] bg-white",
                         )}
                       >
                         <span className="block font-semibold text-[#28161a]">
@@ -415,7 +415,7 @@ function QtyStepper({ value, onChange, label }: { value: number; onChange: (v: n
       <button
         type="button"
         onClick={() => onChange(value - 1)}
-        className="grid size-8 place-items-center text-[#7b0a2b] hover:bg-[#fbf3f5]"
+        className="grid size-8 place-items-center text-[var(--wine-hover)] hover:bg-[#fbf3f5]"
         aria-label={value === 1 ? `Remove ${label}` : `One less ${label}`}
       >
         {value === 1 ? <Trash2 className="size-3.5" /> : <Minus className="size-3.5" />}
@@ -426,7 +426,7 @@ function QtyStepper({ value, onChange, label }: { value: number; onChange: (v: n
       <button
         type="button"
         onClick={() => onChange(value + 1)}
-        className="grid size-8 place-items-center text-[#7b0a2b] hover:bg-[#fbf3f5]"
+        className="grid size-8 place-items-center text-[var(--wine-hover)] hover:bg-[#fbf3f5]"
         aria-label={`One more ${label}`}
       >
         <Plus className="size-3.5" />

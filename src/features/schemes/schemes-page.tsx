@@ -174,7 +174,7 @@ export function SchemesPage() {
     <>
       <SectionHero
         icon={Landmark}
-        eyebrow="Gold schemes"
+        eyebrow="Setup"
         title="Scheme plans"
         description="The monthly savings plans customers join. Build a plan once, preview its schedule, and every enrollment follows the same rules. Duplicate an existing plan to reuse it as a template."
         actions={
@@ -338,7 +338,7 @@ export function SchemesPage() {
                   <FormFieldError message={quickPlanErrors.amount} />
                 </div>
               </div>
-              <div className="rounded-xl border bg-[#fff8e8] p-4 text-sm">
+              <div className="rounded-xl border bg-[var(--gold-tint)] p-4 text-sm">
                 Plan editing is restricted after the first enrollment. Duplicate
                 a live plan to create a new version.
               </div>
@@ -452,7 +452,7 @@ export function SchemesPage() {
                     onClick={() => setView(key)}
                     className={cn(
                       "grid size-8 place-items-center rounded-lg transition-colors",
-                      view === key ? "bg-[#5e0a20] text-white" : "text-[#7a6d70] hover:text-[#28161a]",
+                      view === key ? "bg-[var(--wine-strong)] text-white" : "text-[#7a6d70] hover:text-[#28161a]",
                     )}
                   >
                     <Icon className="size-4" />
@@ -510,9 +510,9 @@ export function SchemesPage() {
                 render: (r: any) => (
                   <span className="inline-flex items-center gap-2 text-sm">
                     {r.valueBasis === "GOLD_WEIGHT" ? (
-                      <Scale className="size-4 shrink-0 text-[#9a6f2a]" />
+                      <Scale className="size-4 shrink-0 text-[var(--gold)]" />
                     ) : (
-                      <IndianRupee className="size-4 shrink-0 text-[#9a6f2a]" />
+                      <IndianRupee className="size-4 shrink-0 text-[var(--gold)]" />
                     )}
                     <span className="hidden lg:inline">
                       {r.valueBasis.replaceAll("_", " ")}

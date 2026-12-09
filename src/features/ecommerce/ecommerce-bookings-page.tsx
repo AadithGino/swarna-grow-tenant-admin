@@ -41,7 +41,7 @@ const STATUS_TABS = [
 ];
 
 const STEP_TONE: Record<BookingNextStep["tone"], string> = {
-  action: "bg-[#7b0a2b]",
+  action: "bg-[var(--wine-hover)]",
   waiting: "bg-amber-500",
   danger: "bg-red-600",
   done: "bg-[#cbbfc2]",
@@ -54,7 +54,7 @@ function NextStepCell({ step }: { step: BookingNextStep }) {
       <div className="min-w-0">
         <div className={cn("font-medium", step.tone === "danger" ? "text-red-700" : step.tone === "done" ? "text-[#857a7d]" : "text-[#2a1f22]")}>
           {step.label}
-          {step.owner === "STAFF" && step.tone !== "danger" ? <span className="ml-1.5 rounded bg-[#f6ece8] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#7b0a2b]">You</span> : null}
+          {step.owner === "STAFF" && step.tone !== "danger" ? <span className="ml-1.5 rounded bg-[#f6ece8] px-1.5 py-0.5 text-[10px] font-bold   text-[var(--wine-hover)]">You</span> : null}
         </div>
         {step.detail ? <div className={cn("text-xs", step.detail === "overdue" ? "font-semibold text-red-700" : "text-[#857a7d]")}>{step.detail}</div> : null}
       </div>
@@ -114,7 +114,7 @@ export function EcommerceBookingsPage() {
               className={cn(
                 "rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors",
                 status === tab.value
-                  ? "border-[#7b0a2b] bg-[#7b0a2b] text-white"
+                  ? "border-[var(--wine-hover)] bg-[var(--wine-hover)] text-white"
                   : "border-[#e8dcd7] bg-white text-[#5f5256] hover:border-[#cdb8b1]",
               )}
             >
@@ -169,7 +169,7 @@ export function EcommerceBookingsPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[64rem] text-sm">
               <thead>
-                <tr className="border-b border-[#f3eae7] bg-[#fcf9f7] text-left text-[11px] uppercase tracking-wide text-[#857a7d]">
+                <tr className="border-b border-[#f3eae7] bg-[#fcf9f7] text-left text-[11px]   text-[#857a7d]">
                   <th className="px-5 py-3 font-semibold">Booking</th>
                   <th className="px-3 py-3 font-semibold">Customer</th>
                   <th className="px-3 py-3 font-semibold">Piece</th>
@@ -188,7 +188,7 @@ export function EcommerceBookingsPage() {
                   return (
                     <tr key={b.id} className="group cursor-pointer hover:bg-[#fcf8f6]" onClick={() => router.push(`/ecommerce/bookings/${b.id}`)}>
                       <td className="px-5 py-3.5">
-                        <Link className="font-semibold text-[#7b0a2b] hover:underline" href={`/ecommerce/bookings/${b.id}`} onClick={(e) => e.stopPropagation()}>
+                        <Link className="font-semibold text-[var(--wine-hover)] hover:underline" href={`/ecommerce/bookings/${b.id}`} onClick={(e) => e.stopPropagation()}>
                           {b.bookingNumber}
                         </Link>
                         <div className="text-xs text-[#857a7d]">{dateTime(b.createdAt)}</div>
@@ -196,7 +196,7 @@ export function EcommerceBookingsPage() {
                       <td className="px-3 py-3.5">
                         {b.customer ? (
                           <div className="flex items-center gap-2.5">
-                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f6ece8] text-xs font-bold text-[#7b0a2b]">{initials(b.customer.name)}</span>
+                            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#f6ece8] text-xs font-bold text-[var(--wine-hover)]">{initials(b.customer.name)}</span>
                             <div className="min-w-0">
                               <div className="truncate font-medium text-[#2a1f22]">{b.customer.name}</div>
                               <div className="text-xs text-[#857a7d]">{b.customer.mobile}</div>
@@ -225,13 +225,13 @@ export function EcommerceBookingsPage() {
                         <div className="font-semibold tabular-nums text-[#2a1f22]">{inr(paid)}</div>
                         <div className="text-xs tabular-nums text-[#857a7d]">of {inr(total)}{b.finalBilling ? "" : " est."}</div>
                         <div className="ml-auto mt-1.5 h-1 w-24 overflow-hidden rounded-full bg-[#f1e7e3]">
-                          <div className="h-full rounded-full bg-[#7b0a2b]" style={{ width: `${pct}%` }} />
+                          <div className="h-full rounded-full bg-[var(--wine-hover)]" style={{ width: `${pct}%` }} />
                         </div>
                       </td>
                       <td className="px-3 py-3.5">
                         <NextStepCell step={step} />
                       </td>
-                      <td className="px-3 py-3.5 text-[#c2b5b8] group-hover:text-[#7b0a2b]">
+                      <td className="px-3 py-3.5 text-[#c2b5b8] group-hover:text-[var(--wine-hover)]">
                         <ChevronRight className="size-4" />
                       </td>
                     </tr>

@@ -84,7 +84,7 @@ export function EnrollmentRedemptionStatus({
                   <>
                     {" "}
                     · Settlement{" "}
-                    <strong className="text-[#730321]">{settlement}</strong>
+                    <strong className="text-[var(--wine)]">{settlement}</strong>
                   </>
                 ) : null}
                 {payout ? <> · {payout}</> : null}
@@ -159,7 +159,7 @@ export function EnrollmentRedemptionStatus({
                 <>
                   {" "}
                   · Final settlement{" "}
-                  <strong className="text-[#730321]">{settlement}</strong>
+                  <strong className="text-[var(--wine)]">{settlement}</strong>
                 </>
               ) : null}
               {payout ? <> · {payout}</> : null}
@@ -178,7 +178,7 @@ export function EnrollmentRedemptionStatus({
             {completed?.mode === "PURCHASE_ADJUSTMENT" && completed.ecommerceOrderId ? (
               <Link
                 href={`/ecommerce/orders/${completed.ecommerceOrderId}`}
-                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[#730321]"
+                className="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-[var(--wine)]"
               >
                 View shop order <ArrowRight className="size-4" />
               </Link>
@@ -198,10 +198,10 @@ export function EnrollmentRedemptionStatus({
           </div>
           {settlement ? (
             <div className="hidden shrink-0 text-right sm:block">
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[#776a6d]">
+              <p className="text-[10px] font-bold   text-[#776a6d]">
                 Settled
               </p>
-              <p className="text-xl font-extrabold tabular-nums text-[#730321]">
+              <p className="text-xl font-extrabold tabular-nums text-[var(--wine)]">
                 {settlement}
               </p>
             </div>

@@ -45,7 +45,7 @@ export function PlatformTenantsPage() {
         header: "Jeweller",
         render: (row) => (
           <div className="flex items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f7e9c9] text-xs font-bold text-[#730321]">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-[#f7e9c9] text-xs font-bold text-[var(--wine)]">
               {row.displayName.slice(0, 2).toUpperCase()}
             </span>
             <div>

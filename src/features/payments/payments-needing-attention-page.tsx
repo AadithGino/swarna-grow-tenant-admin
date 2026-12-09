@@ -13,6 +13,7 @@ import { Notice } from "@/src/components/admin-ui/detail-parts";
 import { useGetPaymentsNeedingAttentionQuery } from "@/src/store/api/admin-api";
 import { hasAnyPermission, hasPermission } from "@/src/lib/permissions";
 import { useAppSelector } from "@/src/store/hooks";
+import { shortRefsInText } from "@/src/lib/short-ref";
 
 function formatInr(paise: number) {
   return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
@@ -153,7 +154,7 @@ export function PaymentsNeedingAttentionPage() {
         row.transactionHref ? (
           <Button variant="outline" size="sm" className="rounded-lg" asChild>
             <Link href={row.transactionHref}>
-              {row.transactionLabel ?? "Open"} <ExternalLink className="size-3.5" />
+              {shortRefsInText(row.transactionLabel) || "Open"} <ExternalLink className="size-3.5" />
             </Link>
           </Button>
         ) : null,
@@ -164,7 +165,7 @@ export function PaymentsNeedingAttentionPage() {
     return (
       <PageHeader
         title="Payments needing attention"
-        description="You need online store or digital metals read access to view this queue."
+        description="You need access to the online store or digital gold to see this list."
       />
     );
   }
@@ -175,7 +176,7 @@ export function PaymentsNeedingAttentionPage() {
         eyebrow="Money"
         icon={AlertTriangle}
         title="Payments needing attention"
-        description="Store checkout and digital-metal buy exceptions in one queue. Refund obligations stay separate per domain — open the linked transaction to resolve."
+        description="Store and digital gold payments that need a decision, such as late or duplicate payments. Open one to refund or keep it."
         actions={
           canEcom ? (
             <Button variant="outline" asChild className="rounded-xl">

@@ -61,7 +61,7 @@ export function PlanSchedulePreviewPanel({
           ))}
         </dl>
         <p className="font-medium">{oneTimeBonusLabel(summary.oneTimeRules)}</p>
-        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Bonus credit dates</p>
+        <p className="text-xs font-semibold   text-muted-foreground">Bonus credit dates</p>
         <ol className="max-h-48 overflow-y-auto rounded-xl border">
           {summary.oneTimeSchedule.map(({ period, dueDate }) => (
             <li key={period} className="flex justify-between gap-2 border-b px-3 py-2 last:border-0">
@@ -78,7 +78,7 @@ export function PlanSchedulePreviewPanel({
     return (
       <div className="space-y-3 text-sm">
         <div className="rounded-xl border bg-[#faf7f5] p-3">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+          <p className="text-xs font-bold   text-[var(--gold)]">
             Free window
           </p>
           <p className="mt-1 font-medium">
@@ -91,8 +91,8 @@ export function PlanSchedulePreviewPanel({
           </p>
         </div>
         {summary.cappedPhase ? (
-          <div className="rounded-xl border bg-[#fff8e8] p-3">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#9a6f2a]">
+          <div className="rounded-xl border bg-[var(--gold-tint)] p-3">
+            <p className="text-xs font-bold   text-[var(--gold)]">
               Capped phase
             </p>
             <p className="mt-1 font-medium">

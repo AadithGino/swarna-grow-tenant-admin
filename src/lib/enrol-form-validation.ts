@@ -1,4 +1,5 @@
 import { money } from "@/src/lib/format";
+import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import type { SchemePlan } from "@/src/types/domain";
 
 function amountToPaise(rupees: number): number {
@@ -24,6 +25,7 @@ export function validateEnrolAmount(
   if (!Number.isFinite(amountRupee) || amountRupee <= 0) {
     return "Enter an installment amount greater than zero.";
   }
+  if (rupeesInputToPaiseExact(amountRupee) == null) return "Enter the amount with at most 2 decimal places.";
   const paise = amountToPaise(amountRupee);
 
   if (plan.amountMode === "JEWELLER_FIXED" && plan.fixedAmount != null) {

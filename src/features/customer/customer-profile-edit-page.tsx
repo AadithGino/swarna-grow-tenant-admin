@@ -46,6 +46,10 @@ export function CustomerProfileEditPage() {
       toast.error("Enter your full name");
       return;
     }
+    if (address.trim().length < 3) {
+      toast.error("Address needs at least 3 characters");
+      return;
+    }
     try {
       await updateProfile({
         name: name.trim(),
