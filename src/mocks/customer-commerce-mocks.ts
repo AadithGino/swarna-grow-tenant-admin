@@ -746,6 +746,17 @@ export function customerCommerceMock({
     if (!metalsOn) return { data: { ...demoDmCapability, enabled: false, active: false, canViewHoldings: false, canViewHistory: false, canPlaceNewBuy: false, canPlaceNewSell: false } };
     return { data: demoDmCapability };
   }
+  if (url === "/app/digital-metals/rates") {
+    const items = (["GOLD", "SILVER"] as const).map((metal) => ({
+      metal,
+      finenessPpm: 999_000,
+      buyRatePerGramPaise: DEMO_DM_RATES[metal].buy,
+      sellRatePerGramPaise: DEMO_DM_RATES[metal].sell,
+      effectiveAt: new Date().toISOString(),
+      status: "OK",
+    }));
+    return { data: { items: metalsOn ? items : [] } };
+  }
   if (url === "/app/digital-metals/portfolio") {
     // Mock-only: `?modules=all-new` previews a customer who hasn't bought any digital metal yet.
     if (demoModulePresetRaw() === "all-new") return { data: { ...portfolio(), items: [] } };

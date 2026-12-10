@@ -485,6 +485,14 @@ const mockBaseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryErro
       implementationPhase: 9,
     });
   }
+  if (url === "/app/digital-metals/rates") {
+    return ok({
+      items: [
+        { metal: "GOLD", finenessPpm: 999000, buyRatePerGramPaise: 784_050, sellRatePerGramPaise: 761_000, effectiveAt: new Date().toISOString(), status: "OK" },
+        { metal: "SILVER", finenessPpm: 999000, buyRatePerGramPaise: 9_820, sellRatePerGramPaise: 9_340, effectiveAt: new Date().toISOString(), status: "OK" },
+      ],
+    });
+  }
   if (url === "/app/digital-metals/portfolio") {
     return ok({
       items: [
@@ -1986,6 +1994,13 @@ export const customerApi = createApi({
       query: () => "/app/digital-metals/portfolio",
       providesTags: ["DigitalMetalsPortfolio"],
     }),
+    /** Today's buy and sell price. Does not depend on the customer holding any metal. */
+    getCustomerDigitalMetalsRates: builder.query<
+      { items: import("@/src/lib/customer-metal-rates").CustomerMetalRate[] },
+      void
+    >({
+      query: () => "/app/digital-metals/rates",
+    }),
     getCustomerDigitalMetalsPassbook: builder.query<
       {
         items: Record<string, unknown>[];
@@ -2648,6 +2663,7 @@ export const {
   useCustomerLogoutMutation,
   useGetCustomerDigitalMetalsCapabilityQuery,
   useGetCustomerDigitalMetalsPortfolioQuery,
+  useGetCustomerDigitalMetalsRatesQuery,
   useGetCustomerDigitalMetalsPassbookQuery,
   useGetCustomerDigitalMetalsStatementQuery,
   useGetCustomerDigitalMetalsDocumentQuery,

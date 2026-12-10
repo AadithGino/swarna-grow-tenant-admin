@@ -62,6 +62,14 @@ vi.mock("@/src/store/api/customer-api", () => ({
     },
     isLoading: false,
   }),
+  useGetCustomerDigitalMetalsRatesQuery: () => ({
+    data: {
+      items: [
+        { metal: "GOLD", finenessPpm: 999000, buyRatePerGramPaise: 1316000, sellRatePerGramPaise: 1290000, effectiveAt: null, status: "OK" },
+        { metal: "SILVER", finenessPpm: 999000, buyRatePerGramPaise: 17000, sellRatePerGramPaise: 16700, effectiveAt: null, status: "OK" },
+      ],
+    },
+  }),
   useGetCustomerDigitalMetalsPassbookQuery: () => ({
     data: { items: [], meta: { hasMore: false, nextCursor: null, limit: 15 } },
     isLoading: false,
@@ -81,5 +89,11 @@ describe("customer portfolio UI", () => {
     expect(screen.getByTestId("customer-dm-asset-GOLD-999000")).toBeTruthy();
     expect(screen.getByTestId("customer-dm-asset-SILVER-999000")).toBeTruthy();
     expect(screen.getByTestId("customer-dm-quick-actions")).toBeTruthy();
+  });
+
+  it("shows today's buy and sell price for gold and silver", () => {
+    render(<CustomerDigitalMetalsPage />);
+    const rates = screen.getByTestId("customer-metal-rates").textContent ?? "";
+    for (const price of ["13,160.00", "12,900.00", "170.00", "167.00"]) expect(rates).toContain(price);
   });
 });

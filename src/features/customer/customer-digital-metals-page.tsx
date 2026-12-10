@@ -49,6 +49,7 @@ import {
   dmAssetName,
 } from "@/src/features/customer/customer-digital-metals-shared";
 import { ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { CustomerMetalRates } from "@/src/features/customer/customer-metal-rates";
 import { CustomerGoldLeaseHomeCard } from "@/src/features/customer/customer-gold-lease-pages";
 
 type DigitalMetalsBlocker = { code: string; message: string };
@@ -235,6 +236,7 @@ export function CustomerDigitalMetalsPage() {
           </div>
         ) : null}
       </section>
+      <CustomerMetalRates className="mt-3" />
       <div className="mt-4">
         <CustomerDmQuickActionGrid actions={quickActions} />
       </div>

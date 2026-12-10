@@ -58,6 +58,7 @@ import { useCustomerKycEnabled } from "@/src/lib/customer-kyc-enabled";
 import { useCustomerDigitalMetalsVisible } from "@/src/lib/customer-digital-metals-visible";
 import { aggregatePortfolioValuation } from "@/src/lib/digital-metals-portfolio-summary";
 import { formatInrFromPaise, ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { CustomerMetalRates } from "@/src/features/customer/customer-metal-rates";
 import { CustomerHomeStorefront } from "@/src/features/customer/customer-home-storefront";
 import { EcommerceCatalogImage } from "@/src/features/ecommerce/ecommerce-catalog-image";
 import { buildShopOrderTimeline } from "@/src/features/customer/customer-shop-order-progress";
@@ -362,12 +363,6 @@ export function CustomerHomePage() {
       up: goldMovement >= 0,
     });
   }
-  if (metalsOn) {
-    const goldRate = metals.gold?.estimatedSaleValue?.ratePerGramPaise;
-    const silverRate = metals.silver?.estimatedSaleValue?.ratePerGramPaise;
-    if (goldRate) rateCells.push({ label: "24K sell", value: formatInrFromPaise(goldRate) });
-    if (silverRate) rateCells.push({ label: "Silver sell", value: formatInrFromPaise(silverRate) });
-  }
 
   const banners = ((homeBanners?.items ?? []) as CustomerPromoBanner[]).filter((b) => b.title);
 
@@ -559,6 +554,11 @@ export function CustomerHomePage() {
               </p>
             </div>
           ))}
+        </Link>
+      ) : null}
+      {metalsOn ? (
+        <Link href={customerPath(tenantSlug, "digital-metals")} className="mt-2.5 block">
+          <CustomerMetalRates />
         </Link>
       ) : null}
 
