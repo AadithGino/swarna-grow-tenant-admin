@@ -141,6 +141,10 @@ const SettingsPage = dynamic(
     import("@/src/features/settings/settings-page").then((m) => m.SettingsPage),
   options,
 );
+const AiraSellQuotesPage = dynamic(
+  () => import("@/src/features/aira/aira-sell-quotes-page").then((m) => m.AiraSellQuotesPage),
+  options,
+);
 const GoldLeaseOverviewPage = dynamic(
   () => import("@/src/features/gold-lease/gold-lease-pages").then((m) => m.GoldLeaseOverviewPage),
   options,
@@ -646,6 +650,9 @@ export function PortalRouter({ slug }: { slug: string[] }) {
       break;
     case "support":
       page = <SupportPage />;
+      break;
+    case "sell-quotes":
+      page = <AiraSellQuotesPage />;
       break;
     case "audit":
       page = <AuditPage />;

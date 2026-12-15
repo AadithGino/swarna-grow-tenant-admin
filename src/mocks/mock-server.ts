@@ -2677,6 +2677,21 @@ export async function mockRequest<T>({
     case "homeBanners":
     case "shopBanners":
       return { __contract: true, payload: { items: [] } } as T;
+    case "autoRates":
+    case "putAutoRates": {
+      const off = { enabled: false, notify: false, adjustment: { type: "NONE", bps: 0, paisePerGram: 0 } };
+      return {
+        __contract: true,
+        payload: {
+          settings: { scheme: off, ecommerce: { ...off, purities: ["18K", "22K"] } },
+          board: null,
+          preview: { scheme: null, ecommerce: [] },
+          lastAuto: { scheme: null, ecommerce: { "18K": null, "22K": null } },
+          unsupported: { ecommerce: ["24K"] },
+          applied: null,
+        },
+      } as T;
+    }
     case "ecommerceGoldRatesCurrent":
       return {
         __contract: true,

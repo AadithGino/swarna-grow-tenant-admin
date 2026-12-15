@@ -10,7 +10,10 @@ import {
   IdCard,
   IndianRupee,
   ShoppingBag,
+  Coins,
   Gift,
+  HandCoins,
+  Scale,
   Wallet,
   Volume2,
   VolumeX,
@@ -36,7 +39,20 @@ const ICON: Record<StaffNotificationType, typeof Bell> = {
   KYC_SUBMITTED: IdCard,
   REDEMPTION_REQUESTED: Gift,
   CASH_HANDOVER_SUBMITTED: Wallet,
+  DIGITAL_METAL_PURCHASE: Coins,
+  DIGITAL_METAL_SELL: HandCoins,
+  WALLET_REDEMPTION_REQUESTED: Gift,
+  DIGITAL_METAL_REDEMPTION_CHARGE_PAID: IndianRupee,
+  GOLD_LEASE_STARTED: Scale,
+  AIRA_SELL_QUOTE: HandCoins,
 };
+
+const PAYMENT_TOAST_TYPES = new Set<StaffNotificationType>([
+  "ONLINE_PAYMENT_RECEIVED",
+  "STORE_ORDER_PAID",
+  "DIGITAL_METAL_PURCHASE",
+  "DIGITAL_METAL_REDEMPTION_CHARGE_PAID",
+]);
 
 /** Alerts that pop up as a toast (with the chime) as well as landing in the bell. */
 const TOAST_TYPES = new Set<StaffNotificationType>(["SUPPORT_TICKET_NEW", "SUPPORT_TICKET_REPLY"]);
@@ -128,7 +144,7 @@ export function NotificationBell() {
       onStatus: setLive,
       onNotification: (row) => {
         void refetch();
-        const loud = TOAST_TYPES.has(row.type) || (prefs.current.paymentToasts && (row.type === "ONLINE_PAYMENT_RECEIVED" || row.type === "STORE_ORDER_PAID"));
+        const loud = TOAST_TYPES.has(row.type) || (prefs.current.paymentToasts && PAYMENT_TOAST_TYPES.has(row.type));
         if (!loud) return;
         if (prefs.current.sound) playAlertChime();
         toast(row.title, {

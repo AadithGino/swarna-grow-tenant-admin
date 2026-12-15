@@ -82,6 +82,7 @@ export const NAV_PERMISSIONS: Record<string, string[]> = {
   "/digital-metals/payment-exceptions": ["digital-metals.read"],
   "/digital-metals/settings": ["digital-metals.read"],
   "/digital-metals/rates": ["digital-metals.read"],
+  "/sell-quotes": ["customer.read"],
 };
 
 export function canAccessRoute(

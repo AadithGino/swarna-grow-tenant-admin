@@ -2765,6 +2765,7 @@ export const adaptGoldHistory = (
     branch: string;
     isSetForToday: boolean;
     enteredBy?: string;
+    sourceKind?: string;
   };
   history: {
     id: string;
@@ -2773,6 +2774,8 @@ export const adaptGoldHistory = (
     enteredBy: string;
     branch: string;
     movement?: number | null;
+    sourceKind?: string;
+    marketRatePerGram?: number | null;
   }[];
   page: ListPageMeta;
 } => {
@@ -2786,6 +2789,8 @@ export const adaptGoldHistory = (
         enteredBy: string;
         branch: string;
         movement?: number | null;
+        sourceKind?: string;
+        marketRatePerGram?: number | null;
       }[],
       page: mergePageMeta(raw),
     };
@@ -2812,6 +2817,9 @@ export const adaptGoldHistory = (
         x.branch?.name ??
         (branchName(x) !== "—" ? branchName(x) : "All branches"),
       movement,
+      sourceKind: typeof x.sourceKind === "string" ? x.sourceKind : "MANUAL",
+      marketRatePerGram:
+        x.marketRatePerGramPaise != null ? Number(x.marketRatePerGramPaise) / 100 : null,
     };
   });
   const istToday = new Date().toLocaleDateString("en-CA", {
@@ -2824,6 +2832,7 @@ export const adaptGoldHistory = (
     branch: latest?.branch ?? "All branches",
     isSetForToday: latest?.effectiveDate === istToday,
     enteredBy: latest?.enteredBy,
+    sourceKind: latest?.sourceKind,
   };
   const meta = contractMeta(raw);
   return {

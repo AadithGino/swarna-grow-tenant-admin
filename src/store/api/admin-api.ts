@@ -54,6 +54,11 @@ import type { FetchBaseQueryMeta } from "@reduxjs/toolkit/query";
 import { businessTodayYmd } from "@/src/lib/list-date-range";
 import { mockRequest } from "@/src/mocks/mock-server";
 import type {
+  AutoRatePutBody,
+  AutoRateSectionKey,
+  AutoRatesState,
+} from "@/src/types/auto-rates";
+import type {
   CashHandover,
   CashHandoverDetail,
   Customer,
@@ -430,6 +435,7 @@ export const adminApi = createApi({
     "Ecommerce",
     "DigitalMetals",
     "GoldLease",
+    "AiraSellQuote",
     "Assistant",
   ],
   endpoints: (builder) => ({
@@ -2183,6 +2189,33 @@ export const adminApi = createApi({
           notification?: Record<string, unknown>;
         },
       invalidatesTags: ["GoldRate", "Dashboard"],
+    }),
+    getAutoRates: builder.query<AutoRatesState, AutoRateSectionKey>({
+      query: (section) => ({
+        url:
+          section === "scheme"
+            ? "/admin/gold-rate/auto"
+            : "/admin/ecommerce/gold-rates/auto",
+        mockKey: "autoRates",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as AutoRatesState,
+      providesTags: ["GoldRate", "Ecommerce"],
+    }),
+    putAutoRates: builder.mutation<
+      AutoRatesState,
+      { section: AutoRateSectionKey; body: AutoRatePutBody }
+    >({
+      query: ({ section, body }) => ({
+        url:
+          section === "scheme"
+            ? "/admin/gold-rate/auto"
+            : "/admin/ecommerce/gold-rates/auto",
+        method: "PUT",
+        body,
+        mockKey: "putAutoRates",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as AutoRatesState,
+      invalidatesTags: ["GoldRate", "Ecommerce", "Dashboard"],
     }),
     getGoldRateNotifications: builder.query<
       { items: Record<string, unknown>[]; meta: Record<string, unknown> },
@@ -6816,8 +6849,40 @@ export const adminApi = createApi({
       transformResponse: (raw) => contractPayload(raw) as { line: GoldLeaseLine; lease: GoldLeaseDetail },
       invalidatesTags: ["GoldLease", "DigitalMetals", "Customer"],
     }),
+    listAiraSellQuotes: builder.query<
+      { quotes: AiraSellQuoteRow[] },
+      { status?: "NEW" | "CONTACTED" } | void
+    >({
+      query: (params) => ({ url: "/admin/aira/sell-quotes", params: params ?? {}, mockKey: "airaSellQuotes" }),
+      transformResponse: (raw) => contractPayload(raw) as { quotes: AiraSellQuoteRow[] },
+      providesTags: ["AiraSellQuote"],
+    }),
+    contactAiraSellQuote: builder.mutation<AiraSellQuoteRow, string>({
+      query: (quoteId) => ({
+        url: `/admin/aira/sell-quotes/${encodeURIComponent(quoteId)}/contact`,
+        method: "POST",
+        mockKey: "contactAiraSellQuote",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as AiraSellQuoteRow,
+      invalidatesTags: ["AiraSellQuote"],
+    }),
   }),
 });
+
+type AiraSellQuoteRow = {
+  id: string;
+  mobile: string;
+  grams: number;
+  rateDate: string;
+  ratePerGramRupees: number;
+  goldValueRupees: string;
+  serviceChargePercent: number;
+  serviceChargeRupees: string;
+  payoutRupees: string;
+  status: "NEW" | "CONTACTED";
+  createdAt: string;
+  contactedAt: string | null;
+};
 
 export const {
   useLoginMutation,
@@ -6902,6 +6967,8 @@ export const {
   useGetGoldRateCurrentQuery,
   useGetGoldRatesQuery,
   useGetGoldRateNotificationsQuery,
+  useGetAutoRatesQuery,
+  usePutAutoRatesMutation,
   useAddGoldRateMutation,
   useGetReportsQuery,
   useGetPlansQuery,
@@ -7203,4 +7270,6 @@ export const {
   useCloseGoldLeaseMutation,
   useListGoldLeaseReturnsDueQuery,
   useCreditGoldLeaseLineMutation,
+  useListAiraSellQuotesQuery,
+  useContactAiraSellQuoteMutation,
 } = adminApi;

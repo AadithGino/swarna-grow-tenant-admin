@@ -14,6 +14,7 @@ export const PORTAL_SECTIONS = new Set([
   "schemes",
   "staff-branches",
   "support",
+  "sell-quotes",
   "audit",
   "settings",
   "ecommerce",

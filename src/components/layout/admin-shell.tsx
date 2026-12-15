@@ -132,6 +132,8 @@ type NavItem = {
   match?: string[];
   /** Custom Gold Lease module: shown only when the server says the tenant has it. */
   goldLease?: boolean;
+  /** Aira Gold website sell quotes. Shown only for tenant AIRA. */
+  aira?: boolean;
   /** Only shown when "Show advanced tools" is on (Digital gold settings). */
   advanced?: boolean;
 };
@@ -154,7 +156,10 @@ const groups: NavGroup[] = [
   {
     id: "overview",
     label: "Overview",
-    items: [{ label: "Dashboard", href: "/", icon: LayoutDashboard, exact: true }],
+    items: [
+      { label: "Dashboard", href: "/", icon: LayoutDashboard, exact: true },
+      { label: "Sell quotes", href: "/sell-quotes", icon: HandCoins, aira: true },
+    ],
   },
   {
     id: "customers",
@@ -367,6 +372,7 @@ function Navigation({
 }) {
   const pathname = useBrowserPathname();
   const user = useAppSelector((s) => s.session.session?.user);
+  const tenantCode = useAppSelector((s) => s.session.session?.tenant?.tenantCode);
   const badges = useNavBadges();
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
   const digitalMetalsNav = useDigitalMetalsWorkspaceNavVisible();
@@ -400,6 +406,7 @@ function Navigation({
         }
         const items = group.items.filter((item) => {
           if (item.goldLease && !goldLeaseNav.visible) return false;
+          if (item.aira && tenantCode !== "AIRA") return false;
           if (item.advanced && !dmAdvanced) return false;
           if (!schemesEnabled && SCHEME_NAV_HREFS.has(item.href)) return false;
           return canAccessRoute(item.href, user);

@@ -64,6 +64,8 @@ import {
 import { StatusBadge } from "@/src/components/common/status-badge";
 import { CursorPagination } from "@/src/components/common/cursor-pagination";
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
+import { AutoRateCard } from "@/src/features/rates/auto-rate-card";
+import { RateSourceBadge } from "@/src/features/rates/rate-source-badge";
 
 function trendLabel(row: {
   effectiveDate?: string | null;
@@ -163,8 +165,9 @@ export function GoldRatesPage() {
     ),
   );
   const currentEntry = latest[currentIndex] as
-    | { enteredBy?: string; branch?: string }
+    | { enteredBy?: string; branch?: string; sourceKind?: string }
     | undefined;
+  const currentSourceKind = currentEntry?.sourceKind ?? historyCurrent?.sourceKind;
   const current = {
     ratePerGram:
       liveCurrent?.ratePerGram ?? historyCurrent?.ratePerGram ?? 0,
@@ -392,9 +395,16 @@ export function GoldRatesPage() {
         <HeroStat
           label="Last set"
           value={formatEffective(current.effectiveAt)}
-          detail={current.enteredBy !== "—" ? `by ${current.enteredBy}` : undefined}
+          detail={
+            currentSourceKind === "AKGSMA_AUTO"
+              ? "Automatically from the AKGSMA board"
+              : current.enteredBy !== "—"
+                ? `by ${current.enteredBy}`
+                : undefined
+          }
         />
       </SectionHero>
+      <AutoRateCard section="scheme" />
       <Surface title="Rate trend" description="Last 14 rates">
         <div className="h-[260px] p-5">
           {trend.length === 0 ? (
@@ -460,7 +470,16 @@ export function GoldRatesPage() {
               render: (r) => <strong>{money(r.ratePerGram)}</strong>,
             },
             { key: "branch", header: "Applies to", render: (r) => r.branch },
-            { key: "by", header: "Entered by", render: (r) => r.enteredBy },
+            {
+              key: "source",
+              header: "Source",
+              render: (r) => <RateSourceBadge kind={r.sourceKind} />,
+            },
+            {
+              key: "by",
+              header: "Entered by",
+              render: (r) => (r.sourceKind === "AKGSMA_AUTO" ? "AKGSMA board" : r.enteredBy),
+            },
             {
               key: "diff",
               header: "Change",

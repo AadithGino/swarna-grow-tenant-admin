@@ -38,6 +38,8 @@ import { ecommerceGoldRateNotificationPreview } from "@/src/lib/gold-rate-notifi
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
 import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import { MoneyInput } from "@/src/components/common/amount-inputs";
+import { AutoRateCard } from "@/src/features/rates/auto-rate-card";
+import { RateSourceBadge } from "@/src/features/rates/rate-source-badge";
 
 export function EcommerceGoldRatesPage() {
   const current = useGetEcommerceGoldRatesCurrentQuery();
@@ -190,6 +192,7 @@ export function EcommerceGoldRatesPage() {
       />
       <EcommerceStoreSettingsTabs />
       {!entitled ? <Notice tone="amber">{disabledMessage}</Notice> : null}
+      {entitled ? <AutoRateCard section="ecommerce" /> : null}
       <div className="grid gap-4 sm:grid-cols-3">
         {rateRows.map((row) => {
           const set = Boolean(row.ratePerGram?.amountDisplay);
@@ -209,7 +212,11 @@ export function EcommerceGoldRatesPage() {
               <span aria-hidden className="absolute -right-8 -top-8 size-28 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.75),transparent_70%)]" />
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-sm font-extrabold text-[#7a4f0e] shadow-sm">{row.purity}</span>
-                <span className="text-xs font-semibold text-[var(--gold)] opacity-0 transition-opacity group-hover:opacity-100">Update</span>
+                {row.sourceKind === "AKGSMA_AUTO" ? (
+                  <RateSourceBadge kind={row.sourceKind} />
+                ) : (
+                  <span className="text-xs font-semibold text-[var(--gold)] opacity-0 transition-opacity group-hover:opacity-100">Update</span>
+                )}
               </div>
               <p className="mt-4 text-[0.8rem] font-medium text-[#8a6a3a]">Per gram</p>
               <p className={`text-[1.9rem] font-extrabold tabular-nums tracking-tight ${set ? "text-[#3d2508]" : "text-[#b59a6e]"}`}>
@@ -251,7 +258,8 @@ export function EcommerceGoldRatesPage() {
                   <span className="inline-flex rounded-md bg-[#fbf1dc] px-2 py-0.5 text-xs font-bold text-[#7a4f0e]">{row.purity}</span>
                   <span className="font-semibold tabular-nums text-[#28161a]">{row.ratePerGram?.amountDisplay ?? row.ratePerGram ?? "—"}</span>
                 </span>
-                <span className="text-xs text-[#857a7d]">
+                <span className="flex items-center gap-2 text-xs text-[#857a7d]">
+                  <RateSourceBadge kind={row.sourceKind} />
                   {row.effectiveAt ? new Date(row.effectiveAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : "—"}
                 </span>
               </li>

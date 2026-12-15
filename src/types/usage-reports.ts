@@ -145,7 +145,13 @@ export type StaffNotificationType =
   | "STORE_ORDER_PAID"
   | "KYC_SUBMITTED"
   | "REDEMPTION_REQUESTED"
-  | "CASH_HANDOVER_SUBMITTED";
+  | "CASH_HANDOVER_SUBMITTED"
+  | "DIGITAL_METAL_PURCHASE"
+  | "DIGITAL_METAL_SELL"
+  | "WALLET_REDEMPTION_REQUESTED"
+  | "DIGITAL_METAL_REDEMPTION_CHARGE_PAID"
+  | "GOLD_LEASE_STARTED"
+  | "AIRA_SELL_QUOTE";
 
 /** One alert in the admin bell. */
 export type StaffNotification = {
