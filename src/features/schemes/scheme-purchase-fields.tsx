@@ -1,13 +1,19 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MoneyInput, PercentInput } from "@/src/components/common/amount-inputs";
 import { FieldLabel } from "@/src/components/common/page-parts";
 import { FormSection, ToggleRow } from "./plan-builder-ui";
 import { money } from "@/src/lib/format";
 import type { SchemePurchaseRules } from "./plan-builder-form";
-import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+import { bpsToPercentText, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
+
+function paiseToText(paise: number | undefined): string {
+  if (paise == null) return "";
+  return bpsToPercentText(paise);
+}
 
 export function SchemePurchaseFields({ rules, onChange, gold, locked }: {
   rules?: SchemePurchaseRules;
@@ -16,6 +22,40 @@ export function SchemePurchaseFields({ rules, onChange, gold, locked }: {
   locked: boolean;
 }) {
   const waiver = rules?.makingChargeWaiver;
+  const [waiverPercentText, setWaiverPercentText] = useState(() =>
+    waiver?.kind === "PERCENT" ? bpsToPercentText(waiver.basisPoints) : "",
+  );
+  const [waiverAmountText, setWaiverAmountText] = useState(() =>
+    waiver?.kind === "FIXED" ? paiseToText(waiver.amountPaise) : "",
+  );
+  const [waiverCapText, setWaiverCapText] = useState(() => paiseToText(rules?.waiverCapPaise));
+
+  useEffect(() => {
+    if (waiver?.kind === "PERCENT") {
+      const parsed = waiverPercentText === "" ? 0 : rupeesInputToPaiseExact(waiverPercentText);
+      if (parsed !== waiver.basisPoints) setWaiverPercentText(bpsToPercentText(waiver.basisPoints));
+    } else if (waiverPercentText !== "") {
+      setWaiverPercentText("");
+    }
+  }, [waiver?.kind, waiver?.kind === "PERCENT" ? waiver.basisPoints : null]);
+
+  useEffect(() => {
+    if (waiver?.kind === "FIXED") {
+      const parsed = waiverAmountText === "" ? 0 : rupeesInputToPaiseExact(waiverAmountText);
+      if (parsed !== waiver.amountPaise) setWaiverAmountText(paiseToText(waiver.amountPaise));
+    } else if (waiverAmountText !== "") {
+      setWaiverAmountText("");
+    }
+  }, [waiver?.kind, waiver?.kind === "FIXED" ? waiver.amountPaise : null]);
+
+  useEffect(() => {
+    if (rules?.waiverCapPaise === undefined) {
+      if (waiverCapText !== "") setWaiverCapText("");
+    } else {
+      const parsed = rupeesInputToPaiseExact(waiverCapText);
+      if (parsed !== rules.waiverCapPaise) setWaiverCapText(paiseToText(rules.waiverCapPaise));
+    }
+  }, [rules?.waiverCapPaise]);
   const honour = waiver?.kind === "FULL" ? "Full making-charge waiver"
     : waiver?.kind === "PERCENT" ? `${waiver.basisPoints / 100}% off making charges`
     : waiver?.kind === "FIXED" ? `${money(waiver.amountPaise / 100)} off making charges` : undefined;
@@ -80,18 +120,54 @@ export function SchemePurchaseFields({ rules, onChange, gold, locked }: {
           </div>
           {waiver?.kind === "PERCENT" && <label className="block text-sm">
             Waiver percentage
-            <Input type="number" min={0.01} max={100} step={0.01} value={waiver.basisPoints / 100}
-              onChange={(e) => { const bps = e.target.value === "" ? 0 : rupeesInputToPaiseExact(e.target.value); if (bps != null) set({ makingChargeWaiver: { kind: "PERCENT", basisPoints: bps } }); }} />
+            <PercentInput
+              value={waiverPercentText}
+              disabled={locked}
+              placeholder="50"
+              aria-label="Waiver percentage"
+              onValueChange={(v) => {
+                setWaiverPercentText(v);
+                if (v === "") {
+                  set({ makingChargeWaiver: { kind: "PERCENT", basisPoints: 0 } });
+                  return;
+                }
+                const bps = rupeesInputToPaiseExact(v);
+                if (bps != null) set({ makingChargeWaiver: { kind: "PERCENT", basisPoints: bps } });
+              }}
+            />
           </label>}
           {waiver?.kind === "FIXED" && <label className="block text-sm">
             Waiver amount (₹)
-            <Input type="number" min={0.01} step={0.01} value={waiver.amountPaise / 100}
-              onChange={(e) => { const paise = e.target.value === "" ? 0 : rupeesInputToPaiseExact(e.target.value); if (paise != null) set({ makingChargeWaiver: { kind: "FIXED", amountPaise: paise } }); }} />
+            <MoneyInput
+              value={waiverAmountText}
+              disabled={locked}
+              placeholder="100"
+              aria-label="Waiver amount"
+              onValueChange={(v) => {
+                setWaiverAmountText(v);
+                if (v === "") {
+                  set({ makingChargeWaiver: { kind: "FIXED", amountPaise: 0 } });
+                  return;
+                }
+                const paise = rupeesInputToPaiseExact(v);
+                if (paise != null) set({ makingChargeWaiver: { kind: "FIXED", amountPaise: paise } });
+              }}
+            />
           </label>}
           {waiver && <label className="block text-sm">
             Total waiver cap (₹, optional)
-            <Input type="number" min={0.01} step={0.01} value={rules.waiverCapPaise === undefined ? "" : rules.waiverCapPaise / 100}
-              onChange={(e) => { if (e.target.value === "") return set({ waiverCapPaise: undefined }); const paise = rupeesInputToPaiseExact(e.target.value); if (paise != null) set({ waiverCapPaise: paise }); }} />
+            <MoneyInput
+              value={waiverCapText}
+              disabled={locked}
+              placeholder="Optional"
+              aria-label="Total waiver cap"
+              onValueChange={(v) => {
+                setWaiverCapText(v);
+                if (v === "") return set({ waiverCapPaise: undefined });
+                const paise = rupeesInputToPaiseExact(v);
+                if (paise != null) set({ waiverCapPaise: paise });
+              }}
+            />
           </label>}
           {honour && <p className="rounded-xl border bg-muted/30 p-3 text-sm">
             {honour}{rules.waiverCapPaise ? ` · Up to ${money(rules.waiverCapPaise / 100)} total` : ""}

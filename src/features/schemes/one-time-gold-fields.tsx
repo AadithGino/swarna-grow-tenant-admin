@@ -1,8 +1,17 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { MoneyInput, WeightInput } from "@/src/components/common/amount-inputs";
 import { FieldLabel } from "@/src/components/common/page-parts";
+import { gramsInputToMgExact, rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 import type { OneTimeGoldRules } from "@/src/types/one-time-gold";
+
+function formatValueForBasis(basis: OneTimeGoldRules["basis"], value: number): string {
+  if (!value) return "";
+  if (basis === "FIXED_WEIGHT_MG") return String(value / 1000);
+  if (basis === "RUPEE_PAISE") return String(value / 100);
+  return String(value);
+}
 
 export function OneTimeGoldFields({ rules, disabled, onChange }: {
   rules: OneTimeGoldRules;
@@ -10,7 +19,22 @@ export function OneTimeGoldFields({ rules, disabled, onChange }: {
   onChange: (rules: OneTimeGoldRules) => void;
 }) {
   const id = useId();
-  const units = rules.basis === "FIXED_WEIGHT_MG" ? 1000 : rules.basis === "RUPEE_PAISE" ? 100 : 1;
+  const [valueText, setValueText] = useState(() => formatValueForBasis(rules.basis, rules.value));
+
+  useEffect(() => {
+    const parsed =
+      rules.basis === "FIXED_WEIGHT_MG"
+        ? gramsInputToMgExact(valueText)
+        : rules.basis === "RUPEE_PAISE"
+          ? rupeesInputToPaiseExact(valueText)
+          : valueText.trim() === ""
+            ? 0
+            : Number(valueText);
+    if ((parsed ?? 0) !== rules.value) {
+      setValueText(formatValueForBasis(rules.basis, rules.value));
+    }
+  }, [rules.basis, rules.value]);
+
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
@@ -26,7 +50,10 @@ export function OneTimeGoldFields({ rules, disabled, onChange }: {
       </div>
       <div>
         <FieldLabel htmlFor={`${id}-basis`}>Calculate bonus as</FieldLabel>
-        <Select value={rules.basis} disabled={disabled} onValueChange={(basis: OneTimeGoldRules["basis"]) => onChange({ ...rules, basis, value: 0 })}>
+        <Select value={rules.basis} disabled={disabled} onValueChange={(basis: OneTimeGoldRules["basis"]) => {
+          setValueText("");
+          onChange({ ...rules, basis, value: 0 });
+        }}>
           <SelectTrigger id={`${id}-basis`} className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="PRINCIPAL_PERCENT">Percentage of principal gold</SelectItem>
@@ -47,8 +74,48 @@ export function OneTimeGoldFields({ rules, disabled, onChange }: {
       </div>}
       <div>
         <FieldLabel htmlFor={`${id}-value`}>Bonus ({rules.basis === "PRINCIPAL_PERCENT" ? "%" : rules.basis === "FIXED_WEIGHT_MG" ? "g" : "₹"})</FieldLabel>
-        <Input id={`${id}-value`} type="number" min={1 / units} step={1 / units} disabled={disabled}
-          value={rules.value ? rules.value / units : ""} onChange={(event) => onChange({ ...rules, value: Math.round(Number(event.target.value) * units) })} />
+        {rules.basis === "FIXED_WEIGHT_MG" ? (
+          <WeightInput
+            id={`${id}-value`}
+            disabled={disabled}
+            value={valueText}
+            placeholder="0.500"
+            onValueChange={(v) => {
+              setValueText(v);
+              if (v === "") return onChange({ ...rules, value: 0 });
+              const mg = gramsInputToMgExact(v);
+              if (mg != null) onChange({ ...rules, value: mg });
+            }}
+          />
+        ) : rules.basis === "RUPEE_PAISE" ? (
+          <MoneyInput
+            id={`${id}-value`}
+            disabled={disabled}
+            value={valueText}
+            placeholder="500"
+            onValueChange={(v) => {
+              setValueText(v);
+              if (v === "") return onChange({ ...rules, value: 0 });
+              const paise = rupeesInputToPaiseExact(v);
+              if (paise != null) onChange({ ...rules, value: paise });
+            }}
+          />
+        ) : (
+          <Input
+            id={`${id}-value`}
+            type="number"
+            min={1}
+            max={100}
+            step={1}
+            disabled={disabled}
+            value={valueText}
+            onChange={(event) => {
+              const v = event.target.value;
+              setValueText(v);
+              onChange({ ...rules, value: v === "" ? 0 : Math.round(Number(v)) });
+            }}
+          />
+        )}
       </div>
     </div>
   );

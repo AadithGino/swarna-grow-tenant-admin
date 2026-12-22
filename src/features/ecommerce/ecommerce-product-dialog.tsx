@@ -123,10 +123,19 @@ function EcommerceProductDialogBody({
   const [conflictDraft, setConflictDraft] = useState<ProductFormInput | null>(null);
   const [discardDraftOpen, setDiscardDraftOpen] = useState(false);
   const [fetchProduct] = useLazyGetEcommerceProductQuery();
+  const [makingPercentText, setMakingPercentText] = useState(() =>
+    bpsToPercentText(form.makingPercentBps === "" ? null : Number(form.makingPercentBps)),
+  );
+  const [offerPercentText, setOfferPercentText] = useState(() =>
+    bpsToPercentText(form.offerPercentBps === "" ? null : Number(form.offerPercentBps)),
+  );
 
   useEffect(() => {
+    const next = productRowToFormInput(product, defaultTax);
     setEditorProduct(product ?? null);
-    setForm(productRowToFormInput(product, defaultTax));
+    setForm(next);
+    setMakingPercentText(bpsToPercentText(next.makingPercentBps === "" ? null : Number(next.makingPercentBps)));
+    setOfferPercentText(bpsToPercentText(next.offerPercentBps === "" ? null : Number(next.offerPercentBps)));
     setScheduleOrigins(productScheduleOriginsFromRow(product));
     setRecordVersion(product?.version ?? 1);
     setConflictDraft(null);
@@ -447,8 +456,11 @@ function EcommerceProductDialogBody({
               </FieldLabel>
               {form.makingChargeMode === "PERCENT_OF_GOLD" ? (
                 <PercentInput
-                  value={bpsToPercentText(form.makingPercentBps === "" ? null : Number(form.makingPercentBps))}
-                  onValueChange={(v) => patchForm({ makingPercentBps: percentTextToBpsText(v) })}
+                  value={makingPercentText}
+                  onValueChange={(v) => {
+                    setMakingPercentText(v);
+                    patchForm({ makingPercentBps: percentTextToBpsText(v) });
+                  }}
                   placeholder="12"
                   aria-label="Making charge percent"
                 />
@@ -607,8 +619,11 @@ function EcommerceProductDialogBody({
               <div>
                 <FieldLabel>Discount (%)</FieldLabel>
                 <PercentInput
-                  value={bpsToPercentText(form.offerPercentBps === "" ? null : Number(form.offerPercentBps))}
-                  onValueChange={(v) => patchForm({ offerPercentBps: percentTextToBpsText(v) })}
+                  value={offerPercentText}
+                  onValueChange={(v) => {
+                    setOfferPercentText(v);
+                    patchForm({ offerPercentBps: percentTextToBpsText(v) });
+                  }}
                   placeholder="10"
                   aria-label="Discount percent"
                 />
