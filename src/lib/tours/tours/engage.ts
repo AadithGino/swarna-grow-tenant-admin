@@ -26,14 +26,14 @@ export const ENGAGE_TOURS: Tour[] = [
   {
     id: "reports",
     title: "Run and export a report",
-    summary: "Collections, dues, enrolments, staff, maturity, gold liability and more.",
+    summary: "Collections, dues, enrolments, staff, maturity, gold liability, store sales, digital metals and more.",
     category: "engage",
     minutes: 2,
     startRoute: "/reports",
     keywords: ["report", "reports", "export report", "download report", "excel report", "collection report", "outstanding report", "staff report", "gold liability", "branch report", "monthly report"],
     steps: [
       nav("/reports", "Reports", "Engage & insight"),
-      { id: "filters", route: "/reports", section: "Report filters", title: "Choose the report", body: "Collection, outstanding, defaulters, enrolments, staff, branch, scheme, maturity, gold liability, cash handover, store sales and more." },
+      { id: "filters", route: "/reports", section: "Report filters", title: "Choose the report", body: "Collection, outstanding, defaulters, enrolments, staff, branch, scheme, maturity, gold liability, cash handover, store sales, digital metals trading, holdings and redemption, and more." },
       { id: "report", section: "Report filters", selector: "[role='combobox']", title: "Report type", body: "Pick the report here." },
       { id: "focus", section: "Report filters", text: "All showrooms", title: "Focus", body: "Narrow by showroom, plan or customer where the report supports it.", optional: true },
       { id: "period", section: "Report filters", text: "This month", title: "Period", body: "The date range for the report.", optional: true },

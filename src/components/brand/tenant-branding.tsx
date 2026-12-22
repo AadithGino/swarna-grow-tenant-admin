@@ -56,20 +56,40 @@ export function TenantBrandingProvider({ children }: { children: React.ReactNode
   return <TenantBrandingContext.Provider value={theme}>{children}</TenantBrandingContext.Provider>;
 }
 
-function ShopLogo({ branding, size }: { branding: ActiveBranding; size: number }) {
+function ShopLogo({
+  branding,
+  size,
+  wordmark,
+  onRatio,
+}: {
+  branding: ActiveBranding;
+  size: number;
+  wordmark: boolean;
+  onRatio: (ratio: number) => void;
+}) {
   const [broken, setBroken] = useState(false);
   if (branding.logoUrl && !broken) {
+    const img = (
+      <img
+        src={branding.logoUrl}
+        alt={branding.displayName ?? "Shop logo"}
+        className="max-h-full max-w-full object-contain object-left"
+        onLoad={(event) => {
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (naturalHeight > 0) onRatio(naturalWidth / naturalHeight);
+        }}
+        onError={() => setBroken(true)}
+      />
+    );
+    if (wordmark) {
+      return <span className="flex h-12 w-[12.5rem] items-center overflow-hidden">{img}</span>;
+    }
     return (
       <span
         className="flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-[0_6px_16px_-10px_rgba(0,0,0,0.5)]"
         style={{ width: size, height: size }}
       >
-        <img
-          src={branding.logoUrl}
-          alt={branding.displayName ?? "Shop logo"}
-          className="max-h-full max-w-full object-contain"
-          onError={() => setBroken(true)}
-        />
+        {img}
       </span>
     );
   }
@@ -87,12 +107,14 @@ function ShopLogo({ branding, size }: { branding: ActiveBranding; size: number }
 /** Sidebar brand: the shop's logo and name when custom branding is on, Swarna Grow otherwise. */
 export function TenantBrandMark({ compact = false, className }: { compact?: boolean; className?: string }) {
   const branding = useActiveTenantBranding();
+  const [ratio, setRatio] = useState<number | null>(null);
   if (!branding) return <BrandMark compact={compact} className={className} />;
   const name = branding.displayName?.trim() || "Admin";
+  const wordmark = !compact && ratio != null && ratio > 1.7;
   return (
     <div className={cn("flex min-w-0 items-center gap-3", className)} title={name}>
-      <ShopLogo branding={branding} size={40} />
-      {!compact && (
+      <ShopLogo branding={branding} size={40} wordmark={wordmark} onRatio={setRatio} />
+      {!compact && !wordmark && (
         <div className="min-w-0">
           <div className="truncate text-[0.98rem] font-extrabold leading-tight text-white">{name}</div>
           <div className="mt-0.5 text-[0.66rem] font-semibold uppercase tracking-[0.18em] text-[var(--side-gold-muted)]">

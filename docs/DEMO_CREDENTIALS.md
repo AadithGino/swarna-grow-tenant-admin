@@ -108,6 +108,81 @@ Customers do **not** use the staff password `2026`. Registration is OTP-only unl
 
 ---
 
+## Aswin Gold (`ASWIN`)
+
+Same shape as LUMA: scheme only, home banners, Nakshatra sandbox PhonePe, test OTP `123456`.
+
+```bash
+cd swarnagrow-backend
+npm run seed:aswin-gold
+```
+
+| Field | Value |
+| ----- | ----- |
+| **Tenant code** | `ASWIN` |
+| **Owner mobile** | `9847099911` |
+| **Password** | `2026` |
+| **Customer URL** | `/customer/aswin/login` |
+| **Demo customer** | Aswin Demo · `9847099920` · passbook `ASWIN-PB-0001` |
+| **Test OTP** | `123456` after Send OTP |
+| **Scheme** | `ASWIN5K` ₹5,000 — 5 of 12 instalments (42%), started five months ago |
+| **Theme** | Navy `#0A1E39`, gold `#C9A35A` |
+| **Plans** | `ASWIN5K` ₹5,000 and `ASWIN10K` ₹10,000 — fixed 11+1 |
+
+Shop stays off.
+
+---
+
+## ZG Gold & Diamonds (`ZG`)
+
+Same shape as LUMA: scheme only, home banners, Nakshatra sandbox PhonePe, test OTP `123456`.
+
+```bash
+cd swarnagrow-backend
+npm run seed:zg-gold
+```
+
+| Field | Value |
+| ----- | ----- |
+| **Tenant code** | `ZG` |
+| **Owner mobile** | `9847099841` |
+| **Password** | `2026` |
+| **Customer URL** | `/customer/zg/login` |
+| **Demo customer** | ZG Demo · `9847099850` · passbook `ZG-PB-0001` |
+| **Test OTP** | `123456` after Send OTP |
+| **Scheme** | `ZG5K` ₹5,000 — 5 of 12 instalments (42%), started five months ago |
+| **Theme** | Deep gold `#6B4E16`, bright gold `#E8C56A` |
+| **Plans** | `ZG5K` ₹5,000 and `ZG10K` ₹10,000 — fixed 11+1 |
+
+Owner mobile is printed when the seed finishes. Shop stays off.
+
+---
+
+## LUMA Gold & Diamonds (`LUMA`)
+
+Scheme-only demo. Shop and digital metals stay off. Home banners open the fixed schemes. PhonePe sandbox and customer OTP are copied from Nakshatra.
+
+```bash
+cd swarnagrow-backend
+npm run seed:luma-gold
+```
+
+| Field | Value |
+| ----- | ----- |
+| **Tenant code** | `LUMA` |
+| **Owner mobile** | `9847099802` |
+| **Password** | `2026` |
+| **Customer URL** | `/customer/luma/login` |
+| **Demo customer** | Luma Demo · `9847099810` · passbook `LUMA-PB-0001` |
+| **Test OTP** | `123456` after Send OTP |
+| **Scheme** | `LUMA5K` ₹5,000 — 5 of 12 instalments paid (42%, the nearest step to 40%), started five months ago |
+| **Theme** | Burgundy `#5C1845`, gold `#C6A15B` |
+| **Plans** | `LUMA5K` ₹5,000 and `LUMA10K` ₹10,000 — fixed 11+1 |
+
+Owner mobile is printed when the seed finishes. Customers sign in with OTP. `123456` works after tapping Send OTP. The real Message Central code also works.
+
+---
+
 ## Noble Jewellery (fixed gold schemes demo)
 
 Full client-demo dataset (48 customers, all scheme states, today’s collections):

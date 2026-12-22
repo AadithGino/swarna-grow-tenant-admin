@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Where a published rate came from: typed in by staff, or filled in from the AKGSMA board. */
+/** Where a published rate came from: typed in by staff, AKGSMA, or Nebula. */
 export function RateSourceBadge({
   kind,
   className,
@@ -8,7 +8,9 @@ export function RateSourceBadge({
   kind?: string | null;
   className?: string;
 }) {
-  const auto = kind === "AKGSMA_AUTO";
+  const akgsma = kind === "AKGSMA_AUTO";
+  const nebula = kind === "NEBULA_AUTO";
+  const auto = akgsma || nebula;
   return (
     <span
       className={cn(
@@ -16,9 +18,19 @@ export function RateSourceBadge({
         auto ? "bg-emerald-50 text-emerald-800" : "bg-surface-soft text-ink-muted",
         className,
       )}
-      title={auto ? "Filled in automatically from the AKGSMA board" : "Entered by your team"}
+      title={
+        nebula
+          ? "Filled in automatically from Nebula city rates"
+          : akgsma
+            ? "Filled in automatically from the AKGSMA board"
+            : "Entered by your team"
+      }
     >
-      {auto ? "AKGSMA · auto" : "Manual"}
+      {nebula ? "Nebula · auto" : akgsma ? "AKGSMA · auto" : "Manual"}
     </span>
   );
+}
+
+export function isAutoRateKind(kind?: string | null) {
+  return kind === "AKGSMA_AUTO" || kind === "NEBULA_AUTO";
 }

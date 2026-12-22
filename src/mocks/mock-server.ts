@@ -2678,15 +2678,36 @@ export async function mockRequest<T>({
     case "shopBanners":
       return { __contract: true, payload: { items: [] } } as T;
     case "autoRates":
-    case "putAutoRates": {
-      const off = { enabled: false, notify: false, adjustment: { type: "NONE", bps: 0, paisePerGram: 0 } };
+    case "putAutoRates":
+    case "digitalMetalsAutoRates":
+    case "putDigitalMetalsAutoRates": {
+      const off = {
+        enabled: false,
+        notify: false,
+        source: "AKGSMA",
+        interval: "EVERY_10_MIN",
+        adjustment: { type: "NONE", bps: 0, paisePerGram: 0 },
+      };
       return {
         __contract: true,
         payload: {
-          settings: { scheme: off, ecommerce: { ...off, purities: ["18K", "22K"] } },
+          settings: {
+            city: "Ernakulam",
+            scheme: off,
+            ecommerce: { ...off, purities: ["18K", "22K"] },
+            digitalMetals: {
+              enabled: false,
+              interval: "EVERY_10_MIN",
+              buyAdjustment: { type: "NONE", bps: 0, paisePerGram: 0 },
+              sellAdjustment: { type: "NONE", bps: 0, paisePerGram: 0 },
+            },
+          },
+          cities: ["Ernakulam", "Thrissur", "Thiruvananthapuram"],
+          nebulaConfigured: false,
           board: null,
-          preview: { scheme: null, ecommerce: [] },
-          lastAuto: { scheme: null, ecommerce: { "18K": null, "22K": null } },
+          boards: { akgsma: null, nebula: null },
+          preview: { scheme: null, ecommerce: [], digitalMetals: null },
+          lastAuto: { scheme: null, ecommerce: { "18K": null, "22K": null, "24K": null }, digitalMetals: null },
           unsupported: { ecommerce: ["24K"] },
           applied: null,
         },
@@ -3116,6 +3137,20 @@ export async function mockRequest<T>({
           },
         },
       } as T;
+    case "digitalMetalsBuyOrdersSummary":
+      return {
+        __contract: true,
+        payload: {
+          period: { from: params.from ?? null, to: params.to ?? null },
+          placedCount: 1,
+          creditedCount: 1,
+          collected: { amountPaise: 606000, amountDisplay: "₹6,060" },
+          paymentPendingCount: 0,
+          needsAttentionCount: 0,
+          goldCreditedUg: "1000000",
+          silverCreditedUg: "0",
+        },
+      } as T;
     case "digitalMetalsBuyOrders":
       return {
         __contract: true,
@@ -3214,6 +3249,19 @@ export async function mockRequest<T>({
           invoiceStatus: "READY",
           paymentExceptionStatus: null,
           paymentAttempts: [],
+        },
+      } as T;
+    case "digitalMetalsSellOrdersSummary":
+      return {
+        __contract: true,
+        payload: {
+          period: { from: params.from ?? null, to: params.to ?? null },
+          placedCount: 1,
+          paidCount: 0,
+          paid: { amountPaise: 0, amountDisplay: "₹0" },
+          paymentPendingCount: 0,
+          paymentPending: { amountPaise: 0, amountDisplay: "₹0" },
+          settlement: { amountPaise: 0, amountDisplay: "₹0" },
         },
       } as T;
     case "digitalMetalsSellOrders":
@@ -3659,11 +3707,23 @@ export async function mockRequest<T>({
       const reportKey = String(params.reportKey ?? "ECOMMERCE_SALES");
       return mockAdminReport(reportKey, params) as T;
     }
+    case "digitalMetalsReports": {
+      const reportKey = String(params.reportKey ?? "DIGITAL_METALS_TRADING");
+      return mockAdminReport(reportKey, params) as T;
+    }
     case "ecommerceReportExport":
       return {
         __contract: true,
         payload: {
           exportId: `exp_ecom_${Date.now()}`,
+          status: "QUEUED",
+        },
+      } as T;
+    case "digitalMetalsReportExport":
+      return {
+        __contract: true,
+        payload: {
+          exportId: `exp_dm_${Date.now()}`,
           status: "QUEUED",
         },
       } as T;

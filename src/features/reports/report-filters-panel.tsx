@@ -18,6 +18,7 @@ import { FormFieldError } from "@/src/components/common/form-field-error";
 import { Surface } from "@/src/components/common/page-parts";
 import {
   ADMIN_REPORT_LABELS,
+  DIGITAL_METALS_ADMIN_REPORT_KEYS,
   ECOMMERCE_ADMIN_REPORT_KEYS,
   SCHEME_ADMIN_REPORT_KEYS,
   type AdminReportKey,
@@ -98,6 +99,7 @@ export function ReportFiltersPanel({
   onApply,
   applyDisabled,
   showEcommerceReportOptions = false,
+  showDigitalMetalsReportOptions = false,
   showSchemeReportOptions = true,
 }: {
   reportKey: AdminReportKey;
@@ -137,6 +139,7 @@ export function ReportFiltersPanel({
   onApply: () => void;
   applyDisabled: boolean;
   showEcommerceReportOptions?: boolean;
+  showDigitalMetalsReportOptions?: boolean;
   showSchemeReportOptions?: boolean;
 }) {
   const primaryFilterCount =
@@ -202,6 +205,13 @@ export function ReportFiltersPanel({
                   : null}
                 {showEcommerceReportOptions
                   ? ECOMMERCE_ADMIN_REPORT_KEYS.map((key) => (
+                      <SelectItem key={key} value={key}>
+                        {ADMIN_REPORT_LABELS[key]}
+                      </SelectItem>
+                    ))
+                  : null}
+                {showDigitalMetalsReportOptions
+                  ? DIGITAL_METALS_ADMIN_REPORT_KEYS.map((key) => (
                       <SelectItem key={key} value={key}>
                         {ADMIN_REPORT_LABELS[key]}
                       </SelectItem>

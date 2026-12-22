@@ -1071,6 +1071,165 @@ const BUILDERS: Record<
       exportFormats: ["CSV"],
     };
   },
+  DIGITAL_METALS_TRADING() {
+    const from = "2026-10-01";
+    const to = "2026-10-31";
+    return {
+      reportKey: "DIGITAL_METALS_TRADING",
+      title: "Digital metals trading & collections",
+      scope,
+      period: period(from, to),
+      generatedAt: new Date().toISOString(),
+      summary: [
+        { key: "BUY_COLLECTED", label: "Buy collections", value: amt(15000), valueType: "currency" },
+        { key: "SELL_SETTLED", label: "Sell settlements", value: amt(3000), valueType: "currency" },
+        { key: "NET_INFLOW", label: "Net inflow", value: amt(12000), valueType: "currency" },
+        { key: "GOLD_BOUGHT", label: "Gold bought", value: wt(2), valueType: "weight" },
+      ],
+      charts: {
+        tradingTrend: {
+          chartType: "line",
+          title: "Buy collections and sell settlements",
+          series: [
+            { key: "BUYS", name: "Buy collections", data: [{ x: from, y: paise(15000), yDisplay: "₹15,000" }] },
+            { key: "SELLS", name: "Sell settlements", data: [{ x: from, y: paise(3000), yDisplay: "₹3,000" }] },
+          ],
+        },
+      },
+      columns: [
+        { key: "label", label: "Metal", type: "text" },
+        { key: "buyAmount", label: "Buy collections", type: "currency" },
+        { key: "sellAmount", label: "Sell settlements", type: "currency" },
+        { key: "netAmount", label: "Net", type: "currency" },
+      ],
+      rows: [
+        {
+          key: "GOLD:999000",
+          label: "Gold 24K",
+          buyAmount: amt(15000),
+          sellAmount: amt(3000),
+          netAmount: amt(12000),
+        },
+      ],
+      exportFormats: ["CSV"],
+    };
+  },
+  DIGITAL_METALS_ORDERS() {
+    const from = "2026-10-01";
+    const to = "2026-10-31";
+    return {
+      reportKey: "DIGITAL_METALS_ORDERS",
+      title: "Digital metals orders",
+      scope,
+      period: period(from, to),
+      generatedAt: new Date().toISOString(),
+      summary: [
+        { key: "BUYS_PLACED", label: "Buy orders placed", value: 1, valueType: "count" },
+        { key: "SELLS_PLACED", label: "Sell orders placed", value: 1, valueType: "count" },
+      ],
+      charts: {
+        placedTrend: {
+          chartType: "line",
+          title: "Orders placed",
+          series: [{ key: "BUYS", name: "Buy orders", data: [{ x: from, y: 1, yDisplay: "1" }] }],
+        },
+      },
+      columns: [
+        { key: "side", label: "Side", type: "text" },
+        { key: "customer", label: "Customer", type: "customer" },
+        { key: "amount", label: "Amount", type: "currency" },
+        { key: "status", label: "Status", type: "badge" },
+      ],
+      rows: [
+        {
+          key: "dmbo_demo",
+          side: "Buy",
+          customer: { id: "cus_demo", name: "Demo customer" },
+          amount: amt(15000),
+          status: { value: "CREDITED", label: "credited" },
+        },
+      ],
+      exportFormats: ["CSV"],
+    };
+  },
+  DIGITAL_METALS_HOLDINGS() {
+    const from = "2026-10-01";
+    const to = "2026-10-31";
+    return {
+      reportKey: "DIGITAL_METALS_HOLDINGS",
+      title: "Digital metals holdings & liability",
+      scope,
+      period: period(from, to),
+      generatedAt: new Date().toISOString(),
+      summary: [
+        { key: "HOLDERS", label: "Customers holding metal", value: 1, valueType: "count" },
+        { key: "GOLD_HELD", label: "Gold held", value: wt(1.5), valueType: "weight" },
+        { key: "LIABILITY", label: "Liability at today's sell rate", value: amt(11400), valueType: "currency" },
+      ],
+      charts: {
+        liabilityByMetal: {
+          chartType: "bar",
+          title: "Liability by metal",
+          series: [{ key: "LIABILITY", name: "Liability", data: [{ x: "Gold 24K", y: paise(11400), yDisplay: "₹11,400" }] }],
+        },
+      },
+      columns: [
+        { key: "customer", label: "Customer", type: "customer" },
+        { key: "metal", label: "Metal", type: "text" },
+        { key: "held", label: "Held", type: "weight" },
+        { key: "value", label: "Value", type: "currency" },
+      ],
+      rows: [
+        {
+          key: "cus_demo:GOLD",
+          customer: { id: "cus_demo", name: "Demo customer" },
+          metal: "Gold 24K",
+          held: wt(1.5),
+          value: amt(11400),
+        },
+      ],
+      exportFormats: ["CSV"],
+    };
+  },
+  DIGITAL_METALS_REDEMPTION() {
+    const from = "2026-10-01";
+    const to = "2026-10-31";
+    return {
+      reportKey: "DIGITAL_METALS_REDEMPTION",
+      title: "Digital metals redemption",
+      scope,
+      period: period(from, to),
+      generatedAt: new Date().toISOString(),
+      summary: [
+        { key: "PLACED", label: "Redemptions placed", value: 1, valueType: "count" },
+        { key: "COMPLETED", label: "Completed", value: 1, valueType: "count" },
+        { key: "CHARGES", label: "Redemption charges", value: amt(250), valueType: "currency" },
+      ],
+      charts: {
+        placedTrend: {
+          chartType: "line",
+          title: "Redemptions placed",
+          series: [{ key: "PLACED", name: "Redemptions", data: [{ x: from, y: 1, yDisplay: "1" }] }],
+        },
+      },
+      columns: [
+        { key: "customer", label: "Customer", type: "customer" },
+        { key: "weight", label: "Weight", type: "weight" },
+        { key: "charges", label: "Charges", type: "currency" },
+        { key: "status", label: "Status", type: "badge" },
+      ],
+      rows: [
+        {
+          key: "dmro_demo",
+          customer: { id: "cus_demo", name: "Demo customer" },
+          weight: wt(1),
+          charges: amt(250),
+          status: { value: "COMPLETED", label: "completed" },
+        },
+      ],
+      exportFormats: ["CSV"],
+    };
+  },
 };
 
 export function mockAdminReport(

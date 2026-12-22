@@ -22,29 +22,41 @@ import { useAppSelector } from "@/src/store/hooks";
 import { useGetAutoRatesQuery, usePutAutoRatesMutation } from "@/src/store/api/admin-api";
 import type {
   AutoRateAdjustmentType,
+  AutoRateInterval,
   AutoRatePutBody,
-  AutoRateSectionKey,
+  AutoRateSource,
   AutoRatesState,
 } from "@/src/types/auto-rates";
 
-/** Rates keep their paise (a 1% margin can land on ₹11,842.25). */
 const rate = (value: number) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(value);
 
-const STORE_PURITIES = ["18K", "22K"] as const;
+const INTERVALS: { value: AutoRateInterval; label: string }[] = [
+  { value: "EVERY_10_MIN", label: "Every 10 minutes" },
+  { value: "EVERY_30_MIN", label: "Every 30 minutes" },
+  { value: "HOURLY", label: "Every hour" },
+  { value: "EVERY_6_HOURS", label: "Every 6 hours" },
+  { value: "EVERY_12_HOURS", label: "Every 12 hours" },
+  { value: "DAILY", label: "Once a day" },
+];
+
 const MAX_PERCENT = 10;
 const MAX_RUPEES = 1000;
+
+type CardSection = "scheme" | "ecommerce";
 
 type Draft = {
   enabled: boolean;
   notify: boolean;
+  source: AutoRateSource;
+  interval: AutoRateInterval;
+  city: string;
   type: AutoRateAdjustmentType;
-  /** Percent (1.5) or rupees per gram (50), as typed. Negative takes off. */
   amount: string;
   purities: string[];
 };
 
-function draftFrom(state: AutoRatesState, section: AutoRateSectionKey): Draft {
+function draftFrom(state: AutoRatesState, section: CardSection): Draft {
   const s = state.settings[section];
   const amount =
     s.adjustment.type === "PERCENT"
@@ -55,6 +67,9 @@ function draftFrom(state: AutoRatesState, section: AutoRateSectionKey): Draft {
   return {
     enabled: s.enabled,
     notify: s.notify,
+    source: s.source ?? "AKGSMA",
+    interval: s.interval ?? (s.source === "NEBULA" ? "HOURLY" : "EVERY_10_MIN"),
+    city: state.settings.city || "Ernakulam",
     type: s.adjustment.type,
     amount,
     purities: section === "ecommerce" ? [...(state.settings.ecommerce.purities ?? [])] : [],
@@ -89,22 +104,39 @@ function adjustedRupees(boardRupees: number | null | undefined, draft: Draft): n
   return paise >= 1 ? paise / 100 : null;
 }
 
-function boardLine(state: AutoRatesState) {
-  const board = state.board;
-  if (!board) return { tone: "bad" as const, text: "AKGSMA board unavailable right now. Your current rates stay as they are." };
+function boardFor(state: AutoRatesState, source: AutoRateSource) {
+  if (source === "NEBULA") return state.boards?.nebula ?? (state.board?.source === "NEBULA" ? state.board : null);
+  return state.boards?.akgsma ?? (state.board?.source === "AKGSMA" ? state.board : state.board);
+}
+
+function boardLine(state: AutoRatesState, source: AutoRateSource, city: string) {
+  const board = boardFor(state, source);
+  if (source === "NEBULA" && state.nebulaConfigured === false) {
+    return { tone: "bad" as const, text: "Nebula rates are not configured on the server yet. Your current rates stay as they are." };
+  }
+  if (!board) {
+    return {
+      tone: "bad" as const,
+      text: source === "NEBULA"
+        ? `Nebula ${city} rate unavailable right now. Your current rates stay as they are.`
+        : "AKGSMA board unavailable right now. Your current rates stay as they are.",
+    };
+  }
   const prices = [
+    board.gold24kPerGramRupees != null ? `24K ${money(board.gold24kPerGramRupees)}` : null,
     board.gold22kPerGramRupees != null ? `22K ${money(board.gold22kPerGramRupees)}` : null,
     board.gold18kPerGramRupees != null ? `18K ${money(board.gold18kPerGramRupees)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");
   if (!board.isToday) {
-    return { tone: "wait" as const, text: `Waiting for today's board. Latest is ${formatIsoDate(board.rateDate)} (${prices}).` };
+    return { tone: "wait" as const, text: `Waiting for today's rate. Latest is ${formatIsoDate(board.rateDate)} (${prices}).` };
   }
   if (!board.usable) {
-    return { tone: "bad" as const, text: "Today's board looks unusual, so nothing is applied automatically. Enter the rate yourself." };
+    return { tone: "bad" as const, text: "Today's rate looks unusual, so nothing is applied automatically. Enter the rate yourself." };
   }
-  return { tone: "live" as const, text: `Today's board, ${formatIsoDate(board.rateDate)}: ${prices}` };
+  const where = source === "NEBULA" ? `${board.city ?? city} · before GST` : "AKGSMA board";
+  return { tone: "live" as const, text: `Today's ${where}, ${formatIsoDate(board.rateDate)}: ${prices}` };
 }
 
 const TONE_CLASS = {
@@ -113,21 +145,21 @@ const TONE_CLASS = {
   bad: "bg-red-50 text-red-800",
 } as const;
 
-function appliedMessage(section: AutoRateSectionKey, state: AutoRatesState): string | null {
+function appliedMessage(state: AutoRatesState, source: AutoRateSource): string | null {
   const applied = state.applied;
   if (!applied) return null;
   const statuses = [applied.status, ...Object.values(applied.purities ?? {}).map((p) => p.status)];
-  if (statuses.includes("APPLIED")) return "Saved. Today's rate was updated from the AKGSMA board.";
+  const label = source === "NEBULA" ? "Nebula city rate" : "AKGSMA board";
+  if (statuses.includes("APPLIED")) return `Saved. Today's rate was updated from the ${label}.`;
   if (statuses.includes("MANUAL_RATE_PRESENT")) return "Saved. Today's rate was entered by hand, so it stays. Automatic updates start tomorrow.";
-  if (statuses.includes("BOARD_NOT_TODAY")) return "Saved. Your rate updates as soon as AKGSMA publishes today's board.";
+  if (statuses.includes("BOARD_NOT_TODAY")) return `Saved. Your rate updates as soon as today's ${label} is available.`;
   if (statuses.includes("STORE_NOT_AVAILABLE")) return "Saved, but your plan does not include the online store.";
-  if (statuses.includes("UNCHANGED")) return "Saved. Today's rate already matches the board.";
-  void section;
+  if (statuses.includes("UNCHANGED")) return `Saved. Today's rate already matches the ${label}.`;
   return "Saved.";
 }
 
-/** "Update from AKGSMA" settings for scheme (22K) and online-store (18K, 22K) rates. */
-export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
+/** Automatic scheme (22K) and online-store rates from AKGSMA or a Nebula city. */
+export function AutoRateCard({ section }: { section: CardSection }) {
   const user = useAppSelector((s) => s.session.session?.user);
   const canWrite = hasPermission(user, section === "scheme" ? "gold-rate.write" : "ecommerce.write");
   const canNotify = hasPermission(user, "message.send");
@@ -142,21 +174,28 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
   if (query.isLoading || !state || !saved || !draft) return null;
 
   const parsed = parseAmount(draft);
+  const storePurities = draft.source === "NEBULA" ? (["18K", "22K", "24K"] as const) : (["18K", "22K"] as const);
   const purityError =
     section === "ecommerce" && draft.enabled && draft.purities.length === 0 ? "Pick at least one purity." : null;
   const changed = JSON.stringify(draft) !== JSON.stringify(saved);
-  const board = boardLine(state);
+  const board = boardLine(state, draft.source, draft.city);
   const last = section === "scheme" ? state.lastAuto.scheme : null;
   const lastStore = section === "ecommerce" ? state.lastAuto.ecommerce : null;
   const update = (patch: Partial<Draft>) => setEdits({ ...draft, ...patch });
+  const liveBoard = boardFor(state, draft.source);
+  const cities = state.cities?.length ? state.cities : ["Ernakulam"];
 
   const previewRows: { label: string; value: number | null }[] =
     section === "scheme"
-      ? [{ label: "22K", value: adjustedRupees(state.board?.gold22kPerGramRupees, draft) }]
+      ? [{ label: "22K", value: adjustedRupees(liveBoard?.gold22kPerGramRupees, draft) }]
       : draft.purities.map((purity) => ({
           label: purity,
           value: adjustedRupees(
-            purity === "22K" ? state.board?.gold22kPerGramRupees : state.board?.gold18kPerGramRupees,
+            purity === "24K"
+              ? liveBoard?.gold24kPerGramRupees
+              : purity === "22K"
+                ? liveBoard?.gold22kPerGramRupees
+                : liveBoard?.gold18kPerGramRupees,
             draft,
           ),
         }));
@@ -169,18 +208,23 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
     const body: AutoRatePutBody = {
       enabled: draft!.enabled,
       notify: draft!.enabled && canNotify ? draft!.notify : false,
+      source: draft!.source,
+      interval: draft!.source === "NEBULA" ? draft!.interval : "EVERY_10_MIN",
+      city: draft!.city,
       adjustment:
         draft!.type === "PERCENT"
           ? { type: "PERCENT", bps: parsed.bps }
           : draft!.type === "PER_GRAM"
             ? { type: "PER_GRAM", paisePerGram: parsed.paisePerGram }
             : { type: "NONE" },
-      ...(section === "ecommerce" ? { purities: draft!.purities } : {}),
+      ...(section === "ecommerce"
+        ? { purities: draft!.purities.filter((purity) => draft!.source === "NEBULA" || purity !== "24K") }
+        : {}),
     };
     try {
       const next = await save({ section, body }).unwrap();
-      setEdits(draft!);
-      toast.success(appliedMessage(section, next) ?? "Saved.");
+      setEdits(draftFrom(next, section));
+      toast.success(appliedMessage(next, draft!.source) ?? "Saved.");
     } catch (error) {
       toastApiError(error, "Could not save automatic rate settings");
     }
@@ -189,11 +233,11 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
   return (
     <Surface
       icon={Radio}
-      title="Update from the AKGSMA board"
+      title="Update rates automatically"
       description={
         section === "scheme"
-          ? "Follow the association's daily 22K rate instead of typing it. A rate you enter yourself always replaces the automatic one."
-          : "Follow the association's daily 18K and 22K rates instead of typing them. A rate you enter yourself always replaces the automatic one."
+          ? "Follow the AKGSMA board or a Nebula city 22K rate. A rate you enter yourself always replaces the automatic one."
+          : "Follow the AKGSMA board or a Nebula city rate for the store. Nebula can also fill 24K. A rate you enter yourself always replaces the automatic one."
       }
       action={
         <Switch
@@ -209,11 +253,77 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
 
         {draft.enabled ? (
           <>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <FieldLabel>Rate source</FieldLabel>
+                <Select
+                  value={draft.source}
+                  disabled={!canWrite || saving}
+                  onValueChange={(v) => {
+                    const source = v as AutoRateSource;
+                    update({
+                      source,
+                      interval: source === "NEBULA" ? (draft.interval === "EVERY_10_MIN" ? "HOURLY" : draft.interval) : "EVERY_10_MIN",
+                      purities: source === "AKGSMA" ? draft.purities.filter((p) => p !== "24K") : draft.purities,
+                    });
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="AKGSMA">AKGSMA board</SelectItem>
+                    <SelectItem value="NEBULA">Nebula city rate</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {draft.source === "NEBULA" ? (
+                <div>
+                  <FieldLabel>City</FieldLabel>
+                  <Input
+                    list="nebula-city-options"
+                    value={draft.city}
+                    disabled={!canWrite || saving}
+                    onChange={(e) => update({ city: e.target.value })}
+                    placeholder="Ernakulam"
+                  />
+                  <datalist id="nebula-city-options">
+                    {cities.map((city) => (
+                      <option key={city} value={city} />
+                    ))}
+                  </datalist>
+                </div>
+              ) : null}
+            </div>
+
+            {draft.source === "NEBULA" ? (
+              <div>
+                <FieldLabel>How often to update your rate</FieldLabel>
+                <Select
+                  value={draft.interval}
+                  disabled={!canWrite || saving}
+                  onValueChange={(v) => update({ interval: v as AutoRateInterval })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INTERVALS.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="mt-1 text-xs text-ink-muted">Nebula live prices refresh every 10 minutes. Rates stored here are before GST.</p>
+              </div>
+            ) : null}
+
             {section === "ecommerce" ? (
               <div>
                 <FieldLabel>Purities to follow</FieldLabel>
                 <div className="flex flex-wrap items-center gap-5">
-                  {STORE_PURITIES.map((purity) => (
+                  {storePurities.map((purity) => (
                     <label key={purity} className="flex items-center gap-2 text-sm font-medium">
                       <Checkbox
                         checked={draft.purities.includes(purity)}
@@ -229,7 +339,9 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
                       {purity}
                     </label>
                   ))}
-                  <span className="text-xs text-ink-muted">24K is not published by AKGSMA. Enter it yourself.</span>
+                  {draft.source === "AKGSMA" ? (
+                    <span className="text-xs text-ink-muted">24K is available when you follow a Nebula city rate.</span>
+                  ) : null}
                 </div>
                 {purityError ? <p className="mt-1 text-xs text-red-700">{purityError}</p> : null}
               </div>
@@ -275,7 +387,7 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
 
             {previewRows.length > 0 ? (
               <div className="rounded-xl bg-surface-soft px-4 py-3 text-sm">
-                <p className="text-xs text-ink-muted">Your rate from the latest board</p>
+                <p className="text-xs text-ink-muted">Your rate from the latest board, before GST</p>
                 <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
                   {previewRows.map((row) => (
                     <span key={row.label} className="font-semibold tabular-nums text-ink">
@@ -291,7 +403,7 @@ export function AutoRateCard({ section }: { section: AutoRateSectionKey }) {
                 <div>
                   <p className="font-medium text-[#28161a]">Notify customers</p>
                   <p className="text-xs text-muted-foreground">
-                    Send a push when the rate is updated automatically. Off by default.
+                    Send a push when the rate is updated automatically. Off by default. Nebula sends at most one push a day.
                   </p>
                 </div>
                 <Switch

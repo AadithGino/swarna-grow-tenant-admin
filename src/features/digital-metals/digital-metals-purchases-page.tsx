@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CreditCard, FileText, ReceiptText, ShoppingCart, UserRound } from "lucide-react";
+import { AlertTriangle, CreditCard, FileText, IndianRupee, ReceiptText, ShoppingCart, UserRound, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PageHeader, Surface } from "@/src/components/common/page-parts";
+import { PageHeader, StatCard, Surface } from "@/src/components/common/page-parts";
 import { EmptyState, PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { StatusBadge } from "@/src/components/common/status-badge";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/src/components/admin-ui/admin-table";
 import {
   FilterBar,
+  FilterDateRange,
   FilterSearch,
   FilterSelect,
   QuickViews,
@@ -23,9 +24,11 @@ import {
 } from "@/src/components/admin-ui/filter-bar";
 import { DetailLayout, Fact, FactGrid, InfoList, InfoRow, Notice, Timeline } from "@/src/components/admin-ui/detail-parts";
 import { useLoadMoreList } from "@/src/hooks/use-load-more-list";
+import { defaultListRangeFrom, defaultListRangeTo } from "@/src/lib/list-date-range";
 import {
   useGetDigitalMetalsBuyOrderQuery,
   useGetDigitalMetalsBuyOrdersQuery,
+  useGetDigitalMetalsBuyOrdersSummaryQuery,
 } from "@/src/store/api/admin-api";
 import { formatInrPerGramFromPaise } from "@/src/lib/digital-metals-display";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
@@ -73,36 +76,54 @@ const METAL_OPTIONS = [
 
 const rowId = (r: BuyOrderRow) => r.id;
 
+function periodLabel(from: string, to: string) {
+  if (from && to) return `${from} → ${to}`;
+  if (from) return `from ${from}`;
+  if (to) return `until ${to}`;
+  return "all dates";
+}
+
 export function DigitalMetalsPurchasesPage() {
   const ent = useDigitalMetalsServerEntitlement();
   const [status, setStatus] = useState("ALL");
   const [metal, setMetal] = useState("ALL");
+  const [from, setFrom] = useState(defaultListRangeFrom);
+  const [to, setTo] = useState(defaultListRangeTo);
   const [search, setSearch] = useState("");
   const debounced = useDebouncedValue(search.trim(), 350);
   const q = debounced.length >= 4 ? debounced : undefined;
-  const list = useLoadMoreList<BuyOrderRow>(`${status}|${q ?? ""}`, rowId);
+  const range = { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(metal !== "ALL" ? { metal } : {}) };
+  const list = useLoadMoreList<BuyOrderRow>(`${status}|${metal}|${from}|${to}|${q ?? ""}`, rowId);
   const orders = useGetDigitalMetalsBuyOrdersQuery(
     {
       ...(status !== "ALL" ? { status } : {}),
+      ...range,
       limit: 20,
       cursor: list.cursor,
       ...(q ? { q } : {}),
     },
     { skip: !ent.workspaceVisible },
   );
+  const summaryQuery = useGetDigitalMetalsBuyOrdersSummaryQuery(range, { skip: !ent.workspaceVisible });
+  const summary = summaryQuery.data;
 
   const merged = list.merge((orders.data?.items ?? []) as BuyOrderRow[]);
   const rows = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return merged.filter((r) => {
-      if (metal !== "ALL" && String(r.metal).toUpperCase() !== metal) return false;
       if (!needle || q) return true;
       return [r.id, r.customer?.name, r.customer?.customerNumber, r.customerId]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(needle));
     });
-  }, [merged, metal, search, q]);
+  }, [merged, search, q]);
   const meta = orders.data?.meta;
+  const creditedDetail = [
+    summary?.goldCreditedUg && summary.goldCreditedUg !== "0" ? `Gold ${dmWeight(summary.goldCreditedUg)}` : null,
+    summary?.silverCreditedUg && summary.silverCreditedUg !== "0" ? `Silver ${dmWeight(summary.silverCreditedUg)}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   const columns: AdminColumn<BuyOrderRow>[] = [
     {
@@ -159,6 +180,7 @@ export function DigitalMetalsPurchasesPage() {
   const activeFilters = [
     ...(status !== "ALL" ? [{ key: "status", label: BUY_STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status, onClear: () => setStatus("ALL") }] : []),
     ...(metal !== "ALL" ? [{ key: "metal", label: metal === "GOLD" ? "Gold" : "Silver", onClear: () => setMetal("ALL") }] : []),
+    ...(from || to ? [{ key: "dates", label: `${from || "…"} → ${to || "…"}`, onClear: () => { setFrom(""); setTo(""); } }] : []),
     ...(search.trim() ? [{ key: "q", label: `“${search.trim()}”`, onClear: () => setSearch("") }] : []),
   ];
 
@@ -171,6 +193,46 @@ export function DigitalMetalsPurchasesPage() {
           title="Purchases"
           description="Every digital gold and silver purchase: payment, metal credited and invoice."
         />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
+          <StatCard icon={ShoppingCart} label="Purchases placed" value={summary?.placedCount ?? "—"} loading={summaryQuery.isLoading} detail={`In ${periodLabel(from, to)}`} tone="cream" />
+          <StatCard
+            icon={IndianRupee}
+            label="Collected"
+            value={summary?.collected.amountDisplay ?? "—"}
+            loading={summaryQuery.isLoading}
+            detail={`${summary?.creditedCount ?? 0} credited purchases`}
+            tone="green"
+          />
+          <StatCard
+            icon={Wallet}
+            label="Metal credited"
+            value={summary ? `${summary.creditedCount}` : "—"}
+            loading={summaryQuery.isLoading}
+            detail={creditedDetail || "Gold and silver stay separate"}
+            tone="gold"
+          />
+          <StatCard
+            icon={AlertTriangle}
+            label="Needs attention"
+            value={summary?.needsAttentionCount ?? "—"}
+            loading={summaryQuery.isLoading}
+            detail={`${summary?.paymentPendingCount ?? 0} still waiting for payment`}
+            tone={(summary?.needsAttentionCount ?? 0) > 0 ? "red" : "wine"}
+          />
+        </div>
+        {summaryQuery.isError ? (
+          <Notice
+            tone="amber"
+            icon={AlertTriangle}
+            action={
+              <button type="button" onClick={() => void summaryQuery.refetch()} className="text-sm font-semibold underline underline-offset-2">
+                Retry totals
+              </button>
+            }
+          >
+            Purchase totals couldn&apos;t be refreshed. The list below still works.
+          </Notice>
+        ) : null}
         <ListPanel
           toolbar={
             <FilterBar
@@ -183,11 +245,18 @@ export function DigitalMetalsPurchasesPage() {
                   hint="Type 4+ characters to search all orders"
                 />
               }
-              filters={<FilterSelect label="Metal" value={metal} onChange={setMetal} options={METAL_OPTIONS} />}
+              filters={
+                <>
+                  <FilterSelect label="Metal" value={metal} onChange={setMetal} options={METAL_OPTIONS} />
+                  <FilterDateRange label="Placed" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+                </>
+              }
               activeFilters={activeFilters}
               onClearAll={() => {
                 setStatus("ALL");
                 setMetal("ALL");
+                setFrom(defaultListRangeFrom());
+                setTo(defaultListRangeTo());
                 setSearch("");
               }}
               resultLabel={`${rows.length}${meta?.hasMore ? "+" : ""} purchases`}

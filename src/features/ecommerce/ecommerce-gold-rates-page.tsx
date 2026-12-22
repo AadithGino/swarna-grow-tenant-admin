@@ -212,7 +212,7 @@ export function EcommerceGoldRatesPage() {
               <span aria-hidden className="absolute -right-8 -top-8 size-28 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.75),transparent_70%)]" />
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-sm font-extrabold text-[#7a4f0e] shadow-sm">{row.purity}</span>
-                {row.sourceKind === "AKGSMA_AUTO" ? (
+                {row.sourceKind === "AKGSMA_AUTO" || row.sourceKind === "NEBULA_AUTO" ? (
                   <RateSourceBadge kind={row.sourceKind} />
                 ) : (
                   <span className="text-xs font-semibold text-[var(--gold)] opacity-0 transition-opacity group-hover:opacity-100">Update</span>

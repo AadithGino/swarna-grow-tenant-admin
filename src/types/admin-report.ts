@@ -95,19 +95,34 @@ export const ECOMMERCE_ADMIN_REPORT_KEYS = [
   "ECOMMERCE_PRODUCTS",
 ] as const;
 
+export const DIGITAL_METALS_ADMIN_REPORT_KEYS = [
+  "DIGITAL_METALS_TRADING",
+  "DIGITAL_METALS_ORDERS",
+  "DIGITAL_METALS_HOLDINGS",
+  "DIGITAL_METALS_REDEMPTION",
+] as const;
+
 export const ADMIN_REPORT_KEYS = [
   ...SCHEME_ADMIN_REPORT_KEYS,
   ...ECOMMERCE_ADMIN_REPORT_KEYS,
+  ...DIGITAL_METALS_ADMIN_REPORT_KEYS,
 ] as const;
 
 export type SchemeAdminReportKey = (typeof SCHEME_ADMIN_REPORT_KEYS)[number];
 export type EcommerceAdminReportKey = (typeof ECOMMERCE_ADMIN_REPORT_KEYS)[number];
+export type DigitalMetalsAdminReportKey = (typeof DIGITAL_METALS_ADMIN_REPORT_KEYS)[number];
 export type AdminReportKey = (typeof ADMIN_REPORT_KEYS)[number];
 
 export function isEcommerceAdminReportKey(
   key: string,
 ): key is EcommerceAdminReportKey {
   return (ECOMMERCE_ADMIN_REPORT_KEYS as readonly string[]).includes(key);
+}
+
+export function isDigitalMetalsAdminReportKey(
+  key: string,
+): key is DigitalMetalsAdminReportKey {
+  return (DIGITAL_METALS_ADMIN_REPORT_KEYS as readonly string[]).includes(key);
 }
 
 export const ADMIN_REPORT_LABELS: Record<AdminReportKey, string> = {
@@ -127,4 +142,8 @@ export const ADMIN_REPORT_LABELS: Record<AdminReportKey, string> = {
   ECOMMERCE_SALES: "Ecommerce sales & collections",
   ECOMMERCE_ORDERS_FULFILMENT: "Ecommerce orders & fulfilment",
   ECOMMERCE_PRODUCTS: "Ecommerce products",
+  DIGITAL_METALS_TRADING: "Digital metals trading & collections",
+  DIGITAL_METALS_ORDERS: "Digital metals orders",
+  DIGITAL_METALS_HOLDINGS: "Digital metals holdings & liability",
+  DIGITAL_METALS_REDEMPTION: "Digital metals redemption",
 };

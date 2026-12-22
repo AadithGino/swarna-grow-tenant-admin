@@ -51,25 +51,31 @@ import { useCursorPagination } from "@/src/hooks/use-cursor-pagination";
 import { useDebouncedValue } from "@/src/hooks/use-debounced-value";
 import { useThrottledValue } from "@/src/hooks/use-throttled-value";
 import {
+  useCreateDigitalMetalsReportExportMutation,
   useCreateEcommerceReportExportMutation,
   useCreateReportExportMutation,
   useGetBranchesQuery,
   useGetCustomersQuery,
+  useGetDigitalMetalsReportsQuery,
   useGetEcommerceReportsQuery,
   useGetPlansQuery,
   useGetReportsQuery,
   useLazyGetExportStatusQuery,
 } from "@/src/store/api/admin-api";
 import { useEcommerceWorkspaceNavVisible } from "@/src/features/ecommerce/ecommerce-admin-shared";
+import { useDigitalMetalsWorkspaceNavVisible } from "@/src/features/digital-metals/digital-metals-admin-shared";
 import { useSavingsSchemesEnabled } from "@/src/lib/savings-schemes-enabled";
 import { EcommerceReportDefinitions } from "@/src/features/reports/ecommerce-report-definitions";
+import { DigitalMetalsReportDefinitions } from "@/src/features/reports/digital-metals-report-definitions";
 import { useAppSelector } from "@/src/store/hooks";
 import { portalPathFromContract } from "@/src/lib/contract-paths";
 import {
   ADMIN_REPORT_KEYS,
   ADMIN_REPORT_LABELS,
+  DIGITAL_METALS_ADMIN_REPORT_KEYS,
   ECOMMERCE_ADMIN_REPORT_KEYS,
   SCHEME_ADMIN_REPORT_KEYS,
+  isDigitalMetalsAdminReportKey,
   isEcommerceAdminReportKey,
   type AdminReportKey,
   type AdminReportRow,
@@ -110,8 +116,10 @@ export function ReportsPage() {
   const searchParams = useSearchParams();
   const [createExport] = useCreateReportExportMutation();
   const [createEcommerceExport] = useCreateEcommerceReportExportMutation();
+  const [createDigitalMetalsExport] = useCreateDigitalMetalsReportExportMutation();
   const [fetchExportStatus] = useLazyGetExportStatusQuery();
   const ecommerceNav = useEcommerceWorkspaceNavVisible();
+  const digitalMetalsNav = useDigitalMetalsWorkspaceNavVisible();
   const { schemesEnabled } = useSavingsSchemesEnabled();
   const [exportFormat, setExportFormat] = useState("CSV");
   const [reportKey, setReportKey] = useState<AdminReportKey>("COLLECTION");
@@ -121,8 +129,15 @@ export function ReportsPage() {
     && ecommerceNav.showEcommerceReports
   ) {
     setReportKey(ECOMMERCE_ADMIN_REPORT_KEYS[0]);
+  } else if (
+    !schemesEnabled
+    && (SCHEME_ADMIN_REPORT_KEYS as readonly string[]).includes(reportKey)
+    && digitalMetalsNav.showDigitalMetalsNav
+  ) {
+    setReportKey(DIGITAL_METALS_ADMIN_REPORT_KEYS[0]);
   }
   const isEcommerceReport = isEcommerceAdminReportKey(reportKey);
+  const isDigitalMetalsReport = isDigitalMetalsAdminReportKey(reportKey);
   const [from, setFrom] = useState(() => defaultListRangeFrom());
   const [to, setTo] = useState(() => defaultListRangeTo());
   const [reportBranchId, setReportBranchId] = useState("ALL");
@@ -292,19 +307,37 @@ export function ReportsPage() {
   );
 
   const skipSchemeReport =
-    skipReportQuery || skipReportForBadDates || !mounted || isEcommerceReport || !schemesEnabled;
+    skipReportQuery
+    || skipReportForBadDates
+    || !mounted
+    || isEcommerceReport
+    || isDigitalMetalsReport
+    || !schemesEnabled;
   const skipEcommerceReport =
     skipReportQuery
     || skipReportForBadDates
     || !mounted
     || !isEcommerceReport
     || !ecommerceNav.showEcommerceReports;
+  const skipDigitalMetalsReport =
+    skipReportQuery
+    || skipReportForBadDates
+    || !mounted
+    || !isDigitalMetalsReport
+    || !digitalMetalsNav.showDigitalMetalsNav;
 
   const schemeQuery = useGetReportsQuery(queryArgs, { skip: skipSchemeReport });
   const ecommerceQuery = useGetEcommerceReportsQuery(queryArgs, {
     skip: skipEcommerceReport,
   });
-  const query = isEcommerceReport ? ecommerceQuery : schemeQuery;
+  const digitalMetalsQuery = useGetDigitalMetalsReportsQuery(queryArgs, {
+    skip: skipDigitalMetalsReport,
+  });
+  const query = isDigitalMetalsReport
+    ? digitalMetalsQuery
+    : isEcommerceReport
+      ? ecommerceQuery
+      : schemeQuery;
   const report = skipReportQuery || !mounted ? undefined : query.data;
   const page = report?.page ?? emptyPageMeta();
   const chartEntries = Object.entries(
@@ -412,17 +445,26 @@ export function ReportsPage() {
         ? { customerId: customerId.trim() }
         : {}),
     };
-    const run = isEcommerceReport
-      ? createEcommerceExport({
+    const run = isDigitalMetalsReport
+      ? createDigitalMetalsExport({
           reportKey,
           format: exportFormat,
-          params: exportParams,
+          params: {
+            ...exportParams,
+            ...(showBranchFilter && reportBranchId !== "ALL" ? { branchId: reportBranchId } : {}),
+          },
         })
-      : createExport({
-          reportKey,
-          format: exportFormat,
-          params: exportParams,
-        });
+      : isEcommerceReport
+        ? createEcommerceExport({
+            reportKey,
+            format: exportFormat,
+            params: exportParams,
+          })
+        : createExport({
+            reportKey,
+            format: exportFormat,
+            params: exportParams,
+          });
     void run
       .unwrap()
       .then((job) => {
@@ -535,12 +577,19 @@ export function ReportsPage() {
         onApply={() => query.refetch()}
         applyDisabled={skipReportQuery || Boolean(dateRangeError)}
         showEcommerceReportOptions={ecommerceNav.showEcommerceReports}
+        showDigitalMetalsReportOptions={digitalMetalsNav.showDigitalMetalsNav}
         showSchemeReportOptions={schemesEnabled}
       />
 
       {isEcommerceReport && ecommerceNav.showEcommerceReports ? (
         <div className="mb-5">
           <EcommerceReportDefinitions reportKey={reportKey} />
+        </div>
+      ) : null}
+
+      {isDigitalMetalsReport && digitalMetalsNav.showDigitalMetalsNav ? (
+        <div className="mb-5">
+          <DigitalMetalsReportDefinitions reportKey={reportKey} />
         </div>
       ) : null}
 

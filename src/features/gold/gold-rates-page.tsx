@@ -396,7 +396,9 @@ export function GoldRatesPage() {
           label="Last set"
           value={formatEffective(current.effectiveAt)}
           detail={
-            currentSourceKind === "AKGSMA_AUTO"
+            currentSourceKind === "NEBULA_AUTO"
+              ? "Automatically from Nebula city rates"
+              : currentSourceKind === "AKGSMA_AUTO"
               ? "Automatically from the AKGSMA board"
               : current.enteredBy !== "—"
                 ? `by ${current.enteredBy}`
@@ -478,7 +480,7 @@ export function GoldRatesPage() {
             {
               key: "by",
               header: "Entered by",
-              render: (r) => (r.sourceKind === "AKGSMA_AUTO" ? "AKGSMA board" : r.enteredBy),
+              render: (r) => (r.sourceKind === "NEBULA_AUTO" ? "Nebula city rate" : r.sourceKind === "AKGSMA_AUTO" ? "AKGSMA board" : r.enteredBy),
             },
             {
               key: "diff",

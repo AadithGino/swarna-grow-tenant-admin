@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Clock3, HandCoins, Landmark, ShieldCheck, UserRound } from "lucide-react";
+import { AlertTriangle, Clock3, HandCoins, IndianRupee, Landmark, ShieldCheck, UserRound, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { PageHeader, Surface } from "@/src/components/common/page-parts";
+import { PageHeader, StatCard, Surface } from "@/src/components/common/page-parts";
 import { EmptyState, PageSkeleton, QueryError } from "@/src/components/common/query-state";
 import { StatusBadge } from "@/src/components/common/status-badge";
 import {
@@ -19,11 +19,13 @@ import {
 } from "@/src/components/admin-ui/admin-table";
 import {
   FilterBar,
+  FilterDateRange,
   FilterSearch,
   FilterSelect,
   QuickViews,
   useDebouncedValue,
 } from "@/src/components/admin-ui/filter-bar";
+import { defaultListRangeFrom, defaultListRangeTo } from "@/src/lib/list-date-range";
 import { DetailLayout, Fact, FactGrid, Notice, Timeline, type TimelineStep } from "@/src/components/admin-ui/detail-parts";
 import { useLoadMoreList } from "@/src/hooks/use-load-more-list";
 import { toastApiError } from "@/src/lib/api-error";
@@ -38,6 +40,7 @@ import {
   useApproveDigitalMetalsSellOrderMutation,
   useGetDigitalMetalsSellOrderQuery,
   useGetDigitalMetalsSellOrdersQuery,
+  useGetDigitalMetalsSellOrdersSummaryQuery,
   useRecordDigitalMetalsSellPaymentMutation,
 } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
@@ -76,17 +79,28 @@ const METAL_OPTIONS = [
 
 const rowId = (r: SellAdminRow) => String(r.id);
 
+function periodLabel(from: string, to: string) {
+  if (from && to) return `${from} → ${to}`;
+  if (from) return `from ${from}`;
+  if (to) return `until ${to}`;
+  return "all dates";
+}
+
 export function DigitalMetalsSellsPage() {
   const ent = useDigitalMetalsServerEntitlement();
   const [status, setStatus] = useState("PAYABLE_OPEN");
   const [metal, setMetal] = useState("ALL");
+  const [from, setFrom] = useState(defaultListRangeFrom);
+  const [to, setTo] = useState(defaultListRangeTo);
   const [search, setSearch] = useState("");
   const debounced = useDebouncedValue(search.trim(), 350);
   const q = debounced.length >= 4 ? debounced : undefined;
-  const list = useLoadMoreList<SellAdminRow>(`${status}|${q ?? ""}`, rowId);
+  const range = { ...(from ? { from } : {}), ...(to ? { to } : {}), ...(metal !== "ALL" ? { metal } : {}) };
+  const list = useLoadMoreList<SellAdminRow>(`${status}|${metal}|${from}|${to}|${q ?? ""}`, rowId);
   const orders = useGetDigitalMetalsSellOrdersQuery(
     {
       ...(status !== "ALL" ? { status } : {}),
+      ...range,
       limit: 20,
       cursor: list.cursor,
       ...(q ? { q } : {}),
@@ -94,15 +108,16 @@ export function DigitalMetalsSellsPage() {
     { skip: !ent.workspaceVisible },
   );
   const pendingCount = useGetDigitalMetalsSellOrdersQuery(
-    { status: "PAYABLE_OPEN", limit: 50 },
+    { status: "PAYABLE_OPEN", limit: 50, ...range },
     { skip: !ent.workspaceVisible },
   );
+  const summaryQuery = useGetDigitalMetalsSellOrdersSummaryQuery(range, { skip: !ent.workspaceVisible });
+  const summary = summaryQuery.data;
 
   const merged = list.merge((orders.data?.items ?? []) as SellAdminRow[]);
   const rows = useMemo(() => {
-    const byMetal = metal === "ALL" ? merged : merged.filter((r) => String(r.metal ?? "").toUpperCase() === metal);
-    return q ? byMetal : filterSellRowsBySearch(byMetal, search);
-  }, [merged, metal, search, q]);
+    return q ? merged : filterSellRowsBySearch(merged, search);
+  }, [merged, search, q]);
   const meta = orders.data?.meta;
   const toApprove = pendingCount.data?.items?.length ?? null;
 
@@ -165,6 +180,7 @@ export function DigitalMetalsSellsPage() {
   const views = SELL_STATUS_OPTIONS.map((o) => (o.value === "PAYABLE_OPEN" ? { ...o, count: toApprove } : o));
   const activeFilters = [
     ...(metal !== "ALL" ? [{ key: "metal", label: metal === "GOLD" ? "Gold" : "Silver", onClear: () => setMetal("ALL") }] : []),
+    ...(from || to ? [{ key: "dates", label: `${from || "…"} → ${to || "…"}`, onClear: () => { setFrom(""); setTo(""); } }] : []),
     ...(search.trim() ? [{ key: "q", label: `“${search.trim()}”`, onClear: () => setSearch("") }] : []),
   ];
 
@@ -187,6 +203,46 @@ export function DigitalMetalsSellsPage() {
             </>
           }
         />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 max-sm:[&>*:last-child:nth-child(odd)]:col-span-2 xl:grid-cols-4">
+          <StatCard icon={HandCoins} label="Sell orders placed" value={summary?.placedCount ?? "—"} loading={summaryQuery.isLoading} detail={`In ${periodLabel(from, to)}`} tone="cream" />
+          <StatCard
+            icon={IndianRupee}
+            label="Settlement"
+            value={summary?.settlement.amountDisplay ?? "—"}
+            loading={summaryQuery.isLoading}
+            detail="Accepted sales in this period"
+            tone="gold"
+          />
+          <StatCard
+            icon={Wallet}
+            label="Payment pending"
+            value={summary?.paymentPendingCount ?? "—"}
+            loading={summaryQuery.isLoading}
+            detail={summary?.paymentPending.amountDisplay ?? "Amount still owed"}
+            tone={(summary?.paymentPendingCount ?? 0) > 0 ? "gold" : "wine"}
+          />
+          <StatCard
+            icon={ShieldCheck}
+            label="Paid"
+            value={summary?.paid.amountDisplay ?? "—"}
+            loading={summaryQuery.isLoading}
+            detail={`${summary?.paidCount ?? 0} settled sales`}
+            tone="green"
+          />
+        </div>
+        {summaryQuery.isError ? (
+          <Notice
+            tone="amber"
+            icon={AlertTriangle}
+            action={
+              <button type="button" onClick={() => void summaryQuery.refetch()} className="text-sm font-semibold underline underline-offset-2">
+                Retry totals
+              </button>
+            }
+          >
+            Sell totals couldn&apos;t be refreshed. The list below still works.
+          </Notice>
+        ) : null}
         <ListPanel
           toolbar={
             <FilterBar
@@ -199,10 +255,17 @@ export function DigitalMetalsSellsPage() {
                   hint="Type 4+ characters to search all sell orders"
                 />
               }
-              filters={<FilterSelect label="Metal" value={metal} onChange={setMetal} options={METAL_OPTIONS} />}
+              filters={
+                <>
+                  <FilterSelect label="Metal" value={metal} onChange={setMetal} options={METAL_OPTIONS} />
+                  <FilterDateRange label="Placed" from={from} to={to} onFromChange={setFrom} onToChange={setTo} />
+                </>
+              }
               activeFilters={activeFilters}
               onClearAll={() => {
                 setMetal("ALL");
+                setFrom(defaultListRangeFrom());
+                setTo(defaultListRangeTo());
                 setSearch("");
               }}
               resultLabel={`${rows.length}${meta?.hasMore ? "+" : ""} sell orders`}

@@ -57,6 +57,7 @@ import type {
   AutoRatePutBody,
   AutoRateSectionKey,
   AutoRatesState,
+  DigitalMetalsAutoRatePutBody,
 } from "@/src/types/auto-rates";
 import type {
   CashHandover,
@@ -209,6 +210,10 @@ function mapReportKeyToExportType(reportKey: string): string {
     ECOMMERCE_SALES: "ECOMMERCE_SALES",
     ECOMMERCE_ORDERS_FULFILMENT: "ECOMMERCE_ORDERS_FULFILMENT",
     ECOMMERCE_PRODUCTS: "ECOMMERCE_PRODUCTS",
+    DIGITAL_METALS_TRADING: "DIGITAL_METALS_TRADING",
+    DIGITAL_METALS_ORDERS: "DIGITAL_METALS_ORDERS",
+    DIGITAL_METALS_HOLDINGS: "DIGITAL_METALS_HOLDINGS",
+    DIGITAL_METALS_REDEMPTION: "DIGITAL_METALS_REDEMPTION",
   };
   return map[reportKey] ?? "COLLECTION";
 }
@@ -2190,7 +2195,7 @@ export const adminApi = createApi({
         },
       invalidatesTags: ["GoldRate", "Dashboard"],
     }),
-    getAutoRates: builder.query<AutoRatesState, AutoRateSectionKey>({
+    getAutoRates: builder.query<AutoRatesState, Exclude<AutoRateSectionKey, "digitalMetals">>({
       query: (section) => ({
         url:
           section === "scheme"
@@ -2203,7 +2208,7 @@ export const adminApi = createApi({
     }),
     putAutoRates: builder.mutation<
       AutoRatesState,
-      { section: AutoRateSectionKey; body: AutoRatePutBody }
+      { section: Exclude<AutoRateSectionKey, "digitalMetals">; body: AutoRatePutBody }
     >({
       query: ({ section, body }) => ({
         url:
@@ -2216,6 +2221,24 @@ export const adminApi = createApi({
       }),
       transformResponse: (raw) => contractPayload(raw) as AutoRatesState,
       invalidatesTags: ["GoldRate", "Ecommerce", "Dashboard"],
+    }),
+    getDigitalMetalsAutoRates: builder.query<AutoRatesState, void>({
+      query: () => ({
+        url: "/admin/digital-metals/rates/auto",
+        mockKey: "digitalMetalsAutoRates",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as AutoRatesState,
+      providesTags: ["GoldRate"],
+    }),
+    putDigitalMetalsAutoRates: builder.mutation<AutoRatesState, DigitalMetalsAutoRatePutBody>({
+      query: (body) => ({
+        url: "/admin/digital-metals/rates/auto",
+        method: "PUT",
+        body,
+        mockKey: "putDigitalMetalsAutoRates",
+      }),
+      transformResponse: (raw) => contractPayload(raw) as AutoRatesState,
+      invalidatesTags: ["GoldRate", "Dashboard"],
     }),
     getGoldRateNotifications: builder.query<
       { items: Record<string, unknown>[]; meta: Record<string, unknown> },
@@ -4512,6 +4535,9 @@ export const adminApi = createApi({
       {
         customerId?: string;
         status?: string;
+        metal?: string;
+        from?: string;
+        to?: string;
         limit?: number;
         cursor?: string;
         q?: string;
@@ -4527,6 +4553,45 @@ export const adminApi = createApi({
           items: Record<string, unknown>[];
           meta?: { nextCursor: string | null; hasMore: boolean; limit: number };
         }) ?? { items: [] },
+      providesTags: ["DigitalMetals"],
+    }),
+    getDigitalMetalsBuyOrdersSummary: builder.query<
+      {
+        period?: { from?: string | null; to?: string | null };
+        placedCount: number;
+        creditedCount: number;
+        collected: { amountPaise: number; amountDisplay: string };
+        paymentPendingCount: number;
+        needsAttentionCount: number;
+        goldCreditedUg: string;
+        silverCreditedUg: string;
+      },
+      { metal?: string; from?: string; to?: string } | void
+    >({
+      query: (params) => ({
+        url: "/admin/digital-metals/buy-orders-summary",
+        params: params ?? {},
+        mockKey: "digitalMetalsBuyOrdersSummary",
+      }),
+      transformResponse: (raw) =>
+        (contractPayload(raw) as {
+          period?: { from?: string | null; to?: string | null };
+          placedCount: number;
+          creditedCount: number;
+          collected: { amountPaise: number; amountDisplay: string };
+          paymentPendingCount: number;
+          needsAttentionCount: number;
+          goldCreditedUg: string;
+          silverCreditedUg: string;
+        }) ?? {
+          placedCount: 0,
+          creditedCount: 0,
+          collected: { amountPaise: 0, amountDisplay: "₹0" },
+          paymentPendingCount: 0,
+          needsAttentionCount: 0,
+          goldCreditedUg: "0",
+          silverCreditedUg: "0",
+        },
       providesTags: ["DigitalMetals"],
     }),
     getDigitalMetalsBuyOrder: builder.query<Record<string, unknown>, string>({
@@ -4562,6 +4627,9 @@ export const adminApi = createApi({
       {
         status?: string;
         customerId?: string;
+        metal?: string;
+        from?: string;
+        to?: string;
         limit?: number;
         cursor?: string;
         q?: string;
@@ -4577,6 +4645,42 @@ export const adminApi = createApi({
           items: Record<string, unknown>[];
           meta?: { nextCursor: string | null; hasMore: boolean; limit: number };
         }) ?? { items: [] },
+      providesTags: ["DigitalMetals"],
+    }),
+    getDigitalMetalsSellOrdersSummary: builder.query<
+      {
+        period?: { from?: string | null; to?: string | null };
+        placedCount: number;
+        paidCount: number;
+        paid: { amountPaise: number; amountDisplay: string };
+        paymentPendingCount: number;
+        paymentPending: { amountPaise: number; amountDisplay: string };
+        settlement: { amountPaise: number; amountDisplay: string };
+      },
+      { metal?: string; from?: string; to?: string } | void
+    >({
+      query: (params) => ({
+        url: "/admin/digital-metals/sell-orders-summary",
+        params: params ?? {},
+        mockKey: "digitalMetalsSellOrdersSummary",
+      }),
+      transformResponse: (raw) =>
+        (contractPayload(raw) as {
+          period?: { from?: string | null; to?: string | null };
+          placedCount: number;
+          paidCount: number;
+          paid: { amountPaise: number; amountDisplay: string };
+          paymentPendingCount: number;
+          paymentPending: { amountPaise: number; amountDisplay: string };
+          settlement: { amountPaise: number; amountDisplay: string };
+        }) ?? {
+          placedCount: 0,
+          paidCount: 0,
+          paid: { amountPaise: 0, amountDisplay: "₹0" },
+          paymentPendingCount: 0,
+          paymentPending: { amountPaise: 0, amountDisplay: "₹0" },
+          settlement: { amountPaise: 0, amountDisplay: "₹0" },
+        },
       providesTags: ["DigitalMetals"],
     }),
     getDigitalMetalsSellOrder: builder.query<Record<string, unknown>, string>({
@@ -5223,6 +5327,38 @@ export const adminApi = createApi({
       }),
       transformResponse: adaptAdminReport,
       providesTags: ["Report", "Ecommerce"],
+    }),
+    getDigitalMetalsReports: builder.query<
+      ReturnType<typeof adaptAdminReport>,
+      ListQueryParams &
+        DateRangeQueryParams & {
+          reportKey: string;
+          branchId?: string;
+        }
+    >({
+      query: ({ reportKey, ...params }) => ({
+        url: `/admin/digital-metals/reports/${encodeURIComponent(reportKey)}`,
+        params,
+        mockKey: "digitalMetalsReports",
+      }),
+      transformResponse: adaptAdminReport,
+      providesTags: ["Report", "DigitalMetals"],
+    }),
+    createDigitalMetalsReportExport: builder.mutation<
+      NormalizedExportJob,
+      { reportKey: string; format: string; params?: Record<string, unknown> }
+    >({
+      query: ({ reportKey, format, params }) => ({
+        url: `/admin/digital-metals/reports/${encodeURIComponent(reportKey)}/export`,
+        method: "POST",
+        body: {
+          format,
+          filters: params ?? {},
+        },
+        mockKey: "digitalMetalsReportExport",
+      }),
+      transformResponse: (raw) => normalizeExportJob(raw),
+      invalidatesTags: [{ type: "Export", id: "LIST" }],
     }),
     createEcommerceReportExport: builder.mutation<
       NormalizedExportJob,
@@ -6969,6 +7105,8 @@ export const {
   useGetGoldRateNotificationsQuery,
   useGetAutoRatesQuery,
   usePutAutoRatesMutation,
+  useGetDigitalMetalsAutoRatesQuery,
+  usePutDigitalMetalsAutoRatesMutation,
   useAddGoldRateMutation,
   useGetReportsQuery,
   useGetPlansQuery,
@@ -7102,9 +7240,11 @@ export const {
   usePlaceCustomerCounterOrderMutation,
   useGetDigitalMetalsCustomerPassbookQuery,
   useGetDigitalMetalsBuyOrdersQuery,
+  useGetDigitalMetalsBuyOrdersSummaryQuery,
   useGetDigitalMetalsBuyOrderQuery,
   useGetDigitalMetalsPaymentExceptionsQuery,
   useGetDigitalMetalsSellOrdersQuery,
+  useGetDigitalMetalsSellOrdersSummaryQuery,
   useGetDigitalMetalsSellOrderQuery,
   useApproveDigitalMetalsSellOrderMutation,
   useRecordDigitalMetalsSellPaymentMutation,
@@ -7146,6 +7286,8 @@ export const {
   useResolveDigitalMetalsRiskHoldMutation,
   useGetEcommerceReportsQuery,
   useCreateEcommerceReportExportMutation,
+  useGetDigitalMetalsReportsQuery,
+  useCreateDigitalMetalsReportExportMutation,
   useGetEcommerceOrderQuery,
   useGetEcommerceOrderReturnsQuery,
   useLazyDownloadEcommerceOrderInvoiceQuery,

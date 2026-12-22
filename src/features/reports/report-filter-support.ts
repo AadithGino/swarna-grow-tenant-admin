@@ -1,5 +1,8 @@
 import type { AdminReportKey, SchemeAdminReportKey } from "@/src/types/admin-report";
-import { isEcommerceAdminReportKey } from "@/src/types/admin-report";
+import {
+  isDigitalMetalsAdminReportKey,
+  isEcommerceAdminReportKey,
+} from "@/src/types/admin-report";
 
 /** Reports that honour GET /admin/reports?branchId= */
 export const REPORTS_WITH_BRANCH_FILTER = new Set<SchemeAdminReportKey>([
@@ -28,11 +31,14 @@ export const REPORTS_WITH_PLAN_FILTER = new Set<SchemeAdminReportKey>([
 
 export function reportSupportsBranchFilter(reportKey: AdminReportKey) {
   if (isEcommerceAdminReportKey(reportKey)) return false;
+  if (isDigitalMetalsAdminReportKey(reportKey)) return true;
   return REPORTS_WITH_BRANCH_FILTER.has(reportKey as SchemeAdminReportKey);
 }
 
 export function reportSupportsPlanFilter(reportKey: AdminReportKey) {
-  if (isEcommerceAdminReportKey(reportKey)) return false;
+  if (isEcommerceAdminReportKey(reportKey) || isDigitalMetalsAdminReportKey(reportKey)) {
+    return false;
+  }
   return REPORTS_WITH_PLAN_FILTER.has(reportKey as SchemeAdminReportKey);
 }
 

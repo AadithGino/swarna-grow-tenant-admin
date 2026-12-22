@@ -33,6 +33,7 @@ import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared
 import { DigitalMetalsAssetPicker, DigitalMetalsSettingsEditor, useConfigAssetSelection } from "./digital-metals-config-editor";
 import { DM_SECTION, DmGate, dmInr, shortDateTime } from "./digital-metals-admin-ui";
 import { RatesWorkspaceHub } from "@/src/components/dashboard/rates-workspace-hub";
+import { DigitalMetalsAutoRateCard } from "@/src/features/rates/digital-metals-auto-rate-card";
 import { rupeesInputToPaiseExact } from "@/src/lib/exact-money";
 
 const TABS = [
@@ -110,6 +111,8 @@ export function DigitalMetalsConfigPage({ section }: { section: "settings" | "ra
         {section === "settings" && <DigitalMetalsSettingsEditor canWrite={canSettings} />}
 
 
+
+        {section === "rates" && parsed.metal === "GOLD" ? <DigitalMetalsAutoRateCard /> : null}
 
         {section === "rates" && (
           <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

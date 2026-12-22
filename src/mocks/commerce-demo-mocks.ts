@@ -4,6 +4,7 @@
  * returning `undefined` falls through to the older handlers.
  */
 import { demoUploadUrl } from "./commerce-demo-images";
+import { mockAdminReport } from "./admin-report-mocks";
 
 const inr = (paise: number, digits = 0) =>
   new Intl.NumberFormat("en-IN", {
@@ -806,6 +807,20 @@ function demoEcommerceReport(reportKey: string) {
 
 const contract = (payload: unknown, meta?: unknown) => ({ __contract: true, payload, ...(meta ? { meta } : {}) });
 
+function istYmd(iso: string | null | undefined) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+}
+
+function inPlacedRange(iso: string | null | undefined, params: Record<string, unknown>) {
+  const ymd = istYmd(iso);
+  const from = String(params.from ?? "").slice(0, 10);
+  const to = String(params.to ?? "").slice(0, 10);
+  if (from && ymd < from) return false;
+  if (to && ymd > to) return false;
+  return true;
+}
+
 function page<T>(rows: T[], params: Record<string, unknown>, limitDefault = 25) {
   const limit = Number(params.limit ?? limitDefault) || limitDefault;
   const start = params.cursor ? Number(String(params.cursor).replace("c", "")) || 0 : 0;
@@ -877,6 +892,10 @@ export function commerceDemoMock(
 
     case "ecommerceReports":
       return demoEcommerceReport(String(params.reportKey ?? decodeURIComponent(url?.split("/reports/")[1]?.split(/[/?]/)[0] ?? "")));
+    case "digitalMetalsReports":
+      return mockAdminReport(String(params.reportKey ?? "DIGITAL_METALS_TRADING"), params);
+    case "digitalMetalsReportExport":
+      return contract({ exportId: `exp_dm_${Date.now()}`, status: "QUEUED" });
 
     /* Digital Gold & Silver */
     case "digitalMetalsCapability":
@@ -908,8 +927,26 @@ export function commerceDemoMock(
       let rows = demoBuyOrders;
       if (params.customerId) rows = rows.filter((r) => r.customerId === demoCommerceCustomerId(params.customerId));
       if (params.status) rows = rows.filter((r) => r.status === params.status);
+      if (params.metal) rows = rows.filter((r) => r.metal === String(params.metal).toUpperCase());
+      rows = rows.filter((r) => inPlacedRange(r.createdAt, params));
       if (q) rows = rows.filter((r) => `${r.id} ${r.customer.name} ${r.customer.customerNumber}`.toLowerCase().includes(q));
       return contract(page(rows, params, 20));
+    }
+    case "digitalMetalsBuyOrdersSummary": {
+      let rows = demoBuyOrders.filter((r) => inPlacedRange(r.createdAt, params));
+      if (params.metal) rows = rows.filter((r) => r.metal === String(params.metal).toUpperCase());
+      const credited = rows.filter((r) => r.status === "CREDITED");
+      const collectedPaise = credited.reduce((sum, r) => sum + Number(r.totalPayablePaise ?? 0), 0);
+      return contract({
+        period: { from: params.from ?? null, to: params.to ?? null },
+        placedCount: rows.length,
+        creditedCount: credited.length,
+        collected: money(collectedPaise),
+        paymentPendingCount: rows.filter((r) => ["QUOTE_ACCEPTED", "PAYMENT_PENDING", "PAYMENT_VERIFIED"].includes(r.status)).length,
+        needsAttentionCount: rows.filter((r) => ["PAYMENT_FAILED", "REFUND_REVIEW"].includes(r.status)).length,
+        goldCreditedUg: String(credited.filter((r) => r.metal === "GOLD").reduce((sum, r) => sum + Number(r.quantityUg), 0)),
+        silverCreditedUg: String(credited.filter((r) => r.metal === "SILVER").reduce((sum, r) => sum + Number(r.quantityUg), 0)),
+      });
     }
     case "digitalMetalsBuyOrderDetail":
       return contract(demoBuyOrders.find((r) => r.id === params.orderId) ?? demoBuyOrders[1]);
@@ -917,8 +954,26 @@ export function commerceDemoMock(
       let rows = demoSellOrders;
       if (params.customerId) rows = rows.filter((r) => r.customer.id === demoCommerceCustomerId(params.customerId));
       if (params.status) rows = rows.filter((r) => r.status === params.status);
+      if (params.metal) rows = rows.filter((r) => r.metal === String(params.metal).toUpperCase());
+      rows = rows.filter((r) => inPlacedRange(r.createdAt, params));
       if (q) rows = rows.filter((r) => `${r.id} ${r.customer.name} ${r.customer.customerNumber}`.toLowerCase().includes(q));
       return contract(page(rows, params, 20));
+    }
+    case "digitalMetalsSellOrdersSummary": {
+      let rows = demoSellOrders.filter((r) => inPlacedRange(r.createdAt, params));
+      if (params.metal) rows = rows.filter((r) => r.metal === String(params.metal).toUpperCase());
+      const accepted = rows.filter((r) => ["PAYABLE_OPEN", "SETTLED"].includes(r.status));
+      const paid = rows.filter((r) => r.status === "SETTLED" || r.payable?.status === "SETTLED");
+      const pending = rows.filter((r) => r.status === "PAYABLE_OPEN" && Number(r.payable?.outstandingPaise ?? r.settlementPaise ?? 0) > 0);
+      return contract({
+        period: { from: params.from ?? null, to: params.to ?? null },
+        placedCount: rows.length,
+        paidCount: paid.length,
+        paid: money(paid.reduce((sum, r) => sum + Number(r.settlementPaise ?? 0), 0)),
+        paymentPendingCount: pending.length,
+        paymentPending: money(pending.reduce((sum, r) => sum + Number(r.payable?.outstandingPaise ?? r.settlementPaise ?? 0), 0)),
+        settlement: money(accepted.reduce((sum, r) => sum + Number(r.settlementPaise ?? 0), 0)),
+      });
     }
     case "digitalMetalsSellOrderDetail":
       return contract(demoSellOrders.find((r) => r.id === params.orderId) ?? demoSellOrders[0]);
