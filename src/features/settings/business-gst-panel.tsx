@@ -232,6 +232,7 @@ export function BusinessGstPanel() {
           ];
         }
         delete checkoutTaxConfig.updatedAt;
+        delete checkoutTaxConfig.deliveryAllPincodes;
         await putFulfilment(fulfilmentPayload(fulfilment.data as Dict, checkoutTaxConfig) as never).unwrap();
       } catch (err) {
         failed.push("checkout GST");
