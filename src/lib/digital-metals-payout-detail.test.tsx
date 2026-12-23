@@ -44,6 +44,6 @@ describe("digital metals payout detail envelope", () => {
     render(<DigitalMetalsPayoutDetailPage payoutId="dmpos_mock" />);
     expect(screen.getByTestId("digital-metals-payout-detail")).toBeTruthy();
     expect(screen.getByText(/Record bank submission/)).toBeTruthy();
-    expect(screen.getByText("123456789012")).toBeTruthy();
+    expect(screen.getByText("1234 5678 9012")).toBeTruthy();
   });
 });

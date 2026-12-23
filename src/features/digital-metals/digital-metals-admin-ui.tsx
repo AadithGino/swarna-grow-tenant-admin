@@ -24,7 +24,7 @@ export function dmInrShort(paise: number | null | undefined) {
   );
 }
 
-/** Weight from micrograms with kg for large silver totals. */
+/** Full admin account number, falling back to last four when the API has no unsealed value. */
 export function dmAdminAccountNumber(bank?: {
   accountNumber?: string | null;
   accountLast4?: string | null;
@@ -33,6 +33,41 @@ export function dmAdminAccountNumber(bank?: {
   if (full) return full;
   const last4 = String(bank?.accountLast4 ?? "").trim();
   return last4 || "—";
+}
+
+/** Group digits in fours so staff can read a full account number at a glance. */
+export function formatDmAccountNumber(value?: string | null) {
+  const raw = String(value ?? "").replace(/\s/g, "");
+  if (!raw || raw === "—") return raw || "—";
+  return raw.replace(/(.{4})/g, "$1 ").trim();
+}
+
+export function DmAdminAccountNumber({
+  bank,
+  value,
+  size = "md",
+  className,
+}: {
+  bank?: { accountNumber?: string | null; accountLast4?: string | null } | null;
+  value?: string | null;
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const number = value != null && String(value).trim() ? String(value).replace(/\s/g, "") : dmAdminAccountNumber(bank);
+  return (
+    <span
+      className={cn(
+        "inline-flex max-w-full items-center whitespace-nowrap rounded-lg border border-[#d4b56a] bg-[#fff4cc] px-2.5 py-1 font-mono font-bold tracking-[0.12em] text-[#3d0c15] tabular-nums shadow-[inset_0_0_0_1px_rgb(255_255_255/70%)]",
+        size === "sm" && "text-sm",
+        size === "md" && "text-[15px] sm:text-base",
+        size === "lg" && "px-3 py-1.5 text-lg tracking-[0.14em] sm:text-xl",
+        className,
+      )}
+      data-testid="dm-admin-account-number"
+    >
+      {formatDmAccountNumber(number)}
+    </span>
+  );
 }
 
 export function dmWeight(ugValue: number | string | null | undefined) {

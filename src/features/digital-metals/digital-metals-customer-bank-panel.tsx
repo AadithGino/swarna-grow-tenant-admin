@@ -14,6 +14,7 @@ import {
   useGetDigitalMetalsCustomerBankDestinationsQuery,
   useVerifyDigitalMetalsBankDestinationMutation,
 } from "@/src/store/api/admin-api";
+import { DmAdminAccountNumber } from "@/src/features/digital-metals/digital-metals-admin-ui";
 
 function formatWhen(iso: unknown) {
   if (!iso || typeof iso !== "string") return "—";
@@ -63,13 +64,19 @@ export function DigitalMetalsCustomerBankPanel({ customerId }: { customerId: str
               .map((s) => s.trim())
               .filter(Boolean);
             return (
-              <li key={id} className="rounded-xl border bg-card px-4 py-3 text-sm">
+              <li key={id} className="rounded-xl border border-[#e2c88f] bg-[#fffaf0] px-4 py-3 text-sm">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="font-medium">{String(row.accountHolderName ?? "Account")}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      <span className="tabular-nums">{String(row.accountNumber ?? row.accountLast4 ?? "—")}</span>
-                      {" · "}
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="font-semibold text-[#28161a]">{String(row.accountHolderName ?? "Account")}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7a5a20]">Account number</p>
+                    <DmAdminAccountNumber
+                      bank={{
+                        accountNumber: row.accountNumber ? String(row.accountNumber) : null,
+                        accountLast4: row.accountLast4 ? String(row.accountLast4) : null,
+                      }}
+                      size="lg"
+                    />
+                    <p className="text-sm font-semibold tabular-nums text-[#28161a]">
                       {String(row.ifsc ?? "—")}
                       {row.bankName ? ` · ${String(row.bankName)}` : ""}
                     </p>

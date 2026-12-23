@@ -20,7 +20,7 @@ import {
   useGetDigitalMetalsPayoutsQuery,
 } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
-import { DM_SECTION, DmCustomerCell, DmGate, dmInr, dmInrShort, shortDateTime } from "./digital-metals-admin-ui";
+import { DM_SECTION, DmAdminAccountNumber, DmCustomerCell, DmGate, dmInr, dmInrShort, shortDateTime } from "./digital-metals-admin-ui";
 import { shortRef } from "@/src/lib/short-ref";
 
 type Customer = { id?: string; name?: string; mobile?: string; customerNumber?: string } | null;
@@ -113,13 +113,18 @@ export function DigitalMetalsPayoutsPage() {
       key: "instruction",
       header: "Instruction",
       cell: (r) => (
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <IdChip>{r.id}</IdChip>
-          <p className="text-xs text-[#9a8d90]">
-            {r.destinationSnapshot?.bankName
-              ? `${r.destinationSnapshot.bankName} ${r.destinationSnapshot.accountNumber || r.destinationSnapshot.accountLast4 || ""}`.trim()
-              : `Sell ${r.sellOrderId}`}
-          </p>
+          {r.destinationSnapshot?.accountNumber || r.destinationSnapshot?.accountLast4 ? (
+            <div className="space-y-1">
+              {r.destinationSnapshot.bankName ? (
+                <p className="text-xs font-medium text-[#5c4a4e]">{r.destinationSnapshot.bankName}</p>
+              ) : null}
+              <DmAdminAccountNumber bank={r.destinationSnapshot} size="sm" />
+            </div>
+          ) : (
+            <p className="text-xs text-[#9a8d90]">{`Sell ${r.sellOrderId}`}</p>
+          )}
         </div>
       ),
       hideOnMobile: true,

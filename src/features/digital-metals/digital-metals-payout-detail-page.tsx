@@ -24,7 +24,7 @@ import {
 } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
 import { AdminDigitalMetalsDocumentPanel } from "./digital-metals-admin-document-panel";
-import { DM_SECTION, dmInr, shortDateTime } from "./digital-metals-admin-ui";
+import { DM_SECTION, dmInr, formatDmAccountNumber, shortDateTime } from "./digital-metals-admin-ui";
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
@@ -309,13 +309,14 @@ export function DigitalMetalsPayoutDetailPage({ payoutId }: { payoutId: string }
             {snap ? (
               <Surface icon={Landmark} title="Paying to" description="Frozen when the payout was created">
                 <div className="mx-5 my-4 rounded-2xl bg-gradient-to-br from-[#3d0c15] to-[#6d1730] px-4 py-4 text-white">
-                  <p className="text-xs text-[#e2c88f]">{String(snap.bankName ?? "Bank account")}</p>
-                  <p className="mt-2 text-lg font-bold tracking-[0.08em] tabular-nums">
-                    {String(snap.accountNumber || snap.accountLast4 || "—")}
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e2c88f]">{String(snap.bankName ?? "Bank account")}</p>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#e2c88f]">Account number</p>
+                  <p className="mt-1 font-mono text-2xl font-bold tracking-[0.16em] tabular-nums text-white">
+                    {formatDmAccountNumber(String(snap.accountNumber || snap.accountLast4 || "—"))}
                   </p>
-                  <div className="mt-2 flex items-end justify-between gap-2 text-xs text-white/75">
-                    <span className="truncate">{String(snap.accountHolderName)}</span>
-                    <span className="tabular-nums">{String(snap.ifsc)}</span>
+                  <div className="mt-2 flex items-end justify-between gap-2 text-sm text-white">
+                    <span className="truncate font-semibold">{String(snap.accountHolderName)}</span>
+                    <span className="font-semibold tabular-nums">{String(snap.ifsc)}</span>
                   </div>
                 </div>
               </Surface>

@@ -18,6 +18,7 @@ import {
 import { toastApiError } from "@/src/lib/api-error";
 import { newIdempotencyKey } from "@/src/lib/idempotency";
 import { useVerifyDigitalMetalsBankDestinationMutation } from "@/src/store/api/admin-api";
+import { DmAdminAccountNumber } from "./digital-metals-admin-ui";
 
 export type BankVerifyDialogTarget = {
   customerId: string;
@@ -79,11 +80,6 @@ export function DigitalMetalsBankVerifyDialog({
       .catch(toastApiError);
   }
 
-  const accountNumber = String(target?.accountNumber ?? "").trim() || String(target?.accountLast4 ?? "").trim() || "—";
-  const summary = target
-    ? `${target.accountHolderName ?? "Account"} · ${accountNumber} · ${target.ifsc ?? "—"}${target.bankName ? ` · ${target.bankName}` : ""}`
-    : "";
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md" data-testid="digital-metals-bank-verify-dialog">
@@ -96,14 +92,35 @@ export function DigitalMetalsBankVerifyDialog({
           </DialogHeader>
           {target ? (
             <div className="space-y-4">
-              <div className="rounded-lg border bg-[#fbf8f6] px-3 py-2 text-sm">
+              <div className="space-y-3 rounded-xl border border-[#e2c88f] bg-[#fffaf0] px-4 py-3 text-sm">
                 {target.customerName ? (
-                  <p className="font-medium text-[#28161a]">{target.customerName}</p>
+                  <p className="font-semibold text-[#28161a]">{target.customerName}</p>
                 ) : null}
-                <p className="text-xs text-[#5c4a4e]">{summary}</p>
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7a5a20]">Account number</p>
+                  <div className="mt-1">
+                    <DmAdminAccountNumber bank={target} size="lg" />
+                  </div>
+                </div>
+                <dl className="grid gap-1 text-sm text-[#28161a]">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#5c4a4e]">Holder</dt>
+                    <dd className="font-semibold">{target.accountHolderName ?? "Account"}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[#5c4a4e]">IFSC</dt>
+                    <dd className="font-semibold tabular-nums">{target.ifsc ?? "—"}</dd>
+                  </div>
+                  {target.bankName ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-[#5c4a4e]">Bank</dt>
+                      <dd className="font-semibold">{target.bankName}</dd>
+                    </div>
+                  ) : null}
+                </dl>
                 <Link
                   href={`/customers/${target.customerId}`}
-                  className="mt-2 inline-block text-xs font-medium underline underline-offset-2"
+                  className="inline-block text-xs font-medium underline underline-offset-2"
                 >
                   Open customer profile
                 </Link>

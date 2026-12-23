@@ -17,7 +17,7 @@ import { Notice } from "@/src/components/admin-ui/detail-parts";
 import { useLoadMoreList } from "@/src/hooks/use-load-more-list";
 import { useGetDigitalMetalsBankVerificationQueueQuery } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
-import { DM_SECTION, DmCustomerCell, DmGate, dmAdminAccountNumber, shortDateTime } from "./digital-metals-admin-ui";
+import { DM_SECTION, DmAdminAccountNumber, DmCustomerCell, DmGate, shortDateTime } from "./digital-metals-admin-ui";
 import {
   DigitalMetalsBankVerifyDialog,
   type BankVerifyDialogTarget,
@@ -74,17 +74,15 @@ export function DigitalMetalsBankVerificationPage() {
           <span className="grid size-9 place-items-center rounded-xl bg-[#f6efec] text-[var(--wine-hover)]">
             <Landmark className="size-4" aria-hidden />
           </span>
-          <div className="min-w-0">
+          <div className="min-w-0 space-y-1">
             <p className="truncate font-semibold">{String(r.accountHolderName ?? "Account")}</p>
-            <p className="truncate text-xs text-[#857a7d]">
-              {r.bankName ? `${String(r.bankName)} · ` : ""}
-              <span className="tabular-nums">{dmAdminAccountNumber(r as { accountNumber?: string; accountLast4?: string })}</span>
-            </p>
+            <DmAdminAccountNumber bank={r as { accountNumber?: string; accountLast4?: string }} size="sm" />
+            {r.bankName ? <p className="truncate text-xs font-medium text-[#5c4a4e]">{String(r.bankName)}</p> : null}
           </div>
         </div>
       ),
     },
-    { key: "ifsc", header: "IFSC", cell: (r) => <span className="tabular-nums">{String(r.ifsc ?? "—")}</span>, hideOnMobile: true },
+    { key: "ifsc", header: "IFSC", cell: (r) => <span className="font-semibold tabular-nums text-[#28161a]">{String(r.ifsc ?? "—")}</span>, hideOnMobile: true },
     {
       key: "added",
       header: "Added",

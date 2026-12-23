@@ -45,7 +45,7 @@ import {
 } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
 import { AdminDigitalMetalsDocumentPanel } from "./digital-metals-admin-document-panel";
-import { filterSellRowsBySearch, sellBankPreview, type SellAdminRow } from "./digital-metals-sell-admin-shared";
+import { filterSellRowsBySearch, type SellAdminRow } from "./digital-metals-sell-admin-shared";
 import {
   DigitalMetalsSellBankPanel,
   DigitalMetalsSellCustomerPanel,
@@ -53,6 +53,7 @@ import {
 } from "./digital-metals-sell-order-detail-parts";
 import {
   DM_SECTION,
+  DmAdminAccountNumber,
   DmCustomerCell,
   DmGate,
   MetalPill,
@@ -138,7 +139,18 @@ export function DigitalMetalsSellsPage() {
             <MetalPill metal={r.metal} />
             <span className="tabular-nums">{dmWeight(r.quantityUg)}</span>
           </div>
-          <p className="max-w-[16rem] truncate text-xs text-[#9a8d90]">{sellBankPreview(r.bankDestination)}</p>
+          {r.payoutMethod === "CASH" ? (
+            <p className="text-xs font-medium text-[#5c4a4e]">Cash at counter</p>
+          ) : r.bankDestination?.accountNumber || r.bankDestination?.accountLast4 ? (
+            <div className="space-y-1">
+              <DmAdminAccountNumber bank={r.bankDestination} size="sm" />
+              <p className="max-w-[16rem] truncate text-xs font-medium text-[#5c4a4e]">
+                {[r.bankDestination.bankName, r.bankDestination.ifsc].filter(Boolean).join(" · ") || "Bank payout"}
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-[#9a8d90]">Bank payout — not linked</p>
+          )}
         </div>
       ),
       sortValue: (r) => Number(r.quantityUg ?? 0),

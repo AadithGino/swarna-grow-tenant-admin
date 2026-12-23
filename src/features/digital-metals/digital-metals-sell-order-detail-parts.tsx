@@ -15,6 +15,7 @@ import { InitialsAvatar } from "@/src/components/admin-ui/admin-table";
 import { InfoList, InfoRow } from "@/src/components/admin-ui/detail-parts";
 import { formatAssetLabel } from "@/src/lib/digital-metals-asset-ui";
 import { formatInrFromPaise, formatInrPerGramFromPaise, ugToGramsDisplay } from "@/src/lib/digital-metals-display";
+import { formatDmAccountNumber } from "@/src/features/digital-metals/digital-metals-admin-ui";
 
 type CustomerBrief = {
   id: string;
@@ -81,11 +82,14 @@ export function DigitalMetalsSellBankPanel({
   return (
     <Surface icon={Landmark} title="Payout bank">
       <div className="mx-5 my-4 rounded-2xl bg-gradient-to-br from-[#3d0c15] to-[#6d1730] px-4 py-4 text-white shadow-[0_10px_24px_-16px_rgb(61_12_21/80%)]">
-        <p className="text-xs text-[#e2c88f]">{bank.bankName ?? "Bank account"}</p>
-        <p className="mt-2 text-lg font-bold tracking-[0.08em] tabular-nums">{bank.accountNumber || bank.accountLast4 || "—"}</p>
-        <div className="mt-2 flex items-end justify-between gap-2 text-xs text-white/75">
-          <span className="truncate">{bank.accountHolderName}</span>
-          <span className="tabular-nums">{bank.ifsc}</span>
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#e2c88f]">{bank.bankName ?? "Bank account"}</p>
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#e2c88f]">Account number</p>
+        <p className="mt-1 font-mono text-2xl font-bold tracking-[0.16em] tabular-nums text-white">
+          {formatDmAccountNumber(bank.accountNumber || bank.accountLast4 || "—")}
+        </p>
+        <div className="mt-2 flex items-end justify-between gap-2 text-sm text-white">
+          <span className="truncate font-semibold">{bank.accountHolderName}</span>
+          <span className="font-semibold tabular-nums">{bank.ifsc}</span>
         </div>
       </div>
       {bank.status ? (

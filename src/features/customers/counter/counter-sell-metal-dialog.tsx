@@ -19,7 +19,7 @@ import {
   usePlaceDigitalMetalsCounterSellMutation,
   useRecordDigitalMetalsSellCashPayoutMutation,
 } from "@/src/store/api/admin-api";
-import { dmInr, dmWeight } from "@/src/features/digital-metals/digital-metals-admin-ui";
+import { DmAdminAccountNumber, dmInr, dmWeight } from "@/src/features/digital-metals/digital-metals-admin-ui";
 import {
   ConsentCheck,
   CounterDialogBand,
@@ -282,11 +282,12 @@ export function CounterSellMetalDialog({
                               selected ? "border-[var(--wine-hover)] bg-[#fbf3f5] shadow-[inset_0_0_0_1px_var(--wine-hover)]" : "border-[#eadfe2] bg-white",
                             )}
                           >
-                            <span className="min-w-0">
-                              <span className="block truncate font-semibold text-[#28161a]">
-                                {b.bankName || "Bank account"} · {b.accountNumber || b.accountLast4}
+                            <span className="min-w-0 space-y-1">
+                              <span className="block truncate text-xs font-semibold uppercase tracking-[0.08em] text-[#5c4a4e]">
+                                {b.bankName || "Bank account"}
                               </span>
-                              <span className="block truncate text-xs text-[#8a7c80]">
+                              <DmAdminAccountNumber bank={b} />
+                              <span className="block truncate text-sm font-semibold text-[#28161a]">
                                 {b.accountHolderName} · {b.ifsc}
                               </span>
                             </span>
