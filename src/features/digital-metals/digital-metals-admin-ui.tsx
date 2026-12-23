@@ -25,6 +25,16 @@ export function dmInrShort(paise: number | null | undefined) {
 }
 
 /** Weight from micrograms with kg for large silver totals. */
+export function dmAdminAccountNumber(bank?: {
+  accountNumber?: string | null;
+  accountLast4?: string | null;
+} | null) {
+  const full = String(bank?.accountNumber ?? "").replace(/\s/g, "");
+  if (full) return full;
+  const last4 = String(bank?.accountLast4 ?? "").trim();
+  return last4 || "—";
+}
+
 export function dmWeight(ugValue: number | string | null | undefined) {
   if (ugValue == null || ugValue === "") return "—";
   const grams = Number(ugValue) / 1_000_000;

@@ -41,7 +41,7 @@ type PayoutRow = {
   sellOrderId: string;
   customer?: Customer;
   bankReference?: string | null;
-  destinationSnapshot?: { bankName?: string; accountLast4?: string } | null;
+  destinationSnapshot?: { bankName?: string; accountLast4?: string; accountNumber?: string } | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };
@@ -116,7 +116,9 @@ export function DigitalMetalsPayoutsPage() {
         <div className="space-y-1">
           <IdChip>{r.id}</IdChip>
           <p className="text-xs text-[#9a8d90]">
-            {r.destinationSnapshot?.bankName ? `${r.destinationSnapshot.bankName} ••${r.destinationSnapshot.accountLast4 ?? ""}` : `Sell ${r.sellOrderId}`}
+            {r.destinationSnapshot?.bankName
+              ? `${r.destinationSnapshot.bankName} ${r.destinationSnapshot.accountNumber || r.destinationSnapshot.accountLast4 || ""}`.trim()
+              : `Sell ${r.sellOrderId}`}
           </p>
         </div>
       ),

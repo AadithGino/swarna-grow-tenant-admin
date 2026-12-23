@@ -28,6 +28,7 @@ type BankBrief = {
   id?: string;
   accountHolderName?: string;
   accountLast4?: string;
+  accountNumber?: string;
   ifsc?: string;
   bankName?: string;
   status?: string | null;
@@ -78,10 +79,10 @@ export function DigitalMetalsSellBankPanel({
     );
   }
   return (
-    <Surface icon={Landmark} title="Payout bank" description="Full account numbers are never shown here">
+    <Surface icon={Landmark} title="Payout bank">
       <div className="mx-5 my-4 rounded-2xl bg-gradient-to-br from-[#3d0c15] to-[#6d1730] px-4 py-4 text-white shadow-[0_10px_24px_-16px_rgb(61_12_21/80%)]">
         <p className="text-xs text-[#e2c88f]">{bank.bankName ?? "Bank account"}</p>
-        <p className="mt-2 text-lg font-bold tracking-[0.18em] tabular-nums">•••• •••• {bank.accountLast4 ?? "????"}</p>
+        <p className="mt-2 text-lg font-bold tracking-[0.08em] tabular-nums">{bank.accountNumber || bank.accountLast4 || "—"}</p>
         <div className="mt-2 flex items-end justify-between gap-2 text-xs text-white/75">
           <span className="truncate">{bank.accountHolderName}</span>
           <span className="tabular-nums">{bank.ifsc}</span>

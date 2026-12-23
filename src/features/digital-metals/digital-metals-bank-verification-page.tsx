@@ -17,7 +17,7 @@ import { Notice } from "@/src/components/admin-ui/detail-parts";
 import { useLoadMoreList } from "@/src/hooks/use-load-more-list";
 import { useGetDigitalMetalsBankVerificationQueueQuery } from "@/src/store/api/admin-api";
 import { useDigitalMetalsServerEntitlement } from "./digital-metals-admin-shared";
-import { DM_SECTION, DmCustomerCell, DmGate, shortDateTime } from "./digital-metals-admin-ui";
+import { DM_SECTION, DmCustomerCell, DmGate, dmAdminAccountNumber, shortDateTime } from "./digital-metals-admin-ui";
 import {
   DigitalMetalsBankVerifyDialog,
   type BankVerifyDialogTarget,
@@ -51,7 +51,7 @@ export function DigitalMetalsBankVerificationPage() {
   const rows = needle
     ? merged.filter((r) => {
         const c = r.customer as { name?: string; customerNumber?: string } | null;
-        return [r.accountHolderName, r.ifsc, r.bankName, r.accountLast4, c?.name, c?.customerNumber]
+        return [r.accountHolderName, r.ifsc, r.bankName, r.accountNumber, r.accountLast4, c?.name, c?.customerNumber]
           .filter(Boolean)
           .some((v) => String(v).toLowerCase().includes(needle));
       })
@@ -77,7 +77,8 @@ export function DigitalMetalsBankVerificationPage() {
           <div className="min-w-0">
             <p className="truncate font-semibold">{String(r.accountHolderName ?? "Account")}</p>
             <p className="truncate text-xs text-[#857a7d]">
-              {r.bankName ? `${String(r.bankName)} · ` : ""}••••{String(r.accountLast4 ?? "????")}
+              {r.bankName ? `${String(r.bankName)} · ` : ""}
+              <span className="tabular-nums">{dmAdminAccountNumber(r as { accountNumber?: string; accountLast4?: string })}</span>
             </p>
           </div>
         </div>
@@ -122,6 +123,7 @@ export function DigitalMetalsBankVerificationPage() {
                 destinationId: String(r.id),
                 accountHolderName: String(r.accountHolderName ?? ""),
                 accountLast4: String(r.accountLast4 ?? ""),
+                accountNumber: String(r.accountNumber ?? ""),
                 ifsc: String(r.ifsc ?? ""),
                 bankName: String(r.bankName ?? ""),
                 customerName: String((r.customer as { name?: string } | null)?.name ?? ""),
@@ -143,7 +145,7 @@ export function DigitalMetalsBankVerificationPage() {
           eyebrow={DM_SECTION}
           icon={BadgeCheck}
           title="Bank verification"
-          description="Customers add a bank account before their first sale. Verify here or from the customer profile — full account numbers are never shown."
+          description="Customers add a bank account before their first sale. Verify here or from the customer profile."
         />
         <Notice tone="blue" icon={BadgeCheck}>
           Use <strong className="font-semibold">Verify</strong> on a row after checking a cancelled cheque or statement, or
@@ -153,7 +155,7 @@ export function DigitalMetalsBankVerificationPage() {
           toolbar={
             <FilterBar
               quickViews={<QuickViews value={status} onChange={setStatus} options={STATUS_VIEWS} ariaLabel="Verification status" />}
-              search={<FilterSearch value={search} onChange={setSearch} placeholder="Search name, bank, IFSC or last 4 digits" />}
+              search={<FilterSearch value={search} onChange={setSearch} placeholder="Search name, bank, IFSC or account number" />}
               resultLabel={`${rows.length}${meta?.hasMore ? "+" : ""} accounts`}
             />
           }

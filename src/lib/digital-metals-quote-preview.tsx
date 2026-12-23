@@ -99,17 +99,19 @@ export function DigitalMetalsQuoteBreakdown({
             ))}
           </ul>
         ) : null}
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Taxes</dt>
-          <dd>
-            {taxPaise != null
-              ? taxPaise === 0
-                ? formatInrFromPaise(0)
-                : formatInrFromPaise(taxPaise)
-              : "Unavailable"}
-          </dd>
-        </div>
-        {taxLines.length > 0 ? (
+        {side === "BUY" || (taxPaise != null && taxPaise > 0) ? (
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Taxes</dt>
+            <dd>
+              {taxPaise != null
+                ? taxPaise === 0
+                  ? formatInrFromPaise(0)
+                  : formatInrFromPaise(taxPaise)
+                : "Unavailable"}
+            </dd>
+          </div>
+        ) : null}
+        {taxLines.length > 0 && (side === "BUY" || (taxPaise != null && taxPaise > 0)) ? (
           <ul className="ml-2 space-y-1 text-xs text-muted-foreground">
             {taxLines.map((line) => (
               <li key={`tax-${line.code ?? "tax"}`} className="flex justify-between gap-4">

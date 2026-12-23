@@ -81,6 +81,7 @@ describe("DigitalMetalsQuoteBreakdown", () => {
     expect(screen.getByText("Net settlement to you")).toBeTruthy();
     expect(screen.getByText("₹11,895.00")).toBeTruthy();
     expect(screen.queryByText("Total payable")).toBeNull();
+    expect(screen.queryByText("Taxes")).toBeNull();
   });
 
   it("shows unavailable rate without inventing zero", () => {

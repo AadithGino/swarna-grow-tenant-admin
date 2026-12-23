@@ -344,10 +344,10 @@ export function DigitalMetalsSettingsEditor({ canWrite }: { canWrite: boolean })
               <p className="font-semibold text-ink">GST</p>
               <p className="text-sm text-ink-muted">
                 {isStandardDmTax(taxLines)
-                  ? "Standard: 3% GST on the metal value of each purchase."
+                  ? "Standard: 3% GST on the metal value of each purchase. Sells do not include GST."
                   : taxLines.length
-                    ? "Custom tax lines, set by hand below."
-                    : "No tax set. Most jewellers use 3% GST on the metal value."}
+                    ? "Custom tax lines apply to purchases. Sells do not include GST."
+                    : "No tax set. Most jewellers use 3% GST on the metal value of each purchase. Sells do not include GST."}
               </p>
             </div>
             {canWrite && !isStandardDmTax(taxLines) ? (

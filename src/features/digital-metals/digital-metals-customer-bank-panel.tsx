@@ -68,7 +68,9 @@ export function DigitalMetalsCustomerBankPanel({ customerId }: { customerId: str
                   <div>
                     <p className="font-medium">{String(row.accountHolderName ?? "Account")}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      ****{String(row.accountLast4 ?? "????")} · {String(row.ifsc ?? "—")}
+                      <span className="tabular-nums">{String(row.accountNumber ?? row.accountLast4 ?? "—")}</span>
+                      {" · "}
+                      {String(row.ifsc ?? "—")}
                       {row.bankName ? ` · ${String(row.bankName)}` : ""}
                     </p>
                   </div>

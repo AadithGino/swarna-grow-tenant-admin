@@ -3181,6 +3181,7 @@ export async function mockRequest<T>({
               status: "PENDING_VERIFICATION",
               accountHolderName: "Demo Customer",
               accountLast4: "9012",
+              accountNumber: "123456789012",
               ifsc: "HDFC0001234",
               bankName: "HDFC",
               customer: {
@@ -3203,6 +3204,7 @@ export async function mockRequest<T>({
               status: "PENDING_VERIFICATION",
               accountHolderName: "Demo Customer",
               accountLast4: "9012",
+              accountNumber: "123456789012",
               ifsc: "HDFC0001234",
               bankName: "HDFC",
               manualVerificationNote: "",
@@ -3223,6 +3225,7 @@ export async function mockRequest<T>({
               ? "ACTIVE"
               : "DISABLED",
           accountLast4: "9012",
+          accountNumber: "123456789012",
         },
       } as T;
     case "customerDigitalMetalsDocument":
@@ -3299,6 +3302,7 @@ export async function mockRequest<T>({
           bankDestination: {
             accountHolderName: "Demo Customer",
             accountLast4: "4321",
+            accountNumber: "123456784321",
             ifsc: "HDFC0001234",
             bankName: "HDFC Bank",
             status: "ACTIVE",
@@ -3313,6 +3317,7 @@ export async function mockRequest<T>({
             bankDestination: {
               accountHolderName: "Demo Customer",
               accountLast4: "4321",
+              accountNumber: "123456784321",
               ifsc: "HDFC0001234",
               bankName: "HDFC Bank",
             },
@@ -3362,6 +3367,7 @@ export async function mockRequest<T>({
             destinationSnapshot: {
               accountHolderName: "Mock",
               accountLast4: "9012",
+              accountNumber: "123456789012",
               ifsc: "HDFC0001234",
             },
             statusHistory: [

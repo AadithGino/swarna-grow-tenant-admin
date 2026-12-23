@@ -24,6 +24,7 @@ export type BankVerifyDialogTarget = {
   destinationId: string;
   accountHolderName?: string;
   accountLast4?: string;
+  accountNumber?: string;
   ifsc?: string;
   bankName?: string;
   customerName?: string;
@@ -78,8 +79,9 @@ export function DigitalMetalsBankVerifyDialog({
       .catch(toastApiError);
   }
 
+  const accountNumber = String(target?.accountNumber ?? "").trim() || String(target?.accountLast4 ?? "").trim() || "—";
   const summary = target
-    ? `${target.accountHolderName ?? "Account"} · ****${target.accountLast4 ?? "????"} · ${target.ifsc ?? "—"}${target.bankName ? ` · ${target.bankName}` : ""}`
+    ? `${target.accountHolderName ?? "Account"} · ${accountNumber} · ${target.ifsc ?? "—"}${target.bankName ? ` · ${target.bankName}` : ""}`
     : "";
 
   return (
@@ -89,8 +91,7 @@ export function DigitalMetalsBankVerifyDialog({
           <DialogHeader className="mb-4">
             <DialogTitle>Verify payout bank</DialogTitle>
             <DialogDescription>
-              Confirm offline (cancelled cheque or statement) that this account belongs to the customer. Full account
-              numbers are never shown in admin.
+              Confirm offline (cancelled cheque or statement) that this account belongs to the customer.
             </DialogDescription>
           </DialogHeader>
           {target ? (

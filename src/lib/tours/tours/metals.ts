@@ -142,7 +142,7 @@ export const METAL_TOURS: Tour[] = [
     steps: [
       nav("/digital-metals/bank-verification", "Bank verification", "Digital Gold & Silver"),
       tab("toverify", "To verify", "Accounts to verify", "Bank accounts customers added for sell payouts.", { route: "/digital-metals/bank-verification" }),
-      { id: "search", selector: "main input[placeholder]", title: "Search", body: "Name, bank, IFSC or the last 4 digits.", optional: true },
+      { id: "search", selector: "main input[placeholder]", title: "Search", body: "Name, bank, IFSC or the full account number.", optional: true },
       {
         id: "verify",
         selector: "[data-testid='bank-verification-queue-verify']",

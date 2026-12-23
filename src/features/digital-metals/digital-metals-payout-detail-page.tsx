@@ -310,7 +310,9 @@ export function DigitalMetalsPayoutDetailPage({ payoutId }: { payoutId: string }
               <Surface icon={Landmark} title="Paying to" description="Frozen when the payout was created">
                 <div className="mx-5 my-4 rounded-2xl bg-gradient-to-br from-[#3d0c15] to-[#6d1730] px-4 py-4 text-white">
                   <p className="text-xs text-[#e2c88f]">{String(snap.bankName ?? "Bank account")}</p>
-                  <p className="mt-2 text-lg font-bold tracking-[0.18em] tabular-nums">•••• {String(snap.accountLast4)}</p>
+                  <p className="mt-2 text-lg font-bold tracking-[0.08em] tabular-nums">
+                    {String(snap.accountNumber || snap.accountLast4 || "—")}
+                  </p>
                   <div className="mt-2 flex items-end justify-between gap-2 text-xs text-white/75">
                     <span className="truncate">{String(snap.accountHolderName)}</span>
                     <span className="tabular-nums">{String(snap.ifsc)}</span>

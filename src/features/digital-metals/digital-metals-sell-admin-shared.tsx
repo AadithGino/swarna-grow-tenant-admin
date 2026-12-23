@@ -17,6 +17,7 @@ export type SellAdminCustomer = {
 export type SellAdminBankBrief = {
   accountHolderName?: string;
   accountLast4?: string;
+  accountNumber?: string;
   ifsc?: string;
   bankName?: string;
   status?: string | null;
@@ -52,7 +53,7 @@ export function sellMetalLabel(row: Pick<SellAdminRow, "metal" | "finenessPpm" |
 export function sellBankPreview(bank: SellAdminBankBrief | null | undefined): string {
   if (!bank?.accountHolderName) return "Bank payout — not linked";
   const bankLabel = bank.bankName?.trim() ? bank.bankName : "Bank account";
-  return `${bankLabel} · ****${bank.accountLast4 ?? "????"} · ${bank.ifsc ?? "—"}`;
+  return `${bankLabel} · ${bank.accountNumber || bank.accountLast4 || "—"} · ${bank.ifsc ?? "—"}`;
 }
 
 export function filterSellRowsBySearch(rows: SellAdminRow[], q: string): SellAdminRow[] {
@@ -66,6 +67,8 @@ export function filterSellRowsBySearch(rows: SellAdminRow[], q: string): SellAdm
       r.customer?.customerNumber,
       r.customer?.id,
       r.bankDestination?.accountHolderName,
+      r.bankDestination?.accountNumber,
+      r.bankDestination?.accountLast4,
       r.bankDestination?.ifsc,
     ]
       .filter(Boolean)

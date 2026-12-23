@@ -37,6 +37,7 @@ type BankRow = {
   id?: string;
   accountHolderName?: string;
   accountLast4?: string;
+  accountNumber?: string;
   ifsc?: string;
   bankName?: string;
   status?: string;
@@ -283,7 +284,7 @@ export function CounterSellMetalDialog({
                           >
                             <span className="min-w-0">
                               <span className="block truncate font-semibold text-[#28161a]">
-                                {b.bankName || "Bank account"} ···· {b.accountLast4}
+                                {b.bankName || "Bank account"} · {b.accountNumber || b.accountLast4}
                               </span>
                               <span className="block truncate text-xs text-[#8a7c80]">
                                 {b.accountHolderName} · {b.ifsc}
