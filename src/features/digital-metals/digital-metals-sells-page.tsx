@@ -33,6 +33,7 @@ import { formatInrPerGramFromPaise } from "@/src/lib/digital-metals-display";
 import { newIdempotencyKey } from "@/src/lib/idempotency";
 import { useAppSelector } from "@/src/store/hooks";
 import { hasPermission } from "@/src/lib/permissions";
+import { useAdminProductName } from "@/src/components/brand/tenant-branding";
 import { SellCashPayoutButton } from "@/src/features/customers/counter/sell-cash-payout-button";
 import { SELL_PAYMENT_DISPLAY } from "@/src/lib/plain-language-labels";
 import { rupeesToPaise } from "@/src/lib/ui-amount-conversion";
@@ -373,6 +374,7 @@ function sellPaymentBadge(o: {
 
 export function DigitalMetalsSellDetailPage({ orderId }: { orderId: string }) {
   const ent = useDigitalMetalsServerEntitlement();
+  const brandName = useAdminProductName();
   const user = useAppSelector((s) => s.session.session?.user);
   const detail = useGetDigitalMetalsSellOrderQuery(orderId, { skip: !ent.workspaceVisible });
   const [approve, approveState] = useApproveDigitalMetalsSellOrderMutation();
@@ -476,7 +478,7 @@ export function DigitalMetalsSellDetailPage({ orderId }: { orderId: string }) {
           </div>
           <label className="flex items-start gap-3 rounded-xl border border-[#efe5e1] bg-[#fcf9f8] p-3 text-sm leading-5 text-[#3c2a2e]">
             <Checkbox checked={paymentAttestation} onCheckedChange={(v) => setPaymentAttestation(v === true)} className="mt-0.5" />
-            <span>I confirm this amount was transferred to the customer&apos;s bank account outside Swarna Grow.</span>
+            <span>I confirm this amount was transferred to the customer&apos;s bank account outside {brandName}.</span>
           </label>
           <Button
             className="h-11 w-full rounded-xl text-[0.95rem]"
