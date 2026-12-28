@@ -100,14 +100,14 @@ export function PlatformServerPage() {
           icon={Cpu}
           label="CPU"
           value={cpu.usagePercent == null ? "—" : `${cpu.usagePercent}%`}
-          detail={`${cpu.cores} cores · load ${cpu.load1.toFixed(2)}`}
+          detail={`${cpu.cores} cores · load ${cpu.load1.toFixed(2)}${cpu.sampleMs ? ` · last ${Math.round(cpu.sampleMs / 1000)}s` : ""}`}
           tone={usageTone(cpu.usagePercent)}
         />
         <StatCard
           icon={MemoryStick}
           label="Memory"
           value={memory.usedPercent == null ? "—" : `${memory.usedPercent}%`}
-          detail={`${formatBytes(memory.usedBytes)} of ${formatBytes(memory.totalBytes)}`}
+          detail={`${formatBytes(memory.usedBytes)} used · ${formatBytes(memory.availableBytes ?? memory.freeBytes)} available`}
           tone={usageTone(memory.usedPercent)}
         />
         <StatCard

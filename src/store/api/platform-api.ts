@@ -190,8 +190,8 @@ export type PlatformServerStatus = {
   host: {
     hostname: string;
     uptimeSeconds: number;
-    cpu: { cores: number; usagePercent: number | null; load1: number; load5: number; load15: number };
-    memory: { totalBytes: number; usedBytes: number; freeBytes: number; usedPercent: number | null };
+    cpu: { cores: number; usagePercent: number | null; sampleMs?: number; load1: number; load5: number; load15: number };
+    memory: { totalBytes: number; usedBytes: number; freeBytes: number; availableBytes?: number; usedPercent: number | null };
     disk: { path: string; totalBytes: number; usedBytes: number; freeBytes: number; usedPercent: number | null };
   };
   processes: Array<{
