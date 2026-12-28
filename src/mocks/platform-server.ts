@@ -253,6 +253,26 @@ export async function platformMockRequest({ mockKey, params = {}, body = {} }: P
     case "webhookFailures": return webhookFailures.filter((row) => !params.provider || params.provider === "ALL" || row.provider === params.provider);
     case "retryWebhook": { const row = webhookFailures.find((item) => item.id === String(params.id)); if (row) { row.attempts += 1; row.status = "FAILED"; } return { id: params.id, queued: true }; }
     case "errorLogs": return errorLogs.filter((row) => !params.tenantId || row.tenantId === params.tenantId);
+    case "serverStatus": return {
+      checkedAt: new Date().toISOString(),
+      health: { api: "ok", ready: true, database: "ready", queue: "ready", workers: "ready", workerRoles: "ready" },
+      host: {
+        hostname: "mock-lightsail",
+        uptimeSeconds: 86400,
+        cpu: { cores: 2, usagePercent: 12.4, load1: 0.2, load5: 0.3, load15: 0.2 },
+        memory: { totalBytes: 1_000_000_000, usedBytes: 620_000_000, freeBytes: 380_000_000, usedPercent: 62 },
+        disk: { path: "/", totalBytes: 40_000_000_000, usedBytes: 9_200_000_000, freeBytes: 30_800_000_000, usedPercent: 23 },
+      },
+      processes: [
+        { name: "swarnagrow-api", status: "online", pid: 100, cpuPercent: 1.2, memoryBytes: 80_000_000, restarts: 1, uptimeSeconds: 3600 },
+        { name: "swarnagrow-worker", status: "online", pid: 101, cpuPercent: 0.4, memoryBytes: 70_000_000, restarts: 0, uptimeSeconds: 3600 },
+      ],
+      logs: {
+        "swarnagrow-api": { out: ["API listening"], error: [] },
+        "swarnagrow-worker": { out: ["Worker ready"], error: [] },
+      },
+      logLines: 80,
+    };
 
     // --- Demo Builder ---
     case "registerDemoTemplate": {

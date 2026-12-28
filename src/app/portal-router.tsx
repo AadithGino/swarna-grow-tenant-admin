@@ -455,6 +455,13 @@ const PlatformMonitoringPage = dynamic(
     ),
   options,
 );
+const PlatformServerPage = dynamic(
+  () =>
+    import("@/src/features/platform/platform-server-page").then(
+      (m) => m.PlatformServerPage,
+    ),
+  options,
+);
 const PlatformAuditPage = dynamic(
   () =>
     import("@/src/features/platform/platform-audit-page").then(
@@ -568,6 +575,7 @@ function PlatformRouter({ slug }: { slug: string[] }) {
     return <PlatformDemoTemplatesPage />;
   }
   if (section === "monitoring") return <PlatformMonitoringPage />;
+  if (section === "server") return <PlatformServerPage />;
   if (section === "audit") return <PlatformAuditPage />;
   if (section === "settings") return <PlatformSettingsPage />;
   return <PortalNotFoundPage path={slug.join("/")} />;

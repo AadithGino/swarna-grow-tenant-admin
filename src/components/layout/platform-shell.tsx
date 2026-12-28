@@ -16,7 +16,7 @@ import {
   useGetPlatformDashboardQuery,
   usePlatformLogoutMutation,
 } from "@/src/store/api/platform-api";
-import { Building2, ChevronDown, CreditCard, FileClock, Inbox, LayoutDashboard, Menu, Search, Settings2, ShieldCheck, Sparkles, Tags, Webhook } from "lucide-react";
+import { Building2, ChevronDown, CreditCard, FileClock, Inbox, LayoutDashboard, Menu, Search, Server, Settings2, ShieldCheck, Sparkles, Tags, Webhook } from "lucide-react";
 import { BrandMark } from "@/src/components/brand/brand-mark";
 import {
   PlatformGlobalSearchDialog,
@@ -38,6 +38,7 @@ const nav = [
   { label: "Demo Builder", href: "/platform/demos", icon: Sparkles },
   { label: "Demo requests", href: "/platform/demos/requests", icon: Inbox },
   { label: "Monitoring", href: "/platform/monitoring", icon: Webhook },
+  { label: "Server", href: "/platform/server", icon: Server },
   { label: "Audit trail", href: "/platform/audit", icon: FileClock },
 ];
 

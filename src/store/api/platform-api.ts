@@ -177,6 +177,35 @@ export type PlatformErrorLogsResponse = { rows: ErrorLog[]; meta: { total?: numb
 
 export type PlatformLivenessHealth = { status: string; timestamp: string };
 export type PlatformReadinessHealth = { ok: boolean; database: string; queue: string; workers: string };
+export type PlatformServerStatus = {
+  checkedAt: string;
+  health: {
+    api: string;
+    ready: boolean;
+    database: string;
+    queue: string;
+    workers: string;
+    workerRoles?: string;
+  };
+  host: {
+    hostname: string;
+    uptimeSeconds: number;
+    cpu: { cores: number; usagePercent: number | null; load1: number; load5: number; load15: number };
+    memory: { totalBytes: number; usedBytes: number; freeBytes: number; usedPercent: number | null };
+    disk: { path: string; totalBytes: number; usedBytes: number; freeBytes: number; usedPercent: number | null };
+  };
+  processes: Array<{
+    name: string;
+    status: string;
+    pid?: number | null;
+    cpuPercent?: number | null;
+    memoryBytes?: number | null;
+    restarts?: number | null;
+    uptimeSeconds?: number | null;
+  }>;
+  logs: Record<string, { out: string[]; error: string[] }>;
+  logLines: number;
+};
 
 type PlatformArgs = FetchArgs & { mockKey: string; mockParams?: Record<string, unknown> };
 type PlatformBaseQueryExtra = { _authRetry?: boolean };
@@ -575,6 +604,14 @@ export const platformApi = createApi({
       },
       providesTags: ["PlatformOps"],
     }),
+    getPlatformServerStatus: builder.query<PlatformServerStatus, { lines?: number } | void>({
+      query: (params) => ({
+        url: "/platform/server-status",
+        params: { lines: params && "lines" in params && params.lines ? params.lines : 80 },
+        mockKey: "serverStatus",
+      }),
+      providesTags: ["PlatformOps"],
+    }),
     getPlatformReadinessHealth: builder.query<PlatformReadinessHealth, void>({
       async queryFn() {
         if (env.useMocks) {
@@ -837,4 +874,4 @@ export const platformApi = createApi({
   }),
 });
 
-export const { usePlatformLoginMutation, usePlatformLogoutMutation, useGetPlatformDashboardQuery, useGetPlatformChartQuery, useGetPlatformPlansQuery, useGetPlatformPlanQuery, useSavePlatformPlanMutation, useDeprecatePlatformPlanMutation, useGetPlatformTenantsQuery, useGetPlatformTenantQuery, useGetPlatformOnlinePaymentsQuery, useGetPlatformOtpUsageQuery, useGetPlatformTenantOnlinePaymentsQuery, useGetPlatformTenantOtpUsageQuery, useGetPlatformTenantOtpEventsQuery, useSetPlatformTenantCustomBrandingMutation, useGetPlatformTenantLegalPagesQuery, useSavePlatformTenantLegalPagesMutation, useCreatePlatformTenantMutation, useUpdatePlatformTenantMutation, useSuspendPlatformTenantMutation, useReactivatePlatformTenantMutation, useGoLivePlatformTenantMutation, useResetOwnerCredentialsMutation, useGetPlatformUsageQuery, useGetPlatformFlagsQuery, useSavePlatformFlagsMutation, usePausePlatformDigitalMetalsMutation, useSetPlayStoreReviewOtpMutation, useSetPlatformProductModulesMutation, useSetPlatformGoldLeaseMutation, useGetPlatformDigitalMetalsStatusQuery, useApprovePlatformDigitalMetalsTaxMutation, usePublishPlatformDigitalMetalsTermsMutation, useSavePaymentIntegrationMutation, useVerifyPaymentIntegrationMutation, useSaveBranchPaymentAccountMutation, useVerifyBranchPaymentAccountMutation, useSetBranchPaymentAccountActiveMutation, useSaveMessageCentralIntegrationMutation, useVerifyMessageCentralIntegrationMutation, useChangeTenantPlanMutation, useUpdateTenantLimitsMutation, useExtendTenantSubscriptionMutation, useCancelTenantSubscriptionMutation, useGetTenantInvoicesQuery, useCreateTenantInvoiceMutation, useMarkPlatformInvoicePaidMutation, useGetPlatformAuditLogsQuery, useGetWebhookFailuresQuery, useLazyGetWebhookFailuresQuery, useRetryWebhookFailureMutation, useGetPlatformErrorLogsQuery, useGetPlatformLivenessHealthQuery, useGetPlatformReadinessHealthQuery, useRegisterDemoTemplateMutation, useGetDemoTemplatesQuery, useGetDemoTemplateQuery, useGetDemoTemplateVersionsQuery, usePublishDemoTemplateVersionMutation, useCreateDemoInstanceMutation, usePresignDemoLogoUploadMutation, useCompleteDemoLogoUploadMutation, useGetDemoInstancesQuery, useGetDemoInstanceQuery, useUpdateDemoInstanceMutation, useRotateDemoInstanceLinkMutation, useCopyDemoInstanceLinkMutation, useDisableDemoInstanceMutation, useReactivateDemoInstanceMutation, useGetLandingDemoRequestsQuery, useGetLandingDemoRequestQuery, usePatchLandingDemoRequestMutation, useLazyGetLandingDemoShareLinkQuery, useRetryLandingDemoProvisionMutation } = platformApi;
+export const { usePlatformLoginMutation, usePlatformLogoutMutation, useGetPlatformDashboardQuery, useGetPlatformChartQuery, useGetPlatformPlansQuery, useGetPlatformPlanQuery, useSavePlatformPlanMutation, useDeprecatePlatformPlanMutation, useGetPlatformTenantsQuery, useGetPlatformTenantQuery, useGetPlatformOnlinePaymentsQuery, useGetPlatformOtpUsageQuery, useGetPlatformTenantOnlinePaymentsQuery, useGetPlatformTenantOtpUsageQuery, useGetPlatformTenantOtpEventsQuery, useSetPlatformTenantCustomBrandingMutation, useGetPlatformTenantLegalPagesQuery, useSavePlatformTenantLegalPagesMutation, useCreatePlatformTenantMutation, useUpdatePlatformTenantMutation, useSuspendPlatformTenantMutation, useReactivatePlatformTenantMutation, useGoLivePlatformTenantMutation, useResetOwnerCredentialsMutation, useGetPlatformUsageQuery, useGetPlatformFlagsQuery, useSavePlatformFlagsMutation, usePausePlatformDigitalMetalsMutation, useSetPlayStoreReviewOtpMutation, useSetPlatformProductModulesMutation, useSetPlatformGoldLeaseMutation, useGetPlatformDigitalMetalsStatusQuery, useApprovePlatformDigitalMetalsTaxMutation, usePublishPlatformDigitalMetalsTermsMutation, useSavePaymentIntegrationMutation, useVerifyPaymentIntegrationMutation, useSaveBranchPaymentAccountMutation, useVerifyBranchPaymentAccountMutation, useSetBranchPaymentAccountActiveMutation, useSaveMessageCentralIntegrationMutation, useVerifyMessageCentralIntegrationMutation, useChangeTenantPlanMutation, useUpdateTenantLimitsMutation, useExtendTenantSubscriptionMutation, useCancelTenantSubscriptionMutation, useGetTenantInvoicesQuery, useCreateTenantInvoiceMutation, useMarkPlatformInvoicePaidMutation, useGetPlatformAuditLogsQuery, useGetWebhookFailuresQuery, useLazyGetWebhookFailuresQuery, useRetryWebhookFailureMutation, useGetPlatformErrorLogsQuery, useGetPlatformLivenessHealthQuery, useGetPlatformReadinessHealthQuery, useGetPlatformServerStatusQuery, useRegisterDemoTemplateMutation, useGetDemoTemplatesQuery, useGetDemoTemplateQuery, useGetDemoTemplateVersionsQuery, usePublishDemoTemplateVersionMutation, useCreateDemoInstanceMutation, usePresignDemoLogoUploadMutation, useCompleteDemoLogoUploadMutation, useGetDemoInstancesQuery, useGetDemoInstanceQuery, useUpdateDemoInstanceMutation, useRotateDemoInstanceLinkMutation, useCopyDemoInstanceLinkMutation, useDisableDemoInstanceMutation, useReactivateDemoInstanceMutation, useGetLandingDemoRequestsQuery, useGetLandingDemoRequestQuery, usePatchLandingDemoRequestMutation, useLazyGetLandingDemoShareLinkQuery, useRetryLandingDemoProvisionMutation } = platformApi;
