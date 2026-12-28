@@ -500,6 +500,18 @@ export function SettingsPage({
     }
   };
 
+  const saveEcommerceSilverEnabled = async (enabled: boolean) => {
+    try {
+      await patchOperations({
+        ecommerceSilverEnabled: enabled,
+        expectedVersion: operationsQuery.data?.audit?.version,
+      }).unwrap();
+      toast.success(enabled ? "Online silver sales enabled" : "Online silver sales paused");
+    } catch (err) {
+      handleFormApiError(err, { fallback: "Could not update silver sales setting" });
+    }
+  };
+
   const saveDigitalMetalsEnabled = async (enabled: boolean) => {
     try {
       await patchOperations({
@@ -1421,6 +1433,14 @@ export function SettingsPage({
                     disabled={!ecommercePlanEntitled}
                     onCheckedChange={(checked) => void saveEcommerceEnabled(checked)}
                   />
+                  <SettingsToggleRow
+                    id="ecommerce-silver-enabled"
+                    title="Allow rate-based silver sales"
+                    description="Customers can buy and book published silver products while this is enabled."
+                    checked={operationsQuery.data?.ecommerceSilverEnabled === true}
+                    disabled={!ecommercePlanEntitled}
+                    onCheckedChange={(checked) => void saveEcommerceSilverEnabled(checked)}
+                  />
                 </PermissionGate>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="text-muted-foreground">Live storefront:</span>
@@ -1437,7 +1457,7 @@ export function SettingsPage({
                 {ecommercePlanEntitled ? (
                   <>
                     <EcommerceSettingsHint icon={Store} title="After you turn the store on">
-                      Set up products, gold rates, tax, and fulfilment. Use the quick links below or
+                      Set up products, store rates, tax, and fulfilment. Use the quick links below or
                       the <strong>Online store</strong> section in the sidebar.
                     </EcommerceSettingsHint>
                     <EcommerceQuickLinks />

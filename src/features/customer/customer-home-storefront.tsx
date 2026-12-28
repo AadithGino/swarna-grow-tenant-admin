@@ -12,17 +12,19 @@ import { StorefrontBannerCarousel, type StorefrontSlide } from "@/src/features/c
 import type { CustomerPromoBanner } from "@/src/features/customer/customer-promo-banners";
 import {
   catalogueRates,
+  storefrontRateCells,
   formatShopInr,
   productMeta,
   productOfferLabel,
   productPricePaise,
   productStock,
-  ShopGoldRateStrip,
+  ShopMetalRateStrip,
 } from "@/src/features/customer/customer-shop-ui";
 import { customerBannerQueryOptions, useCustomerBannerScheduleRefetch } from "@/src/lib/customer-banner-refresh";
 import { customerBannerHref } from "@/src/lib/customer-banner-routing";
 import { customerPath } from "@/src/lib/customer-tenant";
 import {
+  useGetCustomerHomeRatesQuery,
   useGetHomeBannersQuery,
   useGetShopCategoriesQuery,
   useGetShopProductsQuery,
@@ -140,8 +142,8 @@ function CollectionFeed({ tenantSlug }: { tenantSlug: string }) {
 
 export function CustomerHomeStorefront({ tenantSlug, tenantName }: { tenantSlug: string; tenantName: string }) {
   const categories = useGetShopCategoriesQuery();
-  const featured = useGetShopProductsQuery({ featured: true, limit: 6 });
-  const sample = useGetShopProductsQuery({ limit: 12, sort: "newest" });
+  const featured = useGetShopProductsQuery({ featured: true, limit: 6 }, { pollingInterval: 60_000 });
+  const sample = useGetShopProductsQuery({ limit: 12, sort: "newest" }, { pollingInterval: 60_000 });
   const bannersQuery = useGetHomeBannersQuery(undefined, {
     ...customerBannerQueryOptions([], null),
     pollingInterval: 60_000,
@@ -155,7 +157,8 @@ export function CustomerHomeStorefront({ tenantSlug, tenantName }: { tenantSlug:
   const categoryRows = ((categories.data?.items ?? []) as CategoryRow[]).filter((row) => row.id && row.name);
   const featuredItems = featured.data?.items ?? [];
   const sampleItems = sample.data?.items ?? [];
-  const rates = useMemo(() => catalogueRates([...featuredItems, ...sampleItems]), [featuredItems, sampleItems]);
+  const homeRates = useGetCustomerHomeRatesQuery(undefined, { pollingInterval: 60_000 });
+  const rates = homeRates.data ? storefrontRateCells(homeRates.data) : catalogueRates([...featuredItems, ...sampleItems]);
 
   const slides = useMemo(() => {
     const cms = ((bannersQuery.data?.items ?? []) as CustomerPromoBanner[])
@@ -207,7 +210,7 @@ export function CustomerHomeStorefront({ tenantSlug, tenantName }: { tenantSlug:
 
   return (
     <div className="mt-4 space-y-1">
-      <ShopGoldRateStrip rates={rates} />
+      <ShopMetalRateStrip rates={rates} />
       <div className={rates.length ? "mt-3" : undefined}>
         {bannersQuery.isLoading && !slides.length ? (
           <div className="h-[16.5rem] animate-pulse rounded-[1.35rem] bg-[#111]/10" />

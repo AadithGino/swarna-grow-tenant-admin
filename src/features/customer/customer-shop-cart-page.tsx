@@ -72,7 +72,7 @@ function CartLineRow({
 }) {
   const summary = line.product as { name?: string; slug?: string } | null;
   const slug = summary?.slug ? String(summary.slug) : String(line.productId);
-  const detail = useGetShopProductQuery(slug);
+  const detail = useGetShopProductQuery(slug, { pollingInterval: 60_000, refetchOnMountOrArgChange: true });
   const product = detail.data;
   const quantity = Number(line.quantity ?? 1);
   const unit = productPricePaise(product);

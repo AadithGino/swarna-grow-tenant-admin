@@ -282,7 +282,7 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
             <InfoList>
               <InfoRow label="Subtotal">{inr(b.finalBilling.subtotalPaise)}</InfoRow>
               <InfoRow label="Tax">{inr(b.finalBilling.taxPaise)}</InfoRow>
-              <InfoRow label="Gold rate used">{b.finalBilling.rateSource === "BOOKED" ? "Booked rate" : "Rate on the billing day"}</InfoRow>
+              <InfoRow label="Metal rate used">{b.finalBilling.rateSource === "BOOKED" ? "Booked rate" : "Rate on the billing day"}</InfoRow>
               {weightAdjustments.map((row, i) => (
                 <InfoRow key={i} label="Billed at actual weight" hint={row.reason}>
                   {gramsLabel(row.actual)} (booked {gramsLabel(row.booked)})
@@ -333,15 +333,15 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
           <InfoList>
             <InfoRow label="Advance due by">{b.status === "PENDING_ADVANCE" ? dateTime(b.advanceDueAt) : "Paid"}</InfoRow>
             <InfoRow label="Balance due by">{dateTime(b.balanceDueAt)}</InfoRow>
-            <InfoRow label="Gold rate protected until">{dateTime(b.rateProtectedUntil)}</InfoRow>
+            <InfoRow label="Rate protected until">{dateTime(b.rateProtectedUntil)}</InfoRow>
             {isOpen && b.rateProtectedUntil && b.balanceDueAt && new Date(b.rateProtectedUntil) < new Date(b.balanceDueAt) ? (
               <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
                 {new Date(b.rateProtectedUntil) <= new Date()
-                  ? "Rate protection has ended. A final bill now uses the billing-day gold rate."
-                  : "Rate protection ends before the balance is due. A final bill after it ends uses the billing-day gold rate."}
+                  ? "Rate protection has ended. A final bill now uses the billing-day metal rate."
+                  : "Rate protection ends before the balance is due. A final bill after it ends uses the billing-day metal rate."}
               </p>
             ) : null}
-            <InfoRow label="Gold rate rule">{RATE_RULE_LABEL[b.policy?.rateRule] ?? b.policy?.rateRule ?? "—"}</InfoRow>
+            <InfoRow label="Rate rule">{RATE_RULE_LABEL[b.policy?.rateRule] ?? b.policy?.rateRule ?? "—"}</InfoRow>
             <InfoRow label="Cancellation fee">{bpsLabel(feeBps)} of the advance</InfoRow>
             <InfoRow label="If the balance is not paid">
               {lapseFeeBps == null ? "Advance refunded in full" : `${bpsLabel(lapseFeeBps)} of the advance kept`}
@@ -537,7 +537,7 @@ export function EcommerceBookingDetailPage({ bookingId }: { bookingId: string })
         open={requoteOpen}
         onOpenChange={setRequoteOpen}
         title="Re-quote the final bill"
-        description="Prices the bill again, for example after correcting a wrong gold rate. Only possible while the customer has not started paying the balance."
+        description="Prices the bill again, for example after correcting a published metal rate. Only possible while the customer has not started paying the balance."
         actionLabel="Re-quote"
         submitDisabled={requoteReason.trim().length < 8 || requoteState.isLoading}
         onSubmit={() => {

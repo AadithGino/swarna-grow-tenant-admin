@@ -45,8 +45,9 @@ export function productStock(product: ProductLike): StockState {
 
 export function productMeta(product: ProductLike): string {
   const parts: string[] = [];
-  if (product.purity) parts.push(String(product.purity));
-  const g = formatGramsFromMg(product.goldWeightMg as number | undefined);
+  if (product.silverPurity) parts.push(`${String(product.silverPurity)} silver`);
+  else if (product.purity) parts.push(String(product.purity));
+  const g = formatGramsFromMg((product.silverWeightMg ?? product.goldWeightMg) as number | undefined);
   if (g) parts.push(g);
   return parts.join(" · ");
 }
@@ -80,7 +81,21 @@ export function catalogueRates(items: Record<string, unknown>[]) {
   return out;
 }
 
-export function ShopGoldRateStrip({ rates }: { rates: { purity: string; display: string }[] }) {
+export function storefrontRateCells(
+  rates?: {
+    storefrontGoldRates?: { purity: string; ratePerGramPaise: number | null }[];
+    storefrontSilverRates?: { purity: string; ratePerGramPaise: number | null }[];
+  },
+) {
+  const display = (label: string, rows: { purity: string; ratePerGramPaise: number | null }[] = []) =>
+    rows.flatMap((row) => row.ratePerGramPaise == null ? [] : [{
+      purity: `${row.purity} ${label}`,
+      display: formatShopInr(row.ratePerGramPaise, row.ratePerGramPaise % 100 ? 2 : 0),
+    }]);
+  return [...display("gold", rates?.storefrontGoldRates), ...display("silver", rates?.storefrontSilverRates)];
+}
+
+export function ShopMetalRateStrip({ rates }: { rates: { purity: string; display: string }[] }) {
   if (!rates.length) return null;
   return (
     <div className="flex items-center gap-2.5 overflow-x-auto rounded-[14px] border border-[var(--ck-line,#ebe2d7)] bg-white px-3 py-2.5 text-xs text-[var(--ck-ink-2,#4f4246)]">
@@ -327,14 +342,16 @@ export function CustomerPriceBreakdown({ pricing }: { pricing?: EcommercePricing
   const offer = pricing.making?.offerDiscount?.amountDisplay;
   const hasOffer = offer && offer !== "₹0";
   const rows: { label: string; detail?: string; value: string; tone?: "offer" }[] = [];
-  if (pricing.gold?.goldValue?.amountDisplay) {
-    const w = formatGramsFromMg(pricing.gold.weightMg);
+  const metal = pricing.silver ?? pricing.gold;
+  const metalValue = pricing.silver?.silverValue ?? pricing.gold?.goldValue;
+  if (metal && metalValue?.amountDisplay) {
+    const w = formatGramsFromMg(metal.weightMg);
     rows.push({
-      label: "Gold value",
-      detail: [pricing.gold.purity, w, pricing.gold.ratePerGram?.amountDisplay ? `${pricing.gold.ratePerGram.amountDisplay}/g` : null]
+      label: pricing.silver ? "Silver value" : "Gold value",
+      detail: [metal.purity, w, metal.ratePerGram?.amountDisplay ? `${metal.ratePerGram.amountDisplay}/g` : null]
         .filter(Boolean)
         .join(" · "),
-      value: pricing.gold.goldValue.amountDisplay,
+      value: metalValue.amountDisplay,
     });
   }
   if (pricing.making?.beforeOffer?.amountDisplay && hasOffer) {

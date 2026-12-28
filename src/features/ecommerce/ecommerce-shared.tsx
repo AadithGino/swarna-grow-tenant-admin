@@ -4,6 +4,9 @@ import Link from "next/link";
 
 const PRICING_BLOCKER_LINKS: Record<string, { href: string; label: string }> = {
   TAX_CLASSIFICATION_UNKNOWN: { href: "/ecommerce/tax", label: "Open tax settings" },
+  SILVER_RATE_MISSING: { href: "/ecommerce/gold-rates?metal=silver", label: "Open silver rates" },
+  SILVER_RATE_STALE: { href: "/ecommerce/gold-rates?metal=silver", label: "Publish a fresh silver rate" },
+  SILVER_RATE_NOT_EFFECTIVE: { href: "/ecommerce/gold-rates?metal=silver", label: "Open silver rates" },
   GOLD_RATE_MISSING: { href: "/ecommerce/gold-rates", label: "Open gold rates" },
   GOLD_RATE_STALE: { href: "/ecommerce/gold-rates", label: "Publish a fresh gold rate" },
   GOLD_RATE_NOT_EFFECTIVE: { href: "/ecommerce/gold-rates", label: "Open gold rates" },
@@ -21,6 +24,12 @@ export type EcommercePricingBlock = {
   };
   displayTotal?: { amountDisplay?: string };
   preTaxSubtotal?: { amountDisplay?: string };
+  silver?: {
+    weightMg?: number;
+    purity?: string;
+    ratePerGram?: { amountDisplay?: string } | null;
+    silverValue?: { amountDisplay?: string };
+  };
   gold?: {
     weightMg?: number;
     purity?: string;
@@ -79,8 +88,11 @@ export function PricingPreviewPanel({
       </div>
     );
   }
+  const metal = pricing.silver ?? pricing.gold;
+  const metalValue = pricing.silver?.silverValue ?? pricing.gold?.goldValue;
+  const label = pricing.silver ? "Silver" : "Gold";
   const rows = [
-    pricing.gold?.goldValue?.amountDisplay ? { label: "Gold value", value: pricing.gold.goldValue.amountDisplay } : null,
+    metalValue?.amountDisplay ? { label: `${label} value`, value: metalValue.amountDisplay } : null,
     pricing.making?.afterOffer?.amountDisplay ? { label: "Making charge", value: pricing.making.afterOffer.amountDisplay } : null,
     pricing.making?.offerDiscount?.amountDisplay && pricing.making.offerDiscount.amountDisplay !== "₹0" ? { label: "Making offer applied", value: `− ${pricing.making.offerDiscount.amountDisplay}` } : null,
     pricing.stones?.amountDisplay && pricing.stones.amountDisplay !== "₹0" ? { label: "Stones", value: pricing.stones.amountDisplay } : null,
@@ -90,10 +102,10 @@ export function PricingPreviewPanel({
   ].filter((row): row is { label: string; value: string } => Boolean(row));
   return (
     <div className="space-y-4 text-sm">
-      {pricing.gold?.weightMg ? (
+      {metal?.weightMg ? (
         <p className="rounded-xl bg-[#f8f4ee] px-4 py-3 text-[#5d4c43]">
-          {pricing.gold.purity} gold · {(pricing.gold.weightMg / 1000).toFixed(3)} g
-          {pricing.gold.ratePerGram?.amountDisplay ? ` · ${pricing.gold.ratePerGram.amountDisplay}/g` : ""}
+          {metal.purity} {label.toLowerCase()} · {(metal.weightMg / 1000).toFixed(3)} g
+          {metal.ratePerGram?.amountDisplay ? ` · ${metal.ratePerGram.amountDisplay}/g` : ""}
         </p>
       ) : null}
       <dl className="divide-y divide-[#f0e9e4] rounded-xl border border-[#efe7e1] px-4">

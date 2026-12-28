@@ -76,6 +76,26 @@ describe("EcommerceProductDialog draft → publish", () => {
     mocks.fetchProduct.mockReset();
   });
 
+  it("saves a silver draft with its selected grade and net silver weight", async () => {
+    mocks.createProduct.mockReturnValue({
+      unwrap: () => Promise.resolve({
+        id: "silver-draft", version: 1, status: "DRAFT",
+        priceMode: "SILVER_RATE_BASED", silverPurity: "999", silverWeightMg: 20_125,
+      }),
+    });
+    renderDialog();
+    fillFixedDraftBasics(screen.getByRole("dialog"), "Silver coin");
+    await userEvent.click(screen.getByRole("radio", { name: "Silver rate" }));
+    fireEvent.change(screen.getByPlaceholderText("12.500"), { target: { value: "20.125" } });
+    await userEvent.click(screen.getByRole("button", { name: /save draft/i }));
+    await waitFor(() => expect(mocks.createProduct).toHaveBeenCalledTimes(1));
+    const body = mocks.createProduct.mock.calls[0][0];
+    expect(body).toMatchObject({
+      priceMode: "SILVER_RATE_BASED", silverPurity: "999", silverWeightMg: 20_125,
+    });
+    expect(body).not.toHaveProperty("goldWeightMg");
+  });
+
   it("create → save draft → publish uses one create and one publish on the same id", async () => {
     let finishCreate!: (row: Record<string, unknown>) => void;
     const createDeferred = new Promise<Record<string, unknown>>((resolve) => {

@@ -64,9 +64,9 @@ function productStatusBadge(status: unknown) {
 
 function productMeta(p: Product) {
   return [
-    p.purity ? `${p.purity}` : null,
+    p.silverPurity ? `${p.silverPurity} silver` : p.purity ? String(p.purity) : null,
     p.goldWeightMg ? `${(Number(p.goldWeightMg) / 1000).toFixed(2)} g` : null,
-    p.priceMode === "FIXED" ? "Fixed price" : "Gold-rate priced",
+    p.priceMode === "FIXED" ? "Fixed price" : p.priceMode === "SILVER_RATE_BASED" ? "Silver-rate priced" : "Gold-rate priced",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -180,7 +180,7 @@ export function EcommerceCatalogPage() {
 
   const activeFilters = [
     ...(categoryFilter !== "ALL" ? [{ key: "cat", label: categoryName(categoryFilter) ?? "Category", onClear: () => setCategoryFilter("ALL") }] : []),
-    ...(modeFilter !== "ALL" ? [{ key: "mode", label: modeFilter === "FIXED" ? "Fixed price" : "Gold-rate priced", onClear: () => setModeFilter("ALL") }] : []),
+    ...(modeFilter !== "ALL" ? [{ key: "mode", label: modeFilter === "FIXED" ? "Fixed price" : modeFilter === "SILVER_RATE_BASED" ? "Silver-rate priced" : "Gold-rate priced", onClear: () => setModeFilter("ALL") }] : []),
     ...(needle ? [{ key: "q", label: `“${search.trim()}”`, onClear: () => setSearch("") }] : []),
   ];
 
@@ -242,6 +242,7 @@ export function EcommerceCatalogPage() {
                   options={[
                     { value: "ALL", label: "Any" },
                     { value: "GOLD_RATE_BASED", label: "Gold-rate" },
+                    { value: "SILVER_RATE_BASED", label: "Silver-rate" },
                     { value: "FIXED", label: "Fixed" },
                   ]}
                 />

@@ -15,6 +15,7 @@ import {
   useListShopBookingsQuery,
   useGetShopBannersQuery,
   useGetShopCategoriesQuery,
+  useGetCustomerHomeRatesQuery,
   useGetShopProductQuery,
   useGetShopProductsQuery,
   useLazyGetShopProductsQuery,
@@ -50,12 +51,13 @@ import { customerBannerQueryOptions, useCustomerBannerScheduleRefetch } from "@/
 import { StorefrontBannerCarousel, type StorefrontSlide } from "@/src/features/customer/customer-storefront-banner";
 import {
   catalogueRates,
+  storefrontRateCells,
   CustomerPriceBreakdown,
   formatGramsFromMg,
   productMeta,
   productOfferLabel,
   productStock,
-  ShopGoldRateStrip,
+  ShopMetalRateStrip,
   SHOP_HAIRLINE,
   SHOP_INK,
   SHOP_MUTED,
@@ -177,8 +179,8 @@ export function CustomerShopPage() {
   const searchQ = debouncedSearch.length >= 2 ? debouncedSearch : undefined;
   const catalogKey = `${categoryId ?? ""}|${searchQ ?? ""}|${sort}`;
 
-  const products = useGetShopProductsQuery({ categoryId, limit: 12, q: searchQ, sort }, { skip: !availability.data?.available });
-  const featuredQuery = useGetShopProductsQuery({ featured: true, limit: 4 }, { skip: !availability.data?.available });
+  const products = useGetShopProductsQuery({ categoryId, limit: 12, q: searchQ, sort }, { skip: !availability.data?.available, pollingInterval: 60_000 });
+  const featuredQuery = useGetShopProductsQuery({ featured: true, limit: 4 }, { skip: !availability.data?.available, pollingInterval: 60_000 });
   const { add, count: cartCount } = useAddToCart(!availability.data?.available);
   const [fetchMore, fetchMoreState] = useLazyGetShopProductsQuery();
   const firstPage = products.data?.items ?? [];
@@ -188,10 +190,11 @@ export function CustomerShopPage() {
   const cursorForMore =
     storedCursor === undefined ? (products.data?.meta?.nextCursor as string | null | undefined) : storedCursor;
 
-  const rates = useMemo(
-    () => catalogueRates([...(featuredQuery.data?.items ?? []), ...(products.data?.items ?? [])]),
-    [featuredQuery.data?.items, products.data?.items],
-  );
+  const homeRates = useGetCustomerHomeRatesQuery(undefined, {
+    skip: !availability.data?.available,
+    pollingInterval: 60_000,
+  });
+  const rates = homeRates.data ? storefrontRateCells(homeRates.data) : catalogueRates([...(featuredQuery.data?.items ?? []), ...firstPage]);
 
   const storeSlides = useMemo(() => {
     const name = tenant?.appDisplayName ?? tenant?.displayName ?? "The collection";
@@ -322,7 +325,7 @@ export function CustomerShopPage() {
   return (
     <div className="mx-auto max-w-lg pb-6 sm:max-w-none">
       <ShopHeader tenantSlug={slug} branchName={profile?.branch?.name} cartCount={cartCount} onSearch={() => setSearchKey((k) => k + 1)} />
-      <ShopGoldRateStrip rates={rates} />
+      <ShopMetalRateStrip rates={rates} />
 
       {!hasActiveFilters ? <ShopActivityStrip tenantSlug={slug} items={activityItems} /> : null}
 
@@ -451,6 +454,7 @@ function ProductGallery({ product, onBackHref, cartHref, cartCount }: { product:
 
 type PricingLike = {
   computable?: boolean;
+  silver?: { purity?: string; weightMg?: number; ratePerGram?: { amountDisplay?: string } | null; silverValue?: { amountDisplay?: string } };
   gold?: { purity?: string; weightMg?: number; ratePerGram?: { amountDisplay?: string }; goldValue?: { amountDisplay?: string } };
   making?: { beforeOffer?: { amountDisplay?: string }; offerDiscount?: { amountDisplay?: string; amountPaise?: number }; afterOffer?: { amountDisplay?: string } };
   stones?: { amountDisplay?: string; amountPaise?: number };
@@ -466,12 +470,14 @@ function PriceBreakupTable({ pricing }: { pricing?: PricingLike | null }) {
     return <CustomerPriceBreakdown pricing={pricing as Parameters<typeof CustomerPriceBreakdown>[0]["pricing"]} />;
   }
   const rows: { label: string; detail?: string; value: string; offer?: boolean }[] = [];
-  if (pricing.gold?.goldValue?.amountDisplay) {
-    const w = formatGramsFromMg(pricing.gold.weightMg);
+  const metal = pricing.silver ?? pricing.gold;
+  const metalValue = pricing.silver?.silverValue ?? pricing.gold?.goldValue;
+  if (metal && metalValue?.amountDisplay) {
+    const w = formatGramsFromMg(metal.weightMg);
     rows.push({
-      label: "Gold value",
-      detail: [w, pricing.gold.ratePerGram?.amountDisplay].filter(Boolean).join(" × "),
-      value: pricing.gold.goldValue.amountDisplay,
+      label: pricing.silver ? "Silver value" : "Gold value",
+      detail: [w, metal.ratePerGram?.amountDisplay].filter(Boolean).join(" × "),
+      value: metalValue.amountDisplay,
     });
   }
   const offerPaise = Number(pricing.making?.offerDiscount?.amountPaise ?? 0);
@@ -551,7 +557,7 @@ export function CustomerShopProductPage({ slug }: { slug: string }) {
   const { tenantSlug } = useCustomerTenant();
   const availability = useGetShopAvailabilityQuery();
   const { add, adding, cart, count } = useAddToCart(!availability.data?.available);
-  const product = useGetShopProductQuery(slug, { skip: !availability.data?.available });
+  const product = useGetShopProductQuery(slug, { skip: !availability.data?.available, pollingInterval: 60_000 });
 
   if (availability.isLoading || product.isLoading) return <PageSkeleton cards={2} />;
   if (!availability.data?.available) {
@@ -565,11 +571,12 @@ export function CustomerShopProductPage({ slug }: { slug: string }) {
   const pricing = p.pricing as PricingLike | undefined;
   const priceReady = pricing?.computable === true;
   const canBuy = priceReady && stock.tone !== "out";
-  const weight = formatGramsFromMg(p.goldWeightMg as number | undefined);
+  const weight = formatGramsFromMg((p.silverWeightMg ?? p.goldWeightMg) as number | undefined);
   const inCart = ((cart.data?.lines as CartLine[] | undefined) ?? []).find((l) => l.productId === p.id)?.quantity ?? 0;
   const shopHref = customerPath(tenantSlug, "shop");
   const cartHref = customerPath(tenantSlug, "shop", "cart");
-  const goldPurity = pricing?.gold?.purity ?? (p.purity ? String(p.purity) : null);
+  const metalPricing = pricing?.silver ?? pricing?.gold;
+  const purityLabel = p.silverPurity ? `${String(p.silverPurity)} silver` : metalPricing?.purity ?? (p.purity ? String(p.purity) : null);
   const stockChip =
     stock.tone === "out"
       ? { label: stock.label, cls: "bg-[var(--ck-bad-soft,#fbebe8)] text-[var(--ck-bad,#a8382d)]" }
@@ -593,7 +600,7 @@ export function CustomerShopProductPage({ slug }: { slug: string }) {
 
         <section className="relative -mx-4 -mt-6 rounded-t-[26px] bg-white px-4 pb-4 pt-5 lg:mx-0 lg:mt-0 lg:rounded-[1.75rem] lg:border lg:border-[var(--ck-line,#ebe2d7)] lg:p-6">
           <div className="flex flex-wrap gap-1.5">
-            {goldPurity ? <span className="rounded-full bg-[var(--ck-gold-soft,#f6eedf)] px-2.5 py-1 text-[0.72rem] font-semibold text-[#6b4e1c]">{goldPurity}</span> : null}
+            {purityLabel ? <span className="rounded-full bg-[var(--ck-gold-soft,#f6eedf)] px-2.5 py-1 text-[0.72rem] font-semibold text-[#6b4e1c]">{purityLabel}</span> : null}
             {weight ? <span className="rounded-full bg-[var(--ck-gold-soft,#f6eedf)] px-2.5 py-1 text-[0.72rem] font-semibold text-[#6b4e1c]">{weight}</span> : null}
             {stockChip ? <span className={cn("rounded-full px-2.5 py-1 text-[0.72rem] font-semibold", stockChip.cls)}>{stockChip.label}</span> : null}
             {productOfferLabel(p) ? <span className="rounded-full px-2.5 py-1 text-[0.72rem] font-semibold text-white" style={{ background: "var(--customer-primary, #730321)" }}>{productOfferLabel(p)}</span> : null}
@@ -601,7 +608,7 @@ export function CustomerShopProductPage({ slug }: { slug: string }) {
           <h1 className="mt-2.5 text-[1.55rem] font-extrabold leading-tight tracking-[-0.035em] text-[var(--ck-ink,#1d1417)]">{String(p.name)}</h1>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
             <ShopPriceLabel pricing={p.pricing as Parameters<typeof ShopPriceLabel>[0]["pricing"]} className="text-[1.85rem] font-extrabold tabular-nums tracking-[-0.035em] text-[var(--ck-ink,#1d1417)]" />
-            {priceReady && goldPurity && pricing?.gold?.ratePerGram ? <span className={cn("text-xs", SHOP_MUTED)}>at today&apos;s {goldPurity} rate</span> : null}
+            {priceReady && purityLabel && metalPricing?.ratePerGram ? <span className={cn("text-xs", SHOP_MUTED)}>at today&apos;s {purityLabel} rate</span> : null}
           </div>
 
           <div className="mt-3.5">

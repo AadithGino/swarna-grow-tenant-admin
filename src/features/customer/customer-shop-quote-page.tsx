@@ -212,6 +212,7 @@ export function CustomerShopQuotePage({ quoteId }: { quoteId: string }) {
   // Keep the same key on an uncertain retry so a double click/network timeout cannot create another order.
   const orderIdempotencyKey = useRef<string>(newIdempotencyKey());
   const schemeOrderKeys = useRef(new Map<string, string>());
+  const [ratesChanged, setRatesChanged] = useState(false);
   const expiresAt = quote.data?.expiresAt ? new Date(String(quote.data.expiresAt)) : null;
   const countdown = useCountdown(expiresAt);
 
@@ -228,7 +229,7 @@ export function CustomerShopQuotePage({ quoteId }: { quoteId: string }) {
   const paymentMethod = String(q.paymentMethod ?? "ONLINE");
   const orderPlacementAllowed = q.orderPlacementAllowed === true;
   const canPlaceOrder =
-    orderPlacementAllowed && checkoutTaxReady && status === "ACTIVE" && !expired;
+    orderPlacementAllowed && checkoutTaxReady && status === "ACTIVE" && !expired && !ratesChanged;
   const placeOrderLabel = canPlaceOrder
     ? paymentMethod === "COD"
       ? "Place COD order"
@@ -253,6 +254,12 @@ export function CustomerShopQuotePage({ quoteId }: { quoteId: string }) {
       toast.success(schemePurchase ? "Order submitted for approval" : paymentMethod === "COD" ? "COD order placed" : "Order created — continue to payment");
       router.push(customerShopOrderPath(tenantSlug, String(order.id)));
     } catch (err) {
+      const failure = err as { data?: { error?: { details?: { blockers?: { code?: string }[] } } } };
+      const blockers = failure.data?.error?.details?.blockers ?? [];
+      if (blockers.some((item) => ["SILVER_RATE_CHANGED", "SILVER_RATE_STALE", "GOLD_RATE_CHANGED", "GOLD_RATE_STALE"].includes(item.code ?? ""))) {
+        setRatesChanged(true);
+        return;
+      }
       toastApiError(err);
     }
   }
@@ -287,7 +294,13 @@ export function CustomerShopQuotePage({ quoteId }: { quoteId: string }) {
 
       <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8">
         <div className="space-y-6">
-          {live && countdown ? (
+          {ratesChanged ? (
+            <div role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <p className="font-semibold">A metal rate has changed</p>
+              <p className="mt-1">Return to your cart to get a new price and review the updated total.</p>
+              <Link href={cartHref} className="mt-2 inline-block font-semibold underline">Return to cart</Link>
+            </div>
+          ) : live && countdown ? (
             <div className="flex items-center gap-3 rounded-2xl border border-[#eadbc4] customer-accent-tint-surface px-4 py-3 text-sm text-[#5b4a2a]">
               <Clock3 className="size-5 shrink-0 customer-gold-copy" aria-hidden />
               <p className="flex-1">

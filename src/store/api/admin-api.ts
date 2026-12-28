@@ -3305,11 +3305,11 @@ export const adminApi = createApi({
     }),
     getEcommerceGoldRatesCurrent: builder.query<
       { rates: Record<string, any>[]; asOf?: string },
-      void
+      "SILVER" | void
     >({
-      query: () => ({
-        url: "/admin/ecommerce/gold-rates/current",
-        mockKey: "ecommerceGoldRatesCurrent",
+      query: (metal) => ({
+        url: `/admin/ecommerce/${metal === "SILVER" ? "silver" : "gold"}-rates/current`,
+        mockKey: metal === "SILVER" ? "ecommerceSilverRatesCurrent" : "ecommerceGoldRatesCurrent",
       }),
       transformResponse: (raw) => {
         const payload = contractPayload(raw) as {
@@ -3327,11 +3327,14 @@ export const adminApi = createApi({
       { items: Record<string, any>[]; meta?: Record<string, unknown> },
       Record<string, unknown> | void
     >({
-      query: (params) => ({
-        url: "/admin/ecommerce/gold-rates/history",
-        params: params ?? {},
-        mockKey: "ecommerceGoldRatesHistory",
-      }),
+      query: (options) => {
+        const { metal, ...params } = options ?? {};
+        return {
+          url: `/admin/ecommerce/${metal === "SILVER" ? "silver" : "gold"}-rates/history`,
+          params,
+          mockKey: metal === "SILVER" ? "ecommerceSilverRatesHistory" : "ecommerceGoldRatesHistory",
+        };
+      },
       transformResponse: (raw) => {
         const payload = contractPayload(raw) as {
           items?: Record<string, unknown>[];
@@ -3860,11 +3863,11 @@ export const adminApi = createApi({
       Record<string, any>,
       Record<string, unknown>
     >({
-      query: (body) => ({
-        url: "/admin/ecommerce/gold-rates",
+      query: ({ metal, ...body }) => ({
+        url: `/admin/ecommerce/${metal === "SILVER" ? "silver" : "gold"}-rates`,
         method: "POST",
         body,
-        mockKey: "setEcommerceGoldRate",
+        mockKey: metal === "SILVER" ? "setEcommerceSilverRate" : "setEcommerceGoldRate",
       }),
       transformResponse: (raw) =>
         (contractPayload(raw) as Record<string, unknown>) ?? {},

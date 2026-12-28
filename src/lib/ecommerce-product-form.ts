@@ -10,7 +10,7 @@ export type ProductFormInput = {
   description: string;
   categoryId: string;
   schemePurchasePolicy?: "INHERIT" | "ALLOW" | "DISALLOW";
-  priceMode: "FIXED" | "GOLD_RATE_BASED";
+  priceMode: "FIXED" | "GOLD_RATE_BASED" | "SILVER_RATE_BASED";
   taxClassification: string;
   imageUploadIds: string[];
   featured: boolean;
@@ -91,12 +91,17 @@ export function buildEcommerceProductBody(
     body.fixedPricing = fixedPricing;
     body.offer = null;
   } else {
-    const goldWeightMg = gramsInputToMgExact(form.weightGrams);
-    if (goldWeightMg == null || goldWeightMg <= 0) {
-      throw new Error("Enter the gold weight in grams, up to 3 decimals.");
+    const weightMg = gramsInputToMgExact(form.weightGrams);
+    if (weightMg == null || weightMg <= 0) {
+      throw new Error("Enter the net metal weight in grams, up to 3 decimals.");
     }
-    body.purity = form.purity;
-    body.goldWeightMg = goldWeightMg;
+    if (form.priceMode === "SILVER_RATE_BASED") {
+      body.silverPurity = form.purity;
+      body.silverWeightMg = weightMg;
+    } else {
+      body.purity = form.purity;
+      body.goldWeightMg = weightMg;
+    }
     body.makingChargeMode = form.makingChargeMode;
     const makingCharge: Record<string, number> = {};
     if (form.makingChargeMode === "FIXED_PAISE") {
@@ -202,9 +207,10 @@ export function productRowToFormInput(
     saleRupee: paiseToRupeeString(fixed.salePricePaise as number),
     saleStartsAt: utcIsoToDatetimeLocalValue(fixed.saleStartsAt as string | undefined),
     saleEndsAt: utcIsoToDatetimeLocalValue(fixed.saleEndsAt as string | undefined),
-    purity: String(product?.purity ?? "22K"),
-    weightGrams:
-      product?.goldWeightMg != null ? String(Number(product.goldWeightMg) / 1000) : "",
+    purity: String(product?.priceMode === "SILVER_RATE_BASED" ? product.silverPurity ?? "999" : product?.purity ?? "22K"),
+    weightGrams: product?.priceMode === "SILVER_RATE_BASED"
+      ? String(Number(product.silverWeightMg ?? 0) / 1000)
+      : product?.goldWeightMg != null ? String(Number(product.goldWeightMg) / 1000) : "",
     makingChargeMode:
       (product?.makingChargeMode as ProductFormInput["makingChargeMode"]) ?? "FIXED_PAISE",
     makingFixedRupee: paiseToRupeeString(making.fixedPaise as number),

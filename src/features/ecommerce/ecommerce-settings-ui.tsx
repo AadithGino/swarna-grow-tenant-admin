@@ -64,7 +64,7 @@ export function EcommerceSettingsToggle({
 }
 
 const STORE_SETTINGS_TABS: SectionTab[] = [
-  { href: "/ecommerce/gold-rates", label: "Gold rates", icon: Scale },
+  { href: "/ecommerce/gold-rates", label: "Store rates", icon: Scale },
   { href: "/ecommerce/tax", label: "GST & HSN", icon: Percent },
   { href: "/ecommerce/fulfilment", label: "Delivery & checkout", icon: Truck },
 ];
@@ -252,7 +252,7 @@ const QUICK_LINKS: { href: string; label: string }[] = [
   { href: "/ecommerce/categories", label: "Categories" },
   { href: "/ecommerce/inventory", label: "Inventory" },
   { href: "/ecommerce/banners", label: "Banners" },
-  { href: "/ecommerce/gold-rates", label: "Gold rates" },
+  { href: "/ecommerce/gold-rates", label: "Store rates" },
   { href: "/ecommerce/tax", label: "GST & HSN" },
   { href: "/ecommerce/fulfilment", label: "Delivery & checkout" },
 ];

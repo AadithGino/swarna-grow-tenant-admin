@@ -42,13 +42,33 @@ import { AutoRateCard } from "@/src/features/rates/auto-rate-card";
 import { RateSourceBadge } from "@/src/features/rates/rate-source-badge";
 
 export function EcommerceGoldRatesPage() {
-  const current = useGetEcommerceGoldRatesCurrentQuery();
-  const history = useGetEcommerceGoldRatesHistoryQuery({ limit: 20 });
+  const search = useSearchParams();
+  const [metal, setMetal] = useState<"GOLD" | "SILVER">(search?.get("metal") === "silver" ? "SILVER" : "GOLD");
+  return (
+    <>
+      <div className="mb-4 flex gap-2" role="group" aria-label="Store rate metal">
+        {(["GOLD", "SILVER"] as const).map((option) => (
+          <Button key={option} variant={metal === option ? "default" : "outline"}
+            aria-pressed={metal === option} onClick={() => setMetal(option)}>
+            {option === "GOLD" ? "Gold" : "Silver"}
+          </Button>
+        ))}
+      </div>
+      <StoreRatesPanel key={metal} metal={metal} />
+    </>
+  );
+}
+
+function StoreRatesPanel({ metal }: { metal: "GOLD" | "SILVER" }) {
+  const silver = metal === "SILVER";
+  const label = silver ? "Silver" : "Gold";
+  const current = useGetEcommerceGoldRatesCurrentQuery(silver ? "SILVER" : undefined, { pollingInterval: 60_000 });
+  const history = useGetEcommerceGoldRatesHistoryQuery({ limit: 20, ...(silver ? { metal } : {}) });
   const [setRate] = useSetEcommerceGoldRateMutation();
   const { entitled, disabledMessage } = useEcommerceCatalogWrite();
   const [open, setOpen] = useState(false);
   const [effectiveMode, setEffectiveMode] = useState<"NOW" | "SCHEDULED">("NOW");
-  const [purity, setPurity] = useState("22K");
+  const [purity, setPurity] = useState(silver ? "999" : "22K");
   const [rateRupee, setRateRupee] = useState("");
   const [effectiveAt, setEffectiveAt] = useState(() =>
     utcIsoToDatetimeLocalValue(new Date().toISOString()),
@@ -67,6 +87,12 @@ export function EcommerceGoldRatesPage() {
     const scheduled = effectiveMode === "SCHEDULED" && iso
       ? new Date(iso).getTime() > Date.now() + 60_000
       : false;
+    if (silver) return {
+      purpose: "Silver rate notification",
+      scheduleNote: scheduled ? "Sends when the rate takes effect." : "Sends after publication.",
+      title: `${purity} shop silver rate updated`,
+      body: `Shop silver rate: ${rupees.toLocaleString("en-IN", { style: "currency", currency: "INR" })}/g for ${purity} silver. Making charges and applicable taxes are calculated separately.`,
+    };
     return ecommerceGoldRateNotificationPreview({
       purity,
       ratePerGramRupee: rupees,
@@ -74,7 +100,7 @@ export function EcommerceGoldRatesPage() {
       timezoneLabel: DATETIME_LOCAL_TIMEZONE_LABEL,
       scheduled,
     });
-  }, [notifyCustomers, canNotify, rateRupee, purity, effectiveAt]);
+  }, [notifyCustomers, canNotify, rateRupee, purity, effectiveAt, effectiveMode, silver]);
 
   // "Publish rate" on the Today's rates page links here with ?publish=1 (or ?publish=22K).
   const searchParams = useSearchParams();
@@ -83,10 +109,10 @@ export function EcommerceGoldRatesPage() {
     const want = searchParams?.get("publish");
     if (autoOpened.current || !want || current.isLoading) return;
     autoOpened.current = true;
-    if (/^\d{2}K$/.test(want)) setPurity(want);
+    if ((silver ? /^(925|999)$/ : /^\d{2}K$/).test(want)) setPurity(want);
     setEffectiveMode("NOW");
     setOpen(true);
-  }, [searchParams, current.isLoading]);
+  }, [searchParams, current.isLoading, silver]);
 
   if (current.isLoading || history.isLoading) return <PageSkeleton cards={3} />;
   if (current.isError || history.isError) {
@@ -121,6 +147,7 @@ export function EcommerceGoldRatesPage() {
     setSubmitting(true);
     try {
       const result = await setRate({
+        metal,
         purity,
         ratePerGramPaise: ratePaise,
         ...(effectiveMode === "NOW"
@@ -131,7 +158,7 @@ export function EcommerceGoldRatesPage() {
             }),
         ...(notifyCustomers && canNotify ? { notification: { enabled: true } } : {}),
       }).unwrap();
-      toast.success("Gold rate published");
+      toast.success(`${label} rate published`);
       const promo = result.notification as Record<string, unknown> | undefined;
       if (promo?.enqueued || promo?.queued) {
         toast.success("Customer notification queued");
@@ -174,7 +201,7 @@ export function EcommerceGoldRatesPage() {
       <PageHeader
         eyebrow="Online store · Rates"
         title="Online store rates"
-        description="Your shop's price per gram for each purity. Publishing a rate re-prices the catalogue straight away. Schemes and digital gold have their own rates."
+        description="Your shop's price per gram for each purity. Products reprice when their rate becomes effective. Schemes and digital metals have separate rates."
         actions={
           <Button
             type="button"
@@ -192,7 +219,7 @@ export function EcommerceGoldRatesPage() {
       />
       <EcommerceStoreSettingsTabs />
       {!entitled ? <Notice tone="amber">{disabledMessage}</Notice> : null}
-      {entitled ? <AutoRateCard section="ecommerce" /> : null}
+      {entitled && !silver ? <AutoRateCard section="ecommerce" /> : null}
       <div className="grid gap-4 sm:grid-cols-3">
         {rateRows.map((row) => {
           const set = Boolean(row.ratePerGram?.amountDisplay);
@@ -244,7 +271,7 @@ export function EcommerceGoldRatesPage() {
         <Surface title={chartPurity ? `${chartPurity} rate trend` : "Rate trend"} description="Every published rate, newest on the right">
           <div className="px-5 pb-4 pt-3">
             {chartPoints.length > 1 ? (
-              <TrendChart ariaLabel="Store gold rate history" points={chartPoints} format={(v) => `₹${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}/g`} height={200} />
+              <TrendChart ariaLabel={`Store ${label.toLowerCase()} rate history`} points={chartPoints} format={(v) => `₹${(v / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}/g`} height={200} />
             ) : (
               <p className="py-10 text-center text-sm text-[#7a6d70]">Publish a few rates to see the trend.</p>
             )}
@@ -272,7 +299,7 @@ export function EcommerceGoldRatesPage() {
       <ActionDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Publish ${purity} store rate`}
+        title={`Publish ${purity} ${label.toLowerCase()} rate`}
         description="Products in this purity are re-priced when the rate goes live. Orders already placed keep their price."
         actionLabel="Publish rate"
         submitDisabled={!entitled || submitting}
@@ -286,7 +313,7 @@ export function EcommerceGoldRatesPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {["18K", "22K", "24K"].map((p) => (
+                {(silver ? ["925", "999"] : ["18K", "22K", "24K"]).map((p) => (
                   <SelectItem key={p} value={p}>
                     {p}
                   </SelectItem>

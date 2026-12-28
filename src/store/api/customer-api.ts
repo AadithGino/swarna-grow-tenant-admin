@@ -997,6 +997,13 @@ export const customerApi = createApi({
         body,
       }),
     }),
+    getCustomerHomeRates: builder.query<{
+      storefrontGoldRates: { purity: string; ratePerGramPaise: number | null }[];
+      storefrontSilverRates: { purity: string; ratePerGramPaise: number | null }[];
+      digitalMetalRates: import("@/src/lib/customer-metal-rates").CustomerMetalRate[];
+    }, void>({
+      query: () => "/app/home/rates",
+    }),
     getCustomerHome: builder.query<CustomerHome, void>({
       query: () => ({
         url: "/app/home",
@@ -2650,7 +2657,7 @@ export const customerApi = createApi({
 
 export const {
   useResolveTenantQuery, useRequestCustomerOtpMutation, useVerifyCustomerOtpMutation, useLoginCustomerPasswordMutation,
-  useGetCustomerHomeQuery, useGetCustomerProfileQuery, useUpdateCustomerProfileMutation,
+  useGetCustomerHomeRatesQuery, useGetCustomerHomeQuery, useGetCustomerProfileQuery, useUpdateCustomerProfileMutation,
   useCompleteCustomerProfileMutation, usePresignCustomerUploadMutation, useCompleteCustomerUploadMutation, useGetCustomerUploadDownloadQuery, useLazyGetCustomerUploadDownloadQuery, useGetPublicCustomerUploadDownloadQuery, useSubmitCustomerKycMutation,
   useUpdateCustomerNomineeMutation, useRemoveCustomerNomineeMutation,
   useGetCustomerPlansQuery, useGetCustomerPlanQuery, useGetCustomerSchemesQuery, useGetCustomerPastSchemesQuery, useGetCustomerSchemeQuery, useGetCustomerPassbookQuery, useGetCustomerPayableRangeQuery, useLazyGetCustomerPayableRangeQuery, useGetCustomerSettlementPreviewQuery,

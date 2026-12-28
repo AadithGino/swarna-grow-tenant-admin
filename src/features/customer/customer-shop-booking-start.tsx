@@ -216,7 +216,7 @@ export function BookWithAdvance({ productId, className }: { productId: string; c
                 </div>
                 <dl className="space-y-1.5 px-4 py-3">
                   <div className="flex justify-between"><dt className={SHOP_MUTED}>Estimated price today</dt><dd className="font-semibold">{formatShopInr(p.estimateTotalPaise)}</dd></div>
-                  {p.ratePerGramPaise ? <div className="flex justify-between"><dt className={SHOP_MUTED}>Gold rate used</dt><dd className="font-semibold">{formatShopInr(p.ratePerGramPaise)} / g</dd></div> : null}
+                  {p.ratePerGramPaise ? <div className="flex justify-between"><dt className={SHOP_MUTED}>Metal rate used</dt><dd className="font-semibold">{formatShopInr(p.ratePerGramPaise)} / g</dd></div> : null}
                   <div className="flex justify-between"><dt className={SHOP_MUTED}>Balance at the branch (est.)</dt><dd className="font-semibold">{formatShopInr(Math.max(0, p.estimateTotalPaise - p.advanceRequiredPaise))}</dd></div>
                 </dl>
               </div>

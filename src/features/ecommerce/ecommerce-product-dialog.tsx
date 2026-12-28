@@ -346,7 +346,8 @@ function EcommerceProductDialogBody({
   }
 
   const isArchived = form.status === "ARCHIVED";
-  const goldMode = form.priceMode === "GOLD_RATE_BASED";
+  const silverMode = form.priceMode === "SILVER_RATE_BASED";
+  const rateMode = form.priceMode !== "FIXED";
   const selectedCategory = activeCategories.find((c) => String(c.id) === form.categoryId);
   const activeTaxRates = (tax.data?.rates ?? []).filter((r: { active?: boolean }) => r.active !== false) as {
     code: string;
@@ -386,10 +387,11 @@ function EcommerceProductDialogBody({
         </div>
         <div>
           <FieldLabel>How is it priced?</FieldLabel>
-          <div role="radiogroup" aria-label="Price mode" className="grid h-10 grid-cols-2 rounded-xl border border-line bg-surface-soft p-1 text-[0.85rem]">
+          <div role="radiogroup" aria-label="Price mode" className="grid h-10 grid-cols-3 rounded-xl border border-line bg-surface-soft p-1 text-[0.85rem]">
             {(
               [
-                ["GOLD_RATE_BASED", "By weight"],
+                ["GOLD_RATE_BASED", "Gold rate"],
+                ["SILVER_RATE_BASED", "Silver rate"],
                 ["FIXED", "Fixed price"],
               ] as const
             ).map(([value, label]) => (
@@ -398,7 +400,9 @@ function EcommerceProductDialogBody({
                 type="button"
                 role="radio"
                 aria-checked={form.priceMode === value}
-                onClick={() => patchForm({ priceMode: value })}
+                onClick={() => patchForm(value === form.priceMode || value === "FIXED"
+                  ? { priceMode: value }
+                  : { priceMode: value, purity: value === "SILVER_RATE_BASED" ? "999" : "22K", weightGrams: "" })}
                 className={cn(
                   "rounded-lg font-medium transition-colors",
                   form.priceMode === value ? "bg-white text-ink shadow-sm" : "text-ink-muted hover:text-ink",
@@ -409,7 +413,7 @@ function EcommerceProductDialogBody({
             ))}
           </div>
         </div>
-        {goldMode ? (
+        {rateMode ? (
           <>
             <div>
               <FieldLabel>Purity</FieldLabel>
@@ -418,7 +422,7 @@ function EcommerceProductDialogBody({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {["18K", "22K", "24K"].map((p) => (
+                  {(silverMode ? ["925", "999"] : ["18K", "22K", "24K"]).map((p) => (
                     <SelectItem key={p} value={p}>
                       {p}
                     </SelectItem>
@@ -427,7 +431,7 @@ function EcommerceProductDialogBody({
               </Select>
             </div>
             <div>
-              <FieldLabel>Gold weight</FieldLabel>
+              <FieldLabel>Net {silverMode ? "silver" : "gold"} weight</FieldLabel>
               <WeightInput value={form.weightGrams} onValueChange={(v) => patchForm({ weightGrams: v })} placeholder="12.500" />
             </div>
             <div>
@@ -440,7 +444,7 @@ function EcommerceProductDialogBody({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PERCENT_OF_GOLD">% of gold value</SelectItem>
+                  <SelectItem value="PERCENT_OF_GOLD">% of metal value</SelectItem>
                   <SelectItem value="PER_GRAM_PAISE">₹ per gram</SelectItem>
                   <SelectItem value="FIXED_PAISE">Fixed ₹</SelectItem>
                 </SelectContent>
@@ -542,7 +546,7 @@ function EcommerceProductDialogBody({
     </section>
   );
 
-  const stonesCard = goldMode ? (
+  const stonesCard = rateMode ? (
     <details className={cn(card, "group")} open={form.stones.length > 0 || Boolean(form.otherChargesRupee)}>
       <summary className={cn(cardHead, "cursor-pointer list-none")}>
         <span className={cardTitle}>Stones & other charges</span>
@@ -582,17 +586,17 @@ function EcommerceProductDialogBody({
     </details>
   ) : null;
 
-  const hasLegacySale = !goldMode && Boolean(form.saleRupee);
+  const hasLegacySale = !rateMode && Boolean(form.saleRupee);
   const discountCard = (
     <section className={card} aria-labelledby="pf-discount">
       <div className={cardHead}>
         <h3 id="pf-discount" className={cardTitle}>Discount</h3>
         <p className={cardHint}>
-          {goldMode ? "Take money off the making charge, for a set time if you like." : "Sell at a lower price, for a set time if you like."} Price changes apply to new orders only.
+          {rateMode ? "Take money off the making charge, for a set time if you like." : "Sell at a lower price, for a set time if you like."} Price changes apply to new orders only.
         </p>
       </div>
       <div className="grid gap-4 p-5 sm:grid-cols-2">
-        {goldMode ? (
+        {rateMode ? (
           <>
             <div>
               <FieldLabel>Discount type</FieldLabel>
@@ -665,7 +669,7 @@ function EcommerceProductDialogBody({
             ) : null}
           </>
         )}
-        {(goldMode ? form.offerType : form.saleRupee) ? (
+        {(rateMode ? form.offerType : form.saleRupee) ? (
           <p className="text-[0.78rem] text-ink-muted sm:col-span-2">Times are India time.</p>
         ) : null}
       </div>
